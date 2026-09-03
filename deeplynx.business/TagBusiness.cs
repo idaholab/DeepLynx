@@ -345,72 +345,105 @@ public class TagBusiness : ITagBusiness
     /// <param name="tags">The tag request data transfer object containing tag details.</param>
     /// <returns>The created tag response DTO with saved details.</returns>
     public async Task<List<TagResponseDto>> BulkCreateTags(
-        long organizationId,
-        long currentUserId,
-        long? projectId,
-        List<CreateTagRequestDto> tags)
+    long organizationId,
+    long currentUserId,
+    long? projectId,
+    List<CreateTagRequestDto> tags)
+{
+    if (tags == null || tags.Count == 0)
     {
-        if (tags == null || tags.Count == 0)
-        {
-            return new List<TagResponseDto>();
-        }
+        return new List<TagResponseDto>();
+    }
 
-        // Bulk insert into classes; if there is a name collision, update the description and uuid if present
-        var sql = projectId.HasValue
-            ? @"
-            INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
-                VALUES {0}
-                ON CONFLICT (organization_id, project_id, name) WHERE project_id IS NOT NULL
-                DO UPDATE SET
-                    last_updated_at = @now,
-                    last_updated_by = @lastUpdatedBy
-                RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;"
-            : @"
-            INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
-                VALUES {0}
-                ON CONFLICT (organization_id, name) WHERE project_id IS NULL
-                DO UPDATE SET
-                    last_updated_at = @now,
-                    last_updated_by = @lastUpdatedBy
-            RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;";
+    var results = new List<TagResponseDto>();
+    var tagsNeedingInsert = tags;
 
-        // establish "constant" parameters
-        var parameters = new List<NpgsqlParameter>
-        {
-            new NpgsqlParameter("@projectId", projectId.HasValue ? (object)projectId.Value : DBNull.Value),
-            new NpgsqlParameter("@organizationId", organizationId),
-            new NpgsqlParameter("@now", DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)),
-            new NpgsqlParameter("@lastUpdatedBy", currentUserId)
-        };
+    // Only check for existing org-level tags when this call is itself project-scoped;
+    // if projectId is null, the existing org-level branch already handles everything correctly.
+    if (projectId.HasValue)
+    {
+        var tagNames = tags.Select(t => t.Name).ToList();
 
-        // establish "dynamic" parameters (new for each dto in the list)
-        parameters.AddRange(tags.SelectMany((dto, i) => new[]
-        {
-            new NpgsqlParameter($"@p{i}_name", dto.Name)
-        }));
-
-        // stringify the params and comma separate them
-        var valueTuples = string.Join(", ", tags.Select((dto, i) =>
-            $"(@projectId, @organizationId, @p{i}_name, @now, false, @lastUpdatedBy)"));
-
-        // put everything together and execute the query
-        sql = string.Format(sql, valueTuples);
-
-        // returns the resulting upserted classes
-        var result = await _context.Database
-            .SqlQueryRaw<TagResponseDto>(sql, parameters.ToArray())
+        var existingOrgLevelTags = await _context.Tags
+            .Where(t => t.OrganizationId == organizationId
+                        && t.ProjectId == null
+                        && tagNames.Contains(t.Name))
+            .Select(t => new TagResponseDto
+            {
+                Id = t.Id,
+                ProjectId = t.ProjectId,
+                OrganizationId = t.OrganizationId,
+                Name = t.Name,
+                LastUpdatedAt = t.LastUpdatedAt,
+                IsArchived = t.IsArchived,
+                LastUpdatedBy = t.LastUpdatedBy
+            })
             .ToListAsync();
 
-        var createEvent = new CreateEventRequestDto
-        {
-            Operation = "create",
-            EntityType = "tag",
-        };
+        results.AddRange(existingOrgLevelTags);
 
-        await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, result.Count);
-
-        return result;
+        var existingOrgLevelNames = existingOrgLevelTags.Select(t => t.Name).ToHashSet();
+        tagsNeedingInsert = tags.Where(t => !existingOrgLevelNames.Contains(t.Name)).ToList();
     }
+
+    if (tagsNeedingInsert.Count == 0)
+    {
+        return results;
+    }
+
+    // Bulk insert into tags; if there is a name collision, update the description and uuid if present
+    var sql = projectId.HasValue
+        ? @"
+        INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
+            VALUES {0}
+            ON CONFLICT (organization_id, project_id, name) WHERE project_id IS NOT NULL
+            DO UPDATE SET
+                last_updated_at = @now,
+                last_updated_by = @lastUpdatedBy
+            RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;"
+        : @"
+        INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
+            VALUES {0}
+            ON CONFLICT (organization_id, name) WHERE project_id IS NULL
+            DO UPDATE SET
+                last_updated_at = @now,
+                last_updated_by = @lastUpdatedBy
+        RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;";
+
+    var parameters = new List<NpgsqlParameter>
+    {
+        new NpgsqlParameter("@projectId", projectId.HasValue ? (object)projectId.Value : DBNull.Value),
+        new NpgsqlParameter("@organizationId", organizationId),
+        new NpgsqlParameter("@now", DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)),
+        new NpgsqlParameter("@lastUpdatedBy", currentUserId)
+    };
+
+    parameters.AddRange(tagsNeedingInsert.SelectMany((dto, i) => new[]
+    {
+        new NpgsqlParameter($"@p{i}_name", dto.Name)
+    }));
+
+    var valueTuples = string.Join(", ", tagsNeedingInsert.Select((dto, i) =>
+        $"(@projectId, @organizationId, @p{i}_name, @now, false, @lastUpdatedBy)"));
+
+    sql = string.Format(sql, valueTuples);
+
+    var insertedOrUpdated = await _context.Database
+        .SqlQueryRaw<TagResponseDto>(sql, parameters.ToArray())
+        .ToListAsync();
+
+    results.AddRange(insertedOrUpdated);
+
+    var createEvent = new CreateEventRequestDto
+    {
+        Operation = "create",
+        EntityType = "tag",
+    };
+
+    await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, insertedOrUpdated.Count);
+
+    return results;
+}
 
     /// <summary>
     ///     Updates an existing tag for a specified project.
