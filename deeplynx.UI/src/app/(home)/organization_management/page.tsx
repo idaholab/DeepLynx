@@ -66,7 +66,10 @@ const OrganizationManagementPage = async ({
   // Fetch groups filtered by organization
   let groups: GroupResponseDto[] = [];
   try {
-    const { items: apiGroups } = await getAllGroupsServer(organizationId as number, true);
+    const { items: apiGroups } = await getAllGroupsServer(
+      organizationId as number,
+      true,
+    );
     groups = apiGroups.map(mapToGroupResponseDtos);
   } catch (error) {
     console.error("getAllGroups failed:", error);
@@ -79,9 +82,12 @@ const OrganizationManagementPage = async ({
 
   try {
     // First, fetch roles for the organization
-    const { items } = await getAllOrgRolesServer(Number(organizationId));
+    const { items } = await getAllOrgRolesServer(Number(organizationId), false);
     roles = items;
-    permissions = await getAllOrgPermissionsServer(Number(organizationId), true);
+    permissions = await getAllOrgPermissionsServer(
+      Number(organizationId),
+      true,
+    );
     labels = await getAllSensitivityLabelsOrg(Number(organizationId));
   } catch (error) {
     console.error("Failed to fetch roles or permissions:", error);

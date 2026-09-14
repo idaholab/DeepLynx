@@ -74,6 +74,7 @@ const RolesAndPermissions = ({
   >({});
   const [isLoadingPermissions, setIsLoadingPermissions] = useState(false);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const [activeTab, setActiveTab] = useState<"active" | "archived">("active");
 
   /* ------------------------------------------------------------------------ */
   /*                           Context: Org / Project                         */
@@ -183,7 +184,7 @@ const RolesAndPermissions = ({
   };
 
   /* ------------------------------------------------------------------------ */
-  /*                             Delete Role Modal                            */
+  /*                      Archive/Unarchive Role Modal                        */
   /* ------------------------------------------------------------------------ */
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -202,17 +203,22 @@ const RolesAndPermissions = ({
       await archiveOrgRole(
         organization?.organizationId as number,
         roleToDelete.id,
+        true,
       );
 
-      // Remove archived role from UI
-      setRoles((prev) => prev.filter((role) => role.id !== roleToDelete.id));
+      // Mark as archived instead of removing
+      setRoles((prev) =>
+        prev.map((role) =>
+          role.id === roleToDelete.id ? { ...role, isArchived: true } : role,
+        ),
+      );
 
       // Re-select a fallback role if needed
       if (selectedRoleId === roleToDelete.id) {
-        const remainingRoles = roles.filter(
-          (role) => role.id !== roleToDelete.id,
+        const remainingActiveRoles = roles.filter(
+          (role) => role.id !== roleToDelete.id && !role.isArchived,
         );
-        setSelectedRoleId(remainingRoles[0]?.id || null);
+        setSelectedRoleId(remainingActiveRoles[0]?.id || null);
       }
 
       toast.success("Role archived successfully");
@@ -231,6 +237,37 @@ const RolesAndPermissions = ({
   const handleCloseDeleteModal = () => {
     setIsDeleteModalOpen(false);
     setRoleToDelete(null);
+  };
+
+  const handleUnarchiveRole = async (role: RoleResponseDto) => {
+    try {
+      await archiveOrgRole(
+        organization?.organizationId as number,
+        role.id,
+        false,
+      );
+
+      setRoles((prev) =>
+        prev.map((r) => (r.id === role.id ? { ...r, isArchived: false } : r)),
+      );
+
+      toast.success("Role restored successfully");
+    } catch (error) {
+      console.error("Error unarchiving role:", error);
+      toast.error("Failed to restore role");
+    }
+  };
+
+  const visibleRoles = roles.filter((role) =>
+    activeTab === "active" ? !role.isArchived : role.isArchived,
+  );
+
+  const handleTabChange = (tab: "active" | "archived") => {
+    setActiveTab(tab);
+    const firstInTab = roles.find((role) =>
+      tab === "active" ? !role.isArchived : role.isArchived,
+    );
+    setSelectedRoleId(firstInTab?.id || null);
   };
 
   /* ------------------------------------------------------------------------ */
@@ -517,7 +554,6 @@ const RolesAndPermissions = ({
       results.forEach(({ roleId, perms }) => {
         newRolePermissions[roleId] = perms;
       });
-
       setRolePermissions(newRolePermissions);
       setInitialLoadComplete(true);
     } catch (error) {
@@ -566,7 +602,9 @@ const RolesAndPermissions = ({
       {/* Page Header */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-2xl font-bold">{t.translations.ROLES_AND_PERMISSIONS}</h1>
+          <h1 className="text-2xl font-bold">
+            {t.translations.ROLES_AND_PERMISSIONS}
+          </h1>
           {/* Locking Roles (currently disabled) */}
           {/* <button
             onClick={() => setRolesLocked(!rolesLocked)}
@@ -576,7 +614,10 @@ const RolesAndPermissions = ({
           </button> */}
         </div>
         <p className="text-base-content/70">
-          {t.translations.DEFINE_AND_MANAGE_ORGANIZATION_LEVEL_ROLES_AND_PERMISSIONS}
+          {
+            t.translations
+              .DEFINE_AND_MANAGE_ORGANIZATION_LEVEL_ROLES_AND_PERMISSIONS
+          }
         </p>
       </div>
 
@@ -596,20 +637,24 @@ const RolesAndPermissions = ({
       {/* Layout Selector */}
       <div className="mb-6">
         <label className="label">
-          <span className="label-text font-medium">{t.translations.VIEW_LAYOUT}:</span>
+          <span className="label-text font-medium">
+            {t.translations.VIEW_LAYOUT}:
+          </span>
         </label>
         <div className="btn-group">
           <button
             onClick={() => setActiveLayout("split-view")}
-            className={`btn border-2 border-primary mr-3 ${activeLayout === "split-view" ? "btn-primary" : "btn-ghost"
-              }`}
+            className={`btn border-2 border-primary mr-3 ${
+              activeLayout === "split-view" ? "btn-primary" : "btn-ghost"
+            }`}
           >
             {t.translations.SPLIT_VIEW}
           </button>
           <button
             onClick={() => setActiveLayout("matrix")}
-            className={`btn border-2 border-primary ${activeLayout === "matrix" ? "btn-primary" : "btn-ghost"
-              }`}
+            className={`btn border-2 border-primary ${
+              activeLayout === "matrix" ? "btn-primary" : "btn-ghost"
+            }`}
           >
             {t.translations.MATRIX_VIEW}
           </button>
@@ -619,7 +664,10 @@ const RolesAndPermissions = ({
       {/* Selected Layout */}
       {activeLayout === "split-view" && (
         <SplitViewLayout
-          roles={roles}
+          roles={visibleRoles}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          onUnarchiveClick={handleUnarchiveRole}
           rolesLocked={rolesLocked}
           selectedRoleId={selectedRoleId}
           currentRole={currentRole || null}
