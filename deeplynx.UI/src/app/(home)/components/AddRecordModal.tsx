@@ -3,6 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { createPortal } from "react-dom";
 
 import { useLanguage } from "@/app/contexts/Language";
 import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
@@ -297,18 +298,18 @@ const AddRecordModal: React.FC<Props> = ({
   /*                               Main Render                                */
   /* ------------------------------------------------------------------------ */
 
-  return (
+  return createPortal(
     <dialog className={`modal mt-6 ${isOpen ? "modal-open" : ""}`}>
-      <div className="modal-box">
+      <div className="modal-box max-h-3/4">
         <h3 className="text-base-content font-bold text-lg mb-4">
           {t.translations.ADD_A_RECORD}
         </h3>
 
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
           {/* ------------------------------------------------------------------ */}
           {/*                     Project + Data Source Section                  */}
           {/* ------------------------------------------------------------------ */}
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             {/* Project select */}
             <div className="w-1/2">
               <label className="label">
@@ -469,7 +470,7 @@ const AddRecordModal: React.FC<Props> = ({
             </div>
 
             {/* Tab content */}
-            <div className="p-4 flex flex-col gap-3 bg-base-100 rounded-b-lg">
+            <div className="p-4 flex flex-col gap-2 bg-base-100 rounded-b-lg">
               {optionalTab === "ids" && (
                 <>
                   <input
@@ -543,8 +544,8 @@ const AddRecordModal: React.FC<Props> = ({
           {/* ------------------------------------------------------------------ */}
           {/*                                Actions                             */}
           {/* ------------------------------------------------------------------ */}
-          <div className="modal-action">
-            <button type="button" className="btn" onClick={handleClose}>
+          <div className="flex justify-end">
+            <button type="button" className="btn mx-2" onClick={handleClose}>
               {t.translations.CANCEL}
             </button>
             <button
@@ -557,7 +558,8 @@ const AddRecordModal: React.FC<Props> = ({
           </div>
         </form>
       </div>
-    </dialog>
+    </dialog>,
+    document.body
   );
 };
 
