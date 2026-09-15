@@ -650,6 +650,8 @@ const OrganizationSettings = () => {
     }
   };
 
+  const deletingStorage = availableStorages.find(s => s.id === deleteStorageId) ?? null;
+
   const handleDeleteStorage = async () => {
     if (!organization?.organizationId || !deleteStorageId) return;
 
@@ -662,6 +664,7 @@ const OrganizationSettings = () => {
       await deleteOrganizationObjectStorage(
         organization.organizationId as number,
         deleteStorageId,
+        deletingStorage?.hasAssociatedRecords ?? false,
       );
 
       toast.success(t.translations.STORAGE_DELETE_SUCCESSFULLY);
@@ -1366,6 +1369,7 @@ const OrganizationSettings = () => {
         isOpen={deleteStorageId !== null}
         onToggle={(value) => setDeleteStorageId(value ? deleteStorageId : null)}
         onDelete={handleDeleteStorage}
+        hasAssociatedRecords={deletingStorage?.hasAssociatedRecords ?? false}
       />
       <ArchiveStorageModal
         isOpen={archiveStorageId !== null}

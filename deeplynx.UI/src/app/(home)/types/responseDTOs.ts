@@ -176,6 +176,7 @@ export type ObjectStorageResponseDto = {
   lastUpdatedBy: string;
   isArchived: boolean;
   filesDeletable: boolean;
+  hasAssociatedRecords: boolean;
 };
 
 export type OrganizationResponseDto = {

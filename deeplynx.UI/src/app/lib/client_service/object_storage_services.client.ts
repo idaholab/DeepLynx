@@ -123,15 +123,19 @@ export async function updateOrganizationObjectStorage(
  * Delete an organization object storage
  * @param organizationId - The ID of the organization
  * @param objectStorageId - The ID of the object storage to delete
+ * @param deleteAssociatedRecords - Whether to also delete records associated with this storage.
+ *   Must be true if the storage has associated records, or the request will fail.
  * @returns Promise with success message
  */
 export async function deleteOrganizationObjectStorage(
     organizationId: number,
-    objectStorageId: number
+    objectStorageId: number,
+    deleteAssociatedRecords: boolean = false
 ): Promise<{ message: string }> {
     try {
         const res = await api.delete<{ message: string }>(
-            `/organizations/${organizationId}/storages/${objectStorageId}`
+            `/organizations/${organizationId}/storages/${objectStorageId}`,
+            { params: { deleteAssociatedRecords } }
         );
         return res.data;
     } catch (error) {
@@ -319,16 +323,20 @@ export async function updateProjectObjectStorage(
  * @param organizationId - The ID of the organization
  * @param projectId - The ID of the project
  * @param objectStorageId - The ID of the object storage to delete
+ * @param deleteAssociatedRecords - Whether to also delete records associated with this storage.
+ *   Must be true if the storage has associated records, or the request will fail.
  * @returns Promise with success message
  */
 export async function deleteProjectObjectStorage(
     organizationId: number,
     projectId: number,
-    objectStorageId: number
+    objectStorageId: number,
+    deleteAssociatedRecords: boolean = false
 ): Promise<{ message: string }> {
     try {
         const res = await api.delete<{ message: string }>(
-            `/organizations/${organizationId}/projects/${projectId}/storages/${objectStorageId}`
+            `/organizations/${organizationId}/projects/${projectId}/storages/${objectStorageId}`,
+            { params: { deleteAssociatedRecords } }
         );
         return res.data;
     } catch (error) {
