@@ -558,6 +558,9 @@ const AddRecordModal: React.FC<Props> = ({
           </div>
         </form>
       </div>
+    <form method="dialog" className="modal-backdrop">
+      <button type="button" onClick={handleClose}>close</button>
+    </form>
     </dialog>,
     document.body
   );
