@@ -32,6 +32,7 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
     private FileAzureBusiness _fileAzureBusiness;
     private ProjectBusiness _projectBusiness;
     private EncryptionHelper _encryptionHelper = null!;
+    private Mock<IRecordBusiness> _mockRecordBusiness = null!;
 
     public long archivedOs;
     private long organizationId;
@@ -68,7 +69,12 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
         _organizationBusiness = new Mock<IOrganizationBusiness>();
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
         _fileAzureBusiness = new FileAzureBusiness(Context, _encryptionHelper, protectProvider);
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness);
+        _mockRecordBusiness = new Mock<IRecordBusiness>();
+        var mockServiceProvider = new Mock<IServiceProvider>();
+        mockServiceProvider
+            .Setup(sp => sp.GetService(typeof(IRecordBusiness)))
+            .Returns(_mockRecordBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness, mockServiceProvider.Object);
         _mockHubContext = new Mock<IHubContext<EventNotificationHub>>();
         _mockNotificationLogger = new Mock<ILogger<NotificationBusiness>>();
         _notificationBusiness =
