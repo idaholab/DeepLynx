@@ -109,7 +109,7 @@ public class ProjectBusinessTests : IntegrationTestBase
         _bulkCopyUpsertExecutor = new Mock<IBulkCopyUpsertExecutor>();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _bulkCopyUpsertExecutor.Object);
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
         _mockAdminService = new Mock<IAdminService>();
         _adminServiceLogger = new Mock<ILogger<AdminService>>();
         _adminService = new AdminService(Context, _adminServiceLogger.Object);
