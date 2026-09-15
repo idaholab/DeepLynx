@@ -5,6 +5,7 @@ using deeplynx.interfaces;
 using deeplynx.models;
 using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace deeplynx.business;
@@ -14,17 +15,19 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
 {
     private readonly DeeplynxContext _context;
     private readonly IFileBusiness _fileAzureBusiness;
+    private readonly IServiceProvider _serviceProvider;
     private readonly EncryptionHelper _encryptionHelper;
     private readonly ILogger<ObjectStorageBusiness>? _logger;
     private static readonly TimeSpan ObjectStorageCacheTtl = TimeSpan.FromHours(1);
     private readonly TimeSpan _objectStorageStatusCache = TimeSpan.FromHours(1);
 
     public ObjectStorageBusiness(DeeplynxContext context, EncryptionHelper encryptionHelper,
-        IFileBusiness fileAzureBusiness, ILogger<ObjectStorageBusiness>? logger = null)
+        IFileBusiness fileAzureBusiness, IServiceProvider serviceProvider, ILogger<ObjectStorageBusiness>? logger = null)
     {
         _encryptionHelper = encryptionHelper;
         _context = context;
         _fileAzureBusiness = fileAzureBusiness;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -51,6 +54,16 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
             query = query.Where(os => !os.IsArchived);
 
         var objectStorages = await query.ToListAsync();
+
+        var storageIds = objectStorages.Select(s => s.Id).ToList();
+
+        var storageIdsWithRecords = (await _context.Records
+            .Where(r => r.ObjectStorageId.HasValue && storageIds.Contains(r.ObjectStorageId.Value))
+            .Select(r => r.ObjectStorageId!.Value)
+            .Distinct()
+            .ToListAsync())
+            .ToHashSet();
+
         return objectStorages
             .Select(os => new ObjectStorageResponseDto
             {
@@ -62,7 +75,8 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
                 LastUpdatedAt = os.LastUpdatedAt,
                 LastUpdatedBy = os.LastUpdatedBy,
                 FilesDeletable = os.FilesDeletable,
-                IsArchived = os.IsArchived
+                IsArchived = os.IsArchived,
+                HasAssociatedRecords = storageIdsWithRecords.Contains(os.Id)
             }).ToList();
     }
 
@@ -394,12 +408,14 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
     /// <param name="organizationId">The ID of the organization to which the object storage belongs</param>
     /// <param name="projectId">The ID of the project to which the object storage belongs</param>
     /// <param name="objectStorageId">ID of object storage</param>
+    /// <param name="deleteAssociatedRecords">Determines whether records associated with this OS should be deleted</param>
     /// <exception cref="KeyNotFoundException"></exception>
     public async Task<bool> DeleteObjectStorage(
         long currentUserId,
         long organizationId,
         long? projectId,
-        long objectStorageId)
+        long objectStorageId,
+        bool? deleteAssociatedRecords = false)
     {
         var query = _context.ObjectStorages
             .Where(os => os.Id == objectStorageId && os.OrganizationId == organizationId);
@@ -429,6 +445,35 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
         if (projectId.HasValue && returnedObjectStorage.ProjectId == null)
             throw new InvalidOperationException(
                 "Organization object storages cannot be updated from the child projects.");
+
+        // Records associated with this object storage must be handled before deletion
+        var associatedRecords = await _context.Records
+            .Where(r => r.ObjectStorageId == objectStorageId && !r.IsArchived)
+            .ToListAsync();
+
+        if (associatedRecords.Count > 0)
+        {
+            if (deleteAssociatedRecords != true)
+                throw new InvalidOperationException(
+                    "This object storage has associated records that must be deleted. Set deleteAssociatedRecords to allow these to be deleted");
+
+            // Resolved lazily via IServiceProvider to avoid circular dependency with RecordBusiness
+            var recordBusiness = _serviceProvider.GetRequiredService<IRecordBusiness>();
+
+            foreach (var record in associatedRecords)
+            {
+                await recordBusiness.DeleteRecord(currentUserId, record.OrganizationId, record.ProjectId, record.Id);
+            }
+
+            // Clear to avoid concurrency exception
+            _context.ChangeTracker.Clear();
+
+            returnedObjectStorage = await _context.ObjectStorages
+                .FirstOrDefaultAsync(os => os.Id == objectStorageId);
+
+            if (returnedObjectStorage is null)
+                throw new KeyNotFoundException($"Object storage with id {objectStorageId} not found");
+        }
 
         _context.ObjectStorages.Remove(returnedObjectStorage);
         await _context.SaveChangesAsync();
