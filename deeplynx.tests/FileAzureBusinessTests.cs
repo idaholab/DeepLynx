@@ -192,7 +192,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
         _notificationBusiness = null!;
 
         // Initialize dependent services in order:
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness, new Mock<IServiceProvider>().Object);
         _notificationBusiness = new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _provenanceBusiness = new Mock<IProvenanceBusiness>();
 
