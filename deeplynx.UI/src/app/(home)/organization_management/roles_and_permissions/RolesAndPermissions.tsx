@@ -12,7 +12,7 @@ import {
   updateOrgRole,
 } from "@/app/lib/client_service/role_services.client";
 import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
-import toast from "react-hot-toast";
+import { useToast } from "@/app/contexts/ToastProvider";
 
 import {
   CreateRoleRequestDto,
@@ -53,6 +53,7 @@ const RolesAndPermissions = ({
   initialPermissions,
 }: RolesAndPermissionsProps) => {
   const { t } = useLanguage();
+  const { showToast } = useToast();
   /* ------------------------------------------------------------------------ */
   /*                               Core State                                */
   /* ------------------------------------------------------------------------ */
@@ -128,10 +129,10 @@ const RolesAndPermissions = ({
 
       setRoles((prev) => [...prev, newRole]);
       setSelectedRoleId(newRole.id);
-      toast.success("Created new role");
+      showToast("success", "Created new role");
     } catch (error) {
       console.error("Error creating role:", error);
-      toast.error("Failed to create new role");
+      showToast("error", "Failed to create new role");
       throw error;
     }
   };
@@ -150,7 +151,7 @@ const RolesAndPermissions = ({
   ) => {
     const role = roles.find((r) => r.id === roleId);
     if (role && isSeededUserRole(role)) {
-      toast.error(t.translations.SEEDED_USER_ROLE_CANNOT_BE_MODIFIED);
+      showToast("error", t.translations.SEEDED_USER_ROLE_CANNOT_BE_MODIFIED);
       return;
     }
 
@@ -165,10 +166,10 @@ const RolesAndPermissions = ({
       setRoles((prev) =>
         prev.map((role) => (role.id === roleId ? updatedRole : role)),
       );
-      toast.success("Role updated successfully");
+      showToast("success", "Role updated successfully");
     } catch (error) {
       console.error("Error updating role:", error);
-      toast.error("Failed to upload Role");
+      showToast("error", "Failed to upload Role");
       throw error;
     }
   };
@@ -195,7 +196,7 @@ const RolesAndPermissions = ({
   const handleDeleteRole = async () => {
     if (!roleToDelete) return;
     if (isSeededUserRole(roleToDelete)) {
-      toast.error(t.translations.SEEDED_USER_ROLE_CANNOT_BE_ARCHIVED);
+      showToast("error", t.translations.SEEDED_USER_ROLE_CANNOT_BE_ARCHIVED);
       return;
     }
 
@@ -221,10 +222,10 @@ const RolesAndPermissions = ({
         setSelectedRoleId(remainingActiveRoles[0]?.id || null);
       }
 
-      toast.success("Role archived successfully");
+      showToast("success", "Role archived successfully");
     } catch (error) {
       console.error("Error archiving role:", error);
-      toast.error("Failed to archive role");
+      showToast("error", "Failed to archive role");
       throw error;
     }
   };
@@ -251,10 +252,14 @@ const RolesAndPermissions = ({
         prev.map((r) => (r.id === role.id ? { ...r, isArchived: false } : r)),
       );
 
-      toast.success("Role restored successfully");
+      if (selectedRoleId === role.id) {
+        setSelectedRoleId(null);
+      }
+
+      showToast("success", "Role restored successfully");
     } catch (error) {
       console.error("Error unarchiving role:", error);
-      toast.error("Failed to restore role");
+      showToast("error", "Failed to restore role");
     }
   };
 
@@ -282,7 +287,8 @@ const RolesAndPermissions = ({
   const handleStartEditingPermissions = () => {
     if (!currentRole) return;
     if (isSeededUserRole(currentRole)) {
-      toast.error(
+      showToast(
+        "error",
         t.translations.SEEDED_USER_ROLE_PERMISSIONS_CANNOT_BE_MODIFIED,
       );
       return;
@@ -310,7 +316,8 @@ const RolesAndPermissions = ({
   const handleSavePermissions = async () => {
     if (!currentRole) return;
     if (isSeededUserRole(currentRole)) {
-      toast.error(
+      showToast(
+        "error",
         t.translations.SEEDED_USER_ROLE_PERMISSIONS_CANNOT_BE_MODIFIED,
       );
       return;
@@ -333,10 +340,10 @@ const RolesAndPermissions = ({
       }));
 
       setIsEditingPermissions(false);
-      toast.success("Permissions updated successfully");
+      showToast("success", "Permissions updated successfully");
     } catch (error) {
       console.error("Error updating permissions:", error);
-      toast.error("Failed to update permissions");
+      showToast("error", "Failed to update permissions");
       throw error;
     }
   };
@@ -352,7 +359,10 @@ const RolesAndPermissions = ({
 
   const handleRoleSelection = (roleId: number) => {
     if (isEditingPermissions) {
-      toast.error("Please save or cancel your changes before switching roles");
+      showToast(
+        "error",
+        "Please save or cancel your changes before switching roles",
+      );
       return;
     }
     setSelectedRoleId(roleId);
@@ -447,10 +457,10 @@ const RolesAndPermissions = ({
 
       setIsEditingMatrix(false);
       setMatrixTempPermissions({});
-      toast.success("All permissions updated successfully");
+      showToast("success", "All permissions updated successfully");
     } catch (error) {
       console.error("Error updating matrix permissions:", error);
-      toast.error("Failed to update permissions");
+      showToast("error", "Failed to update permissions");
       throw error;
     }
   };

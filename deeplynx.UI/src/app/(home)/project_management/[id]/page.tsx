@@ -68,13 +68,19 @@ export default async function ProjectManagementPage({ params }: Props) {
     }
 
     try {
-      projectMembers = (await getProjectMembersServer(organizationId, projectId)).items;
+      projectMembers = (
+        await getProjectMembersServer(organizationId, projectId)
+      ).items;
     } catch (e) {
       console.error("getProjectMembersServer failed:", e);
     }
 
     try {
-      const { items } = await getAllRolesServer(organizationId, projectId);
+      const { items } = await getAllRolesServer(
+        organizationId,
+        projectId,
+        false,
+      );
       projectRoles = items;
     } catch (e) {
       console.error("getAllRoles failed: ", e);
