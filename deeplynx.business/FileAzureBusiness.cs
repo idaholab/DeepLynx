@@ -211,14 +211,18 @@ public class FileAzureBusiness : IFileBusiness
                 .Select(o => new { o.DefaultObjectStorageId })
                 .FirstOrDefaultAsync() ?? throw new KeyNotFoundException($"Organization with id {organizationId} not found");
 
-            if (organization.DefaultObjectStorageId == null)
-                throw new KeyNotFoundException("No default object storage ID set for the organization.");
+            var azureOrgStorage = await _context.ObjectStorages
+                .Where(os => os.OrganizationId == organizationId
+                            && os.ProjectId == null
+                            && os.Type == "azure_object"
+                            && !os.IsArchived)
+                .OrderByDescending(os => os.Id == organization.DefaultObjectStorageId) 
+                .ThenByDescending(os => os.Id)
+                .FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException(
+                    $"No organization-level Azure object storage configuration is available.");
 
-            var defaultObjectStorage = await _context.ObjectStorages
-                .Where(os => os.Id == organization.DefaultObjectStorageId && os.OrganizationId == organizationId && os.ProjectId == null && os.Type == "azure_object")
-                .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("No default Azure object storage found for the organization.");
-
-            var azureConfig = DeserializeAndDecryptConfig(defaultObjectStorage.ConfigEncrypted);
+            var azureConfig = DeserializeAndDecryptConfig(azureOrgStorage.ConfigEncrypted);
 
             if (azureConfig == null || string.IsNullOrWhiteSpace(azureConfig.AzureObjectConfig?.AzureConnectionString))
                 throw new Exception("Invalid or missing Azure configuration in the default object storage.");
