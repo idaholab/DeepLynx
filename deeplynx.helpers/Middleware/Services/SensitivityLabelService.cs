@@ -105,12 +105,14 @@ public class SensitivityLabelService : ISensitivityLabelService
             .ToListAsync())
             .ToHashSet();
 
-        // Labels this user has been explicitly granted access to
-        var grantedLabelIds = (await _context.UserSensitivityLabels
+        // Labels this user has been explicitly granted access to, either directly or through
+        // a group they belong to
+        var grantedLabelIds = _context.UserSensitivityLabels
             .Where(u => u.UserId == currentUserId)
             .Select(u => u.LabelId)
-            .ToListAsync())
-            .ToHashSet();
+            .Union(_context.GroupSensitivityLabels
+                .Where(g => g.Group.Users.Any(u => u.Id == currentUserId))
+                .Select(g => g.LabelId));
 
         // A label is "authorized" for this action if it isn't gated for that action at all,
         // or the user has an explicit grant for it
@@ -194,29 +196,36 @@ public class SensitivityLabelService : ISensitivityLabelService
     }
     
     public async Task<HashSet<long>> FilterAuthorizedRecordIds(
-    long currentUserId,
-    long organizationId,
-    long projectId,
-    ICollection<long> recordIds,
-    DeeplynxContext context)
-    {
-        if (recordIds.Count == 0)
-            return [];
+        long currentUserId,
+        long organizationId,
+        long projectId,
+        ICollection<long> recordIds,
+        DeeplynxContext context,
+        bool isAdmin = false)
+        {
+            if (recordIds.Count == 0)
+                return [];
 
-        var authorizedLabels = await GetAuthorizedSensitivityLabels(
-            currentUserId, organizationId, projectId, "read record");
+            var query = context.Records
+                .Where(r => r.ProjectId == projectId
+                        && r.OrganizationId == organizationId
+                        && recordIds.Contains(r.Id));
 
-        var ids = await context.Records
-            .Where(r => r.ProjectId == projectId
-                    && r.OrganizationId == organizationId
-                    && recordIds.Contains(r.Id)
-                    && (r.Labels.Count == 0
-                        || r.Labels.All(l => authorizedLabels.Contains(l.Id))))
-            .Select(r => r.Id)
-            .ToListAsync();
+            if (!isAdmin)
+            {
+                var authorizedLabels = await GetAuthorizedSensitivityLabels(
+                    currentUserId, organizationId, projectId, "read record");
 
-        return [.. ids];
-    }
+                query = query.Where(r => r.Labels.Count == 0
+                            || r.Labels.All(l => authorizedLabels.Contains(l.Id)));
+            }
+
+            var ids = await query
+                .Select(r => r.Id)
+                .ToListAsync();
+
+            return [.. ids];
+        }
 
     /// <summary>
     /// Invalidates the authorized-labels cache  across every project the label is visible in 
