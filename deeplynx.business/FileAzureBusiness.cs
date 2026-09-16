@@ -212,8 +212,7 @@ public class FileAzureBusiness : IFileBusiness
                 .FirstOrDefaultAsync() ?? throw new KeyNotFoundException($"Organization with id {organizationId} not found");
 
             if (organization.DefaultObjectStorageId == null)
-                throw new InvalidOperationException(
-                    "This organization has no default object storage configured. Please connect storage manually.");
+                throw new KeyNotFoundException("No default object storage ID set for the organization.");
 
             var defaultObjectStorage = await _context.ObjectStorages
                 .Where(os => os.Id == organization.DefaultObjectStorageId
@@ -226,15 +225,13 @@ public class FileAzureBusiness : IFileBusiness
 
             if (defaultObjectStorage.Type != "azure_object")
                 throw new InvalidOperationException(
-                    "This organization's default object storage is not an Azure storage account, " +
-                    "so a container cannot be created automatically. Please connect storage manually " +
-                    "by providing a connection string and container name.");
+                    "This organization's default object storage is not an Azure storage account, so a container cannot be created automatically. " +
+                    "Please connect storage manually by providing a connection string and container name.");
 
             var azureConfig = DeserializeAndDecryptConfig(defaultObjectStorage.ConfigEncrypted);
 
             if (azureConfig == null || string.IsNullOrWhiteSpace(azureConfig.AzureObjectConfig?.AzureConnectionString))
-                throw new InvalidOperationException(
-                    "Invalid or missing Azure configuration in the organization's default object storage. Please connect storage manually.");
+                throw new Exception("Invalid or missing Azure configuration in the default object storage.");
 
             effectiveConnectionString = azureConfig.AzureObjectConfig.AzureConnectionString;
         }
