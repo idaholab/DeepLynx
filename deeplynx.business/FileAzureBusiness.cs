@@ -211,21 +211,30 @@ public class FileAzureBusiness : IFileBusiness
                 .Select(o => new { o.DefaultObjectStorageId })
                 .FirstOrDefaultAsync() ?? throw new KeyNotFoundException($"Organization with id {organizationId} not found");
 
-            var azureOrgStorage = await _context.ObjectStorages
-                .Where(os => os.OrganizationId == organizationId
+            if (organization.DefaultObjectStorageId == null)
+                throw new InvalidOperationException(
+                    "This organization has no default object storage configured. Please connect storage manually.");
+
+            var defaultObjectStorage = await _context.ObjectStorages
+                .Where(os => os.Id == organization.DefaultObjectStorageId
+                            && os.OrganizationId == organizationId
                             && os.ProjectId == null
-                            && os.Type == "azure_object"
                             && !os.IsArchived)
-                .OrderByDescending(os => os.Id == organization.DefaultObjectStorageId) 
-                .ThenByDescending(os => os.Id)
                 .FirstOrDefaultAsync()
                 ?? throw new InvalidOperationException(
-                    $"No organization-level Azure object storage configuration is available.");
+                    "This organization's default object storage could not be found or is archived. Please connect storage manually.");
 
-            var azureConfig = DeserializeAndDecryptConfig(azureOrgStorage.ConfigEncrypted);
+            if (defaultObjectStorage.Type != "azure_object")
+                throw new InvalidOperationException(
+                    "This organization's default object storage is not an Azure storage account, " +
+                    "so a container cannot be created automatically. Please connect storage manually " +
+                    "by providing a connection string and container name.");
+
+            var azureConfig = DeserializeAndDecryptConfig(defaultObjectStorage.ConfigEncrypted);
 
             if (azureConfig == null || string.IsNullOrWhiteSpace(azureConfig.AzureObjectConfig?.AzureConnectionString))
-                throw new Exception("Invalid or missing Azure configuration in the default object storage.");
+                throw new InvalidOperationException(
+                    "Invalid or missing Azure configuration in the organization's default object storage. Please connect storage manually.");
 
             effectiveConnectionString = azureConfig.AzureObjectConfig.AzureConnectionString;
         }
