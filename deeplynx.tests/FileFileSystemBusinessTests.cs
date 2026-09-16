@@ -121,7 +121,7 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
         _notificationBusiness = null!;
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
         _notificationBusiness = new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
 
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();

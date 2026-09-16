@@ -5,6 +5,7 @@ using deeplynx.interfaces;
 using deeplynx.models;
 using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace deeplynx.business;
@@ -14,17 +15,19 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
 {
     private readonly DeeplynxContext _context;
     private readonly IFileBusiness _fileAzureBusiness;
+    private readonly IServiceProvider _serviceProvider;
     private readonly EncryptionHelper _encryptionHelper;
     private readonly ILogger<ObjectStorageBusiness>? _logger;
     private static readonly TimeSpan ObjectStorageCacheTtl = TimeSpan.FromHours(1);
     private readonly TimeSpan _objectStorageStatusCache = TimeSpan.FromHours(1);
 
     public ObjectStorageBusiness(DeeplynxContext context, EncryptionHelper encryptionHelper,
-        IFileBusiness fileAzureBusiness, ILogger<ObjectStorageBusiness>? logger = null)
+        IFileBusiness fileAzureBusiness, IServiceProvider serviceProvider, ILogger<ObjectStorageBusiness>? logger = null)
     {
         _encryptionHelper = encryptionHelper;
         _context = context;
         _fileAzureBusiness = fileAzureBusiness;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
