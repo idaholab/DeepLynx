@@ -374,6 +374,7 @@ public class TagBusiness : ITagBusiness
             var existingOrgLevelTags = await _context.Tags
                 .Where(t => t.OrganizationId == organizationId
                             && t.ProjectId == null
+                            && !t.IsArchived
                             && tagNames.Contains(t.Name))
                 .Select(t => new TagResponseDto
                 {
@@ -405,6 +406,7 @@ public class TagBusiness : ITagBusiness
                 VALUES {0}
                 ON CONFLICT (organization_id, project_id, name) WHERE project_id IS NOT NULL
                 DO UPDATE SET
+                    is_archived = false,
                     last_updated_at = @now,
                     last_updated_by = @lastUpdatedBy
                 RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;"
