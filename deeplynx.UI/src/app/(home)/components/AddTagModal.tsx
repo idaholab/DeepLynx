@@ -72,8 +72,16 @@ const AddTagModal: React.FC<Props> = ({
       return;
     }
 
+    const trimmedName = name.trim().replace(/\s+/g, " ");
+
+    if (!trimmedName) {
+      toast.error("Tag name cannot be empty.");
+      setIsSubmitting(false);
+      return;
+    }
+
     const payload: CreateTagPayload = {
-      name,
+      name: trimmedName,
     };
 
     try {
