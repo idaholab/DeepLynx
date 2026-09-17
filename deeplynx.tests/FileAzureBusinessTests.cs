@@ -146,6 +146,11 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
 
         _connectionString = _azuriteFixture.AzuriteConnectionString;
 
+        // DisposeAsync wipes every container after each test (runs per-[Fact], not per-class),
+        // and UploadFile no longer auto-creates a missing container (DL-3141), so the shared
+        // container tests rely on must be recreated here before each test.
+        await new BlobContainerClient(_connectionString, _containerName).CreateIfNotExistsAsync();
+
         // Set up object storage config
         _objectStorageConfig = new ObjectStorageConfigDto
         {
@@ -580,27 +585,28 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
     }
 
     [Fact]
-    public async Task UploadFile_Success_CreatesContainerIfNotExists()
+    public async Task UploadFile_Fails_WhenContainerDoesNotExist()
     {
         // Arrange
+        // Container creation is now ObjectStorageBusiness.CreateObjectStorage's responsibility
         var guid = Guid.NewGuid();
-        var fileName = "test-file.txt";
-        var fileContent = "This is test content";
-        var mockFile = CreateMockFile(fileName, fileContent);
+        var mockFile = CreateMockFile("test-file.txt", "This is test content");
+        var missingContainerName = $"missing-container-{Guid.NewGuid():N}";
+        var configWithMissingContainer = new ObjectStorageConfigDto
+        {
+            AzureObjectConfig = new AzureObjectConfigDto
+            {
+                AzureConnectionString = _connectionString,
+                AzureContainerName = missingContainerName
+            }
+        };
 
-        // Ensure container doesn't exist
-        var container = new BlobContainerClient(_connectionString, _containerName);
-        await container.DeleteIfExistsAsync();
+        var container = new BlobContainerClient(_connectionString, missingContainerName);
         Assert.False(await container.ExistsAsync());
 
-        // Act
-        var result = await _fileAzureBusiness.UploadFile(
-            _oid, _pid, _dsid, _objectStorageConfig, mockFile, guid);
-
-        // Assert
-        Assert.NotNull(result);
-        var containerExists = await container.ExistsAsync();
-        Assert.True(containerExists);
+        // Act & Assert
+        await Assert.ThrowsAsync<Azure.RequestFailedException>(() =>
+            _fileAzureBusiness.UploadFile(_oid, _pid, _dsid, configWithMissingContainer, mockFile, guid));
     }
 
     [Fact]
