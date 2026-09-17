@@ -146,8 +146,8 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
 
         _connectionString = _azuriteFixture.AzuriteConnectionString;
 
-        // DisposeAsync wipes every container after each test (runs per-[Fact], not per-class),
-        // and UploadFile no longer auto-creates a missing container (DL-3141), so the shared
+        // DisposeAsync wipes every container after each test,
+        // and UploadFile no longer auto-creates a missing container, so the shared
         // container tests rely on must be recreated here before each test.
         await new BlobContainerClient(_connectionString, _containerName).CreateIfNotExistsAsync();
 
