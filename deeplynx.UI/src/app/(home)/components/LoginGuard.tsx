@@ -1,7 +1,7 @@
 // src/app/components/LoginGuard.tsx
 "use client";
 
-import { useSession } from "next-auth/react";
+import { useAuthSession } from "@/app/lib/auth/authClient";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -14,7 +14,7 @@ export default function LoginGuard({
   children,
   redirectTo = "/",
 }: LoginGuardProps) {
-  const { data: session, status } = useSession();
+  const { data: session, status } = useAuthSession();
   const router = useRouter();
 
   useEffect(() => {

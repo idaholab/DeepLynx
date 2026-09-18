@@ -5,6 +5,7 @@ import { getLocalDevUserServer } from "../lib/server_service/user_services.serve
 import { ProjectResponseDto, UserResponseDto } from "./types/responseDTOs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { mapToProjectResponseDtos } from "./dtoMappers";
 
 export const dynamic = "force-dynamic";
 
@@ -13,20 +14,7 @@ interface LocalDevUser extends UserResponseDto {
   organizationId?: number;
 }
 
-export function mapToProjectResponseDtos(
-  p: ProjectResponseDto,
-): ProjectResponseDto {
-  return {
-    id: String(p.id),
-    name: p.name ?? "",
-    description: p.description ?? "",
-    abbreviation: p.abbreviation ?? "",
-    lastUpdatedAt: p.lastUpdatedAt,
-    lastUpdatedBy: p.lastUpdatedBy ?? "",
-    isArchived: p.isArchived,
-    organizationId: p.organizationId,
-  };
-}
+export { mapToProjectResponseDtos };
 
 export default async function Page() {
   const isAuthDisabled =
