@@ -26,9 +26,6 @@ public class FileAzureBusiness : IFileBusiness
     private readonly EncryptionHelper _encryptionHelper;
     private readonly ITimeLimitedDataProtector _downloadProtector;
 
-    private static readonly Regex AzureContainerNameRegex =
-        new(@"^(?!.*--)[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$", RegexOptions.Compiled);
-
     public FileAzureBusiness(
         DeeplynxContext context,
         EncryptionHelper encryptionHelper,
@@ -196,14 +193,9 @@ public class FileAzureBusiness : IFileBusiness
         bool existingContainer = false)
     {
         const int maxContainerNameLength = 63;
-        const int minContainerNameLength = 3;
 
-        if (containerName.Length > maxContainerNameLength || containerName.Length < minContainerNameLength)
-            throw new ArgumentException("Generated container name does not comply with Azure Blob storage naming rules.");
-
-        if (!AzureContainerNameRegex.IsMatch(containerName))
-            throw new ArgumentException(
-                "Container name is invalid. Names must start and end with a lowercase letter or number, and can contain only lowercase letters, numbers, and single hyphens (no consecutive hyphens).");
+        if (containerName.Length > maxContainerNameLength || containerName.Length < 3)
+            throw new Exception("Generated container name does not comply with Azure Blob storage naming rules.");
 
         BlobServiceClient blobServiceClient;
         string effectiveConnectionString;
