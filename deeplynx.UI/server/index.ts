@@ -26,6 +26,28 @@ const app = express();
 // Behind a proxy in production (Phase 8); harmless locally.
 app.set("trust proxy", true);
 
+// @auth/express's toWebRequest() builds its view of the request from
+// req.protocol + req.get("host"), which only reports "https" when an
+// upstream proxy actually forwards X-Forwarded-Proto correctly. Next.js/
+// next-auth avoided this by trusting the explicit NEXTAUTH_URL env var for
+// callback/redirect URL construction instead of sniffing the request; do the
+// same here so a proxy chain that terminates TLS without forwarding the
+// original scheme (as INL's dev ingress does) can't make Auth.js think every
+// request is plain http.
+const nextAuthUrlScheme = (() => {
+  try {
+    return new URL(process.env.NEXTAUTH_URL ?? "").protocol.replace(":", "");
+  } catch {
+    return undefined;
+  }
+})();
+if (nextAuthUrlScheme) {
+  app.use((req, _res, next) => {
+    req.headers["x-forwarded-proto"] = nextAuthUrlScheme;
+    next();
+  });
+}
+
 app.use(cookieParser());
 app.use(express.json());
 

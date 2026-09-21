@@ -1743,7 +1743,6 @@ metadata:
       more_clear_headers "x-nextjs-cache";
       more_clear_headers "x-nextjs-prerender";
       more_clear_headers "x-nextjs-stale-time";
-      proxy_set_header X-Forwarded-Proto https;
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
 spec:
