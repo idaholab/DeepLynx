@@ -179,7 +179,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           >
             <Bars3Icon className="size-6" />
           </button>
-          <div className="dropdown min-w-0 group">
+          <div data-testid="project-select-header" className="dropdown min-w-0 group">
             <div
               tabIndex={0}
               role="button"
