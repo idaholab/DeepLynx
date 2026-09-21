@@ -10,6 +10,7 @@ import SettingsPage from "./app/(home)/settings/page";
 import RunClient from "./app/(home)/run/RunClient";
 import ProjectInsightClientView from "./app/(home)/project_insight/ProjectInsightClientView";
 import SigninPage from "./app/(login)/login/signin/page";
+import LoginErrorPage from "./app/(login)/login/error/page";
 import DeviceVerificationPage from "./app/(login)/oauth/device/verify/page";
 
 import NotFound from "./router/NotFound";
@@ -156,6 +157,7 @@ export const router = createBrowserRouter([
   // (login) route group has no layout of its own in the Next app — renders
   // under the root layout only, so no wrapping infrastructure layout here.
   { path: "/login/signin", element: <SigninPage /> },
+  { path: "/login/error", element: <LoginErrorPage /> },
   {
     path: "/oauth/device/verify",
     loader: requireSession,
