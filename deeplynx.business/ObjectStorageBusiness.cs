@@ -169,7 +169,7 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
                 && !AzureContainerNameRegex.IsMatch(dto.Config.AzureObjectConfig.AzureContainerName))
             {
                 throw new ArgumentException(
-                    "Container name is invalid. Names must start and end with a lowercase letter or number, and can contain only lowercase letters, numbers, and single hyphens (no consecutive hyphens).");
+                    "Container name is invalid. Names must start and end with a lowercase letter or number, cannot contain spaces, and can contain only lowercase letters, numbers, and single hyphens (no consecutive hyphens).");
             }
 
             if (string.IsNullOrWhiteSpace(dto.Config.AzureObjectConfig.AzureContainerName))
