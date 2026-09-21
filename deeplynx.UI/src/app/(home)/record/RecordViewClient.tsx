@@ -195,7 +195,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
 
   // UI State
   const { project, setProject } = useProjectSession();
-  const [activeTabLabel, setActiveTabLabel] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const [isPropertiesEditorOpen, setIsPropertiesEditorOpen] = useState(false);
@@ -459,7 +459,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
   }, [recordId, resetAllState]);
 
   useEffect(() => {
-    setActiveTabLabel(null);
+    setActiveTab(0);
   }, [recordId]);
 
   // ============= DATA LOADING EFFECTS =============
@@ -1679,11 +1679,6 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
       : []),
   ];
 
-  const resolvedActiveTabLabel =
-    activeTabLabel !== null && tabs.some((tab) => tab.label === activeTabLabel)
-      ? activeTabLabel
-      : tabs[0].label;
-
   // ============= MAIN RENDER =============
   return (
     <main className="min-h-screen bg-base-200/30">
@@ -1745,8 +1740,10 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         <Tabs
           tabs={tabs}
           className="mx-0"
-          activeTab={resolvedActiveTabLabel}
-          onTabChange={(label) => setActiveTabLabel(label)}
+          activeTab={tabs[activeTab].label}
+          onTabChange={(label) =>
+            setActiveTab(tabs.findIndex((tab) => tab.label === label))
+          }
           rightAction={null}
         />
       </section>

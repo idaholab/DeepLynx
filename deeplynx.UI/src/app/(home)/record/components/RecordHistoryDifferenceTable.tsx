@@ -67,7 +67,10 @@ export default function RecordHistoryDifferenceTable({
 
     const info = classInfoMap[classId];
 
-    if (!info) currentClassName = t.translations.NO_CLASS;
+    if (!info) {
+      currentClassName = t.translations.NO_CLASS;
+      return classId;
+    }
 
     if (info.isArchived) {
       currentClassName = `${info.name} (Archived)`;
