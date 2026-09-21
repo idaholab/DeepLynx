@@ -1,13 +1,8 @@
-import { createBrowserRouter, redirect, Outlet } from "react-router-dom";
+import { createBrowserRouter, redirect } from "react-router-dom";
 
-import LayoutShell from "./app/(home)/components/LayoutShell";
-import AuthGuard from "./app/(home)/components/AuthGuard";
-import { OrganizationSessionProvider } from "./app/contexts/OrganizationSessionProvider";
-import { ProjectSessionProvider } from "./app/contexts/ProjectSessionProvider";
-import { RBACProvider } from "./app/(home)/rbac/RBACContext";
-import { RBACWrapper } from "./app/(home)/rbac/RBACWrapper";
 import { isRunHidden, isInsightHidden } from "./app/lib/feature_flags";
 import { requireSession } from "./router/authGuard";
+import { HomeLayout, OrgSelectionLayout } from "./router/layouts";
 
 import LatticeDecisionsPage from "./app/(home)/lattice/decisions/page";
 import UnauthorizedPage from "./app/(home)/unauthorized/page";
@@ -48,37 +43,6 @@ import TimeseriesViewerAdapter, {
 } from "./router/adapters/TimeseriesViewerAdapter";
 import UploadCenterAdapter from "./router/adapters/UploadCenterAdapter";
 import SelectOrgAdapter, { selectOrgLoader } from "./router/adapters/SelectOrgAdapter";
-
-// Infrastructure layouts (new in this migration) — reproduce the Next layout
-// boundaries via <Outlet/>. Do not modify the rendered content of the pages
-// they wrap.
-function HomeLayout() {
-  return (
-    <AuthGuard>
-      <OrganizationSessionProvider>
-        <ProjectSessionProvider>
-          <RBACWrapper>
-            <LayoutShell>
-              <Outlet />
-            </LayoutShell>
-          </RBACWrapper>
-        </ProjectSessionProvider>
-      </OrganizationSessionProvider>
-    </AuthGuard>
-  );
-}
-
-function OrgSelectionLayout() {
-  return (
-    <RBACProvider>
-      <OrganizationSessionProvider>
-        <div className="min-h-screen bg-base-200">
-          <Outlet />
-        </div>
-      </OrganizationSessionProvider>
-    </RBACProvider>
-  );
-}
 
 export const router = createBrowserRouter([
   {

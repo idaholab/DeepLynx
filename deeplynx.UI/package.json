@@ -3,21 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3000 --turbopack",
+    "dev": "npm run dev:vite:full",
     "all": "concurrently \"npm run dev:ui\" \"npm run dev:docs\"",
-    "dev:ui": "next dev --port 3000 --turbopack",
+    "dev:ui": "npm run dev:vite:full",
     "dev:docs": "npm --prefix ../deeplynx.docs run dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
+    "build": "npm run build:all",
+    "start": "npm run start:server",
+    "lint": "eslint .",
+    "preview": "npm run preview:vite",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "playwright test --config=playwright.unit.config.ts",
     "test:e2e": "playwright test",
-    "dev:vite": "vite --port 5173",
+    "dev:vite": "vite --port 3000 --strictPort",
     "build:vite": "vite build",
     "preview:vite": "vite preview --port 4173",
     "dev:auth": "tsx watch server/index.ts",
-    "dev:vite:full": "concurrently \"npm run dev:auth\" \"npm run dev:vite\""
+    "dev:vite:full": "concurrently \"npm run dev:auth\" \"npm run dev:vite\"",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --outfile=dist-server/index.js",
+    "build:all": "npm run build:vite && npm run build:server",
+    "start:server": "node dist-server/index.js"
   },
   "dependencies": {
     "@auth/express": "^0.12.3",
@@ -43,7 +47,6 @@
     "katex": "^0.17.0",
     "motion": "^12.18.1",
     "multer": "^2.4.0",
-    "next": "^16.3.3",
     "next-auth": "5.0.0-beta.30",
     "papaparse": "^5.5.3",
     "react": "19.2.7",
@@ -65,7 +68,7 @@
     "zod": "^4.3.5"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
+    "@eslint/js": "^9",
     "@playwright/test": "^1.59.1",
     "@tailwindcss/postcss": "^4",
     "@types/cookie-parser": "^1.4.10",
@@ -81,12 +84,15 @@
     "autoprefixer": "^10.4.24",
     "concurrently": "^9.2.1",
     "daisyui": "^5.5.14",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
-    "eslint-config-next": "^16.1.6",
+    "eslint-plugin-react": "^7",
+    "eslint-plugin-react-hooks": "^5",
     "postcss": "^8.5.3",
     "tailwindcss": "^4.1.1",
     "tsx": "^4.23.13",
     "typescript": "^5",
+    "typescript-eslint": "^8",
     "vite": "^8.3.0"
   }
 }

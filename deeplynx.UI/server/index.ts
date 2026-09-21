@@ -1,14 +1,15 @@
 // server/index.ts
 //
-// Thin Node/Express host for Auth.js, per Phase 6 of the Next-to-Vite
-// migration plan. This phase only mounts /api/auth/*; static dist/ serving,
-// SPA fallback, and the residual API routes are added in Phases 7/8.
+// Thin Node/Express host for Auth.js (Phase 6) and the residual Next API
+// routes (Phase 7). Phase 8 adds static dist/ serving and SPA deep-link
+// fallback, so this process is self-sufficient in production and no longer
+// depends on Vite's dev proxy.
 // Next.js loads .env.local by convention; mirror that here since this
-// process runs outside Next.
-import { config as loadEnv } from "dotenv";
-import path from "node:path";
-loadEnv({ path: path.resolve(__dirname, "../.env.local") });
+// process runs outside Next. Must stay the first import — see env.ts.
+import "./env";
 
+import path from "node:path";
+import { existsSync } from "node:fs";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { ExpressAuth } from "@auth/express";
@@ -46,7 +47,25 @@ if (process.env.NODE_ENV !== "production") {
   app.use("/api", debugRouter);
 }
 
-const PORT = Number(process.env.AUTH_SERVER_PORT ?? 3001);
+// Phase 8: serve the built Vite SPA and fall back to index.html for deep
+// links. __dirname is dist-server/ in the esbuild-bundled production file
+// (../dist is the copied SPA next to it); under tsx in dev it's server/
+// (../dist is the repo's dist/, unused since Vite dev serves pages on 3000).
+// Guarded by existsSync so dev:auth works without a prior `vite build`.
+const distDir = process.env.UI_STATIC_DIR ?? path.resolve(__dirname, "../dist");
+if (existsSync(distDir)) {
+  app.use(express.static(distDir, { index: false }));
+
+  // Express 5 / path-to-regexp v8 rejects a bare "*" route string, so the
+  // SPA fallback is a path-less middleware instead of app.get("*", ...).
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    if (req.path.startsWith("/api")) return next();
+    res.sendFile(path.join(distDir, "index.html"));
+  });
+}
+
+const PORT = Number(process.env.PORT ?? process.env.AUTH_SERVER_PORT ?? 3001);
 app.listen(PORT, () => {
   console.log(`[auth-server] listening on http://localhost:${PORT}`);
 });

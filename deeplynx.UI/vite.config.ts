@@ -31,7 +31,16 @@ export default defineConfig(({ mode }) => {
       proxy: {
         "/api": {
           target: `http://localhost:${env.AUTH_SERVER_PORT ?? "3001"}`,
-          changeOrigin: true,
+          // changeOrigin rewrites the outgoing Host header to match the
+          // target (localhost:3001). @auth/express derives its callback/
+          // redirect_uri from that same Host header (toWebRequest ->
+          // req.get("host")), so with changeOrigin on it computes
+          // http://localhost:3001/api/auth/callback/okta for the token
+          // exchange while the /authorize step used the explicit
+          // REDIRECT_LINK (http://localhost:3000/...) — Okta then rejects
+          // the mismatch as invalid_grant. Leaving Host untouched keeps both
+          // steps on the browser-visible port.
+          changeOrigin: false,
         },
       },
     },
