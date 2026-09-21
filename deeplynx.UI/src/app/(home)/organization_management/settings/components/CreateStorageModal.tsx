@@ -58,8 +58,7 @@ const CreateStorageModal = ({
 
   const isLocalEnv = process.env.NEXT_PUBLIC_API_URL?.includes("localhost")
 
-  const AZURE_CONTAINER_NAME_PATTERN =
-  /^(?!.*--)[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/;
+  const AZURE_CONTAINER_NAME_PATTERN = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/;
 
   const containerNameIsInvalid =
     storageType === "azure_blob" &&
