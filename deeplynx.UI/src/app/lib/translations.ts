@@ -253,6 +253,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "View contact details for {name}",
       COPIED: "Copied",
       CONTAINER_NAME: "Container Name",
+      INVALID_AZURE_CONTAINER_NAME:
+        "The container name must be 3–63 characters, use only lowercase letters, numbers, and hyphens, begin and end with a letter or number, and cannot contain consecutive hyphens.",
       COPY: "Copy",
       COPY_EMAIL: "Copy email",
       COPY_EMAIL_FOR: "Copy {name}'s email",
@@ -2605,6 +2607,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "Ver detalles de contacto de {name}",
       COPIED: "Copiado",
       CONTAINER_NAME: "Nombre del contenedor",
+      INVALID_AZURE_CONTAINER_NAME:
+        "El nombre del contenedor debe tener entre 3 y 63 caracteres, usar solo letras minúsculas, números y guiones, comenzar y terminar con una letra o un número, y no puede contener guiones consecutivos.",
       COPY: "Copiar",
       COPY_EMAIL: "Copiar correo",
       COPY_EMAIL_FOR: "Copiar el correo de {name}",
