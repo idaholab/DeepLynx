@@ -16,7 +16,7 @@ type Props = {
   projectId: number;
 };
 
-export default function PlotTab({
+function PlotTab({
   recordId,
   organizationId,
   projectId,
@@ -634,3 +634,5 @@ export default function PlotTab({
     </main>
   );
 }
+
+export default React.memo(PlotTab);
