@@ -9,6 +9,7 @@ import {
   fetchOrganizationLogo,
   getAllOrganizationsForUser,
 } from "@/app/lib/client_service/organization_services.client";
+import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
 import { getNexusScalarUrl } from "@/app/lib/api-version";
 import { isRunHidden } from "@/app/lib/feature_flags";
 import {
@@ -20,6 +21,7 @@ import {
   Cog6ToothIcon,
   CommandLineIcon,
   GlobeAmericasIcon,
+  MagnifyingGlassIcon,
   PlayIcon,
   QuestionMarkCircleIcon,
   UserCircleIcon,
@@ -33,7 +35,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { OrgAdminRoute, SysAdminRoute } from "../rbac/RBACComponents";
 import { useRBAC } from "../rbac/useRBAC";
-import { OrganizationResponseDto } from "../types/responseDTOs";
+import { OrganizationResponseDto, ProjectResponseDto } from "../types/responseDTOs";
 import AvatarCell from "./Avatar";
 import { Banner } from "./Banner";
 import SideMenu from "./SideMenu";
@@ -50,12 +52,20 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const { data: session } = useSafeSession();
   const { user } = useRBAC();
   const { organization, setOrganization } = useOrganizationSession();
-  const { project, clearProject } = useProjectSession();
+  const { project, setProject, clearProject } = useProjectSession();
 
   const [organizations, setOrganizations] = useState<OrganizationResponseDto[]>(
     [],
   );
   const [loadingOrgs, setLoadingOrgs] = useState(false);
+  const [projects, setProjects] = useState<ProjectResponseDto[]>([]);
+  const [loadingProjects, setLoadingProjects] = useState(false); 
+  const [projectSearchQuery, setProjectSearchQuery] = useState("");
+  const filteredProjects = projectSearchQuery.trim()
+    ? projects.filter((p) =>
+        p.name.toLowerCase().includes(projectSearchQuery.trim().toLowerCase()),
+      )
+    : projects;
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isHeaderUserDropdownOpen, setIsHeaderUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -86,6 +96,31 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
 
     fetchOrganizations();
   }, []);
+
+  // Fetch projects for the current organization
+  useEffect(() => {
+    const fetchProjects = async () => {
+      if (!organization?.organizationId) {
+        setProjects([]);
+        return;
+      }
+      try {
+        setLoadingProjects(true);
+        const { items } = await getAllProjects(
+          organization.organizationId as number,
+          true,
+        );
+        setProjects(items);
+      } catch (error) {
+        console.error("Failed to fetch projects:", error);
+      } finally {
+        setLoadingProjects(false);
+      }
+    };
+
+    setProjectSearchQuery("");
+    fetchProjects();
+  }, [organization?.organizationId]);
 
   // Load organization logo
   useEffect(() => {
@@ -154,6 +189,14 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     router.push("/");
   };
 
+  const handleProjectSwitch = (proj: ProjectResponseDto) => {
+    setProject({
+      projectId: proj.id,
+      projectName: proj.name,
+    });
+    router.push(`/project/${proj.id}`);
+  };
+
   const formatUserName = (fullName?: string | null): string => {
     if (!fullName) return "";
 
@@ -174,9 +217,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const displayImage = session?.user?.image;
 
   // Context switcher shows project name if a project is active, otherwise org name.
-  const switcherLabel = project?.projectId
-    ? project?.projectName ?? organization?.organizationName ?? "No Organization"
-    : organization?.organizationName ?? "No Organization";
+  const switcherLabel = organization?.organizationName ?? "No Organization";
 
   return (
     <div className="flex flex-col min-h-screen bg-base-100 text-base-content">
@@ -315,6 +356,73 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                     </Link>
                   </li>
                 </>
+              )}
+            </ul>
+          </div>
+
+          {/* Project switcher */}
+          <div className="dropdown min-w-0 group">
+            <div
+              tabIndex={0}
+              role="button"
+              className="flex items-center gap-1.5 min-w-0 cursor-pointer py-1.5 px-3 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
+            >
+              <span className="text-sm font-medium text-neutral-content truncate max-w-40">
+                {project?.projectName ?? "Select Project"}
+              </span>
+              <ChevronDownIcon className="size-4 shrink-0 transition-transform group-focus-within:rotate-180" />
+            </div>
+            <ul
+              tabIndex={0}
+              className="dropdown-content menu bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] p-2 shadow-xl border border-base-300 mt-2"
+            >
+              <li className="px-1 pb-1 sticky top-0 z-10 bg-base-100">
+                <div className="flex items-center gap-2 bg-base-200 rounded-lg px-2 py-1.5">
+                  <MagnifyingGlassIcon className="size-4 shrink-0 text-base-content/60" />
+                  <input
+                    type="text"
+                    value={projectSearchQuery}
+                    onChange={(e) => setProjectSearchQuery(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                    placeholder="Search projects..."
+                    className="bg-transparent border-none outline-none text-sm w-full text-base-content placeholder:text-base-content/50"
+                  />
+                </div>
+              </li>
+              {loadingProjects ? (
+                <li>
+                  <div className="flex justify-center p-4">
+                    <span className="loading loading-spinner loading-sm"></span>
+                  </div>
+                </li>
+              ) : filteredProjects.length === 0 ? (
+                <li className="menu-title">
+                  <span className="text-base-content/70">
+                    {projects.length === 0
+                      ? "No projects in this organization"
+                      : "No projects match your search"}
+                  </span>
+                </li>
+              ) : (
+                filteredProjects.map((proj) => (
+                  <li key={proj.id} className="w-full">
+                    <a
+                      onClick={() => handleProjectSwitch(proj)}
+                      className={`flex items-center gap-2 w-full max-w-full ${
+                        project?.projectId === proj.id ? "active bg-info/60" : ""
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <div className="font-medium truncate">{proj.name}</div>
+                      </div>
+                      {project?.projectId === proj.id && (
+                        <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
+                          {t.translations.CURRENT}
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                ))
               )}
             </ul>
           </div>
