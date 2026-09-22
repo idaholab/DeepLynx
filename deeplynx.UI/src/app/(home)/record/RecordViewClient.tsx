@@ -927,6 +927,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
 
   useEffect(() => {
     if (!organization?.organizationId || !projectId || !recordId) return;
+    if (recordClass?.name?.includes("Timeseries")) return;
 
     const POLL_INTERVAL_MS = 5000;
     let cancelled = false;
