@@ -4,48 +4,17 @@ import { isRunHidden, isInsightHidden } from "./app/lib/feature_flags";
 import { requireSession } from "./router/authGuard";
 import { HomeLayout, OrgSelectionLayout } from "./router/layouts";
 
-import LatticeDecisionsPage from "./app/(home)/lattice/decisions/page";
-import UnauthorizedPage from "./app/(home)/unauthorized/page";
-import SettingsPage from "./app/(home)/settings/page";
-import RunClient from "./app/(home)/run/RunClient";
-import ProjectInsightClientView from "./app/(home)/project_insight/ProjectInsightClientView";
-import SigninPage from "./app/(login)/login/signin/page";
-import LoginErrorPage from "./app/(login)/login/error/page";
 import DeviceVerificationPage from "./app/(login)/oauth/device/verify/page";
 
 import NotFound from "./router/NotFound";
 import RouteFallback from "./router/RouteFallback";
 
-import HomeAdapter, { homeLoader } from "./router/adapters/HomeAdapter";
-import AllRecordsAdapter, { allRecordsLoader } from "./router/adapters/AllRecordsAdapter";
-import QueryBuilderAdapter, { queryBuilderLoader } from "./router/adapters/QueryBuilderAdapter";
-import DataSchemaAdapter from "./router/adapters/DataSchemaAdapter";
-import EventManagementAdapter, { eventManagementLoader } from "./router/adapters/EventManagementAdapter";
-import OrganizationManagementAdapter, {
-  organizationManagementLoader,
-} from "./router/adapters/OrganizationManagementAdapter";
-import ProjectDetailAdapter, { projectDetailLoader } from "./router/adapters/ProjectDetailAdapter";
-import ProjectSettingsAdapter, { projectSettingsLoader } from "./router/adapters/ProjectSettingsAdapter";
-import ProjectRolesAdapter from "./router/adapters/ProjectRolesAdapter";
-import NewRoleAdapter from "./router/adapters/NewRoleAdapter";
-import ProjectManagementAdapter, {
-  projectManagementLoader,
-} from "./router/adapters/ProjectManagementAdapter";
-import RecordAdapter from "./router/adapters/RecordAdapter";
-import RecordCollectionsAdapter, {
-  recordCollectionsLoader,
-} from "./router/adapters/RecordCollectionsAdapter";
-import CollectionDetailsAdapter, {
-  collectionDetailsLoader,
-} from "./router/adapters/CollectionDetailsAdapter";
-import NewCollectionAdapter, { newCollectionLoader } from "./router/adapters/NewCollectionAdapter";
-import SiteManagementAdapter, { siteManagementLoader } from "./router/adapters/SiteManagementAdapter";
-import TimeseriesViewerAdapter, {
-  timeseriesViewerLoader,
-} from "./router/adapters/TimeseriesViewerAdapter";
-import UploadCenterAdapter from "./router/adapters/UploadCenterAdapter";
-import SelectOrgAdapter, { selectOrgLoader } from "./router/adapters/SelectOrgAdapter";
-
+// Every leaf route below uses react-router's `lazy` route module instead of a
+// static import, so Vite emits one chunk per route (loader + component
+// together) instead of bundling the whole app — see AGENTS.md / the style
+// guide's routing section. Do not add a static `import` for an adapter or
+// *Client.tsx page back to the top of this file; that would pull it back
+// into the main bundle and defeat the split.
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -53,95 +22,186 @@ export const router = createBrowserRouter([
     loader: requireSession,
     HydrateFallback: RouteFallback,
     children: [
-      { index: true, loader: homeLoader, element: <HomeAdapter /> },
+      {
+        index: true,
+        lazy: () =>
+          import("./router/adapters/HomeAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.homeLoader,
+          })),
+      },
       {
         path: "data_catalog/all_records",
-        loader: allRecordsLoader,
-        element: <AllRecordsAdapter />,
+        lazy: () =>
+          import("./router/adapters/AllRecordsAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.allRecordsLoader,
+          })),
       },
       {
         path: "data_catalog/query_builder",
-        loader: queryBuilderLoader,
-        element: <QueryBuilderAdapter />,
+        lazy: () =>
+          import("./router/adapters/QueryBuilderAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.queryBuilderLoader,
+          })),
       },
-      { path: "data_schema", element: <DataSchemaAdapter /> },
+      {
+        path: "data_schema",
+        lazy: () =>
+          import("./router/adapters/DataSchemaAdapter").then((m) => ({
+            Component: m.default,
+          })),
+      },
       {
         path: "event_management",
-        loader: eventManagementLoader,
-        element: <EventManagementAdapter />,
+        lazy: () =>
+          import("./router/adapters/EventManagementAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.eventManagementLoader,
+          })),
       },
       {
         path: "organization_management",
-        loader: organizationManagementLoader,
-        element: <OrganizationManagementAdapter />,
+        lazy: () =>
+          import("./router/adapters/OrganizationManagementAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.organizationManagementLoader,
+          })),
       },
       {
         path: "project/:id",
-        loader: projectDetailLoader,
-        element: <ProjectDetailAdapter />,
+        lazy: () =>
+          import("./router/adapters/ProjectDetailAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.projectDetailLoader,
+          })),
       },
       {
         path: "project/:id/project_settings",
-        loader: projectSettingsLoader,
-        element: <ProjectSettingsAdapter />,
+        lazy: () =>
+          import("./router/adapters/ProjectSettingsAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.projectSettingsLoader,
+          })),
       },
       {
         path: "project/:id/project_settings/project_roles",
-        element: <ProjectRolesAdapter />,
+        lazy: () =>
+          import("./router/adapters/ProjectRolesAdapter").then((m) => ({
+            Component: m.default,
+          })),
       },
       {
         path: "project/:id/project_settings/project_roles/new_role",
-        element: <NewRoleAdapter />,
+        lazy: () =>
+          import("./router/adapters/NewRoleAdapter").then((m) => ({
+            Component: m.default,
+          })),
       },
       {
         path: "project_management/:id",
-        loader: projectManagementLoader,
-        element: <ProjectManagementAdapter />,
+        lazy: () =>
+          import("./router/adapters/ProjectManagementAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.projectManagementLoader,
+          })),
       },
-      { path: "record", element: <RecordAdapter /> },
+      {
+        path: "record",
+        lazy: () =>
+          import("./router/adapters/RecordAdapter").then((m) => ({
+            Component: m.default,
+          })),
+      },
       {
         path: "record_collections",
-        loader: recordCollectionsLoader,
-        element: <RecordCollectionsAdapter />,
+        lazy: () =>
+          import("./router/adapters/RecordCollectionsAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.recordCollectionsLoader,
+          })),
       },
       {
         path: "record_collections/:collectionId",
-        loader: collectionDetailsLoader,
-        element: <CollectionDetailsAdapter />,
+        lazy: () =>
+          import("./router/adapters/CollectionDetailsAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.collectionDetailsLoader,
+          })),
       },
       {
         path: "record_collections/new_collection",
-        loader: newCollectionLoader,
-        element: <NewCollectionAdapter />,
+        lazy: () =>
+          import("./router/adapters/NewCollectionAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.newCollectionLoader,
+          })),
       },
       {
         path: "site_management",
-        loader: siteManagementLoader,
-        element: <SiteManagementAdapter />,
+        lazy: () =>
+          import("./router/adapters/SiteManagementAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.siteManagementLoader,
+          })),
       },
       {
         path: "timeseries_viewer",
-        loader: timeseriesViewerLoader,
-        element: <TimeseriesViewerAdapter />,
+        lazy: () =>
+          import("./router/adapters/TimeseriesViewerAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.timeseriesViewerLoader,
+          })),
       },
-      { path: "upload_center", element: <UploadCenterAdapter /> },
-      { path: "lattice/decisions", element: <LatticeDecisionsPage /> },
-      { path: "unauthorized", element: <UnauthorizedPage /> },
-      { path: "settings", element: <SettingsPage /> },
+      {
+        path: "upload_center",
+        lazy: () =>
+          import("./router/adapters/UploadCenterAdapter").then((m) => ({
+            Component: m.default,
+          })),
+      },
+      {
+        path: "lattice/decisions",
+        lazy: () =>
+          import("./app/(home)/lattice/decisions/page").then((m) => ({
+            Component: m.default,
+          })),
+      },
+      {
+        path: "unauthorized",
+        lazy: () =>
+          import("./app/(home)/unauthorized/page").then((m) => ({
+            Component: m.default,
+          })),
+      },
+      {
+        path: "settings",
+        lazy: () =>
+          import("./app/(home)/settings/page").then((m) => ({
+            Component: m.default,
+          })),
+      },
       {
         // page.tsx today: `if (isRunHidden()) redirect("/"); return <RunClient/>`.
-        // isRunHidden() is a static, browser-safe flag — ported as a loader
-        // redirect (per this plan's guidance to prefer loaders over redirect()
-        // shims) rather than importing the server-flavored page.tsx.
+        // isRunHidden() is a static, browser-safe flag — kept as a plain
+        // function so the redirect check itself stays in the main bundle;
+        // only RunClient (the heavy part) loads lazily.
         path: "run",
-        loader: () => (isRunHidden() ? redirect("/") : null),
-        element: <RunClient />,
+        lazy: () =>
+          import("./app/(home)/run/RunClient").then((m) => ({
+            Component: m.default,
+            loader: () => (isRunHidden() ? redirect("/") : null),
+          })),
       },
       {
         // page.tsx today: `if (isInsightHidden()) redirect("/"); return <ProjectInsightClientView/>`.
         path: "project_insight",
-        loader: () => (isInsightHidden() ? redirect("/") : null),
-        element: <ProjectInsightClientView />,
+        lazy: () =>
+          import("./app/(home)/project_insight/ProjectInsightClientView").then((m) => ({
+            Component: m.default,
+            loader: () => (isInsightHidden() ? redirect("/") : null),
+          })),
       },
       {
         // page.tsx today: unconditional `redirect("/")` (no [id] provided).
@@ -155,13 +215,38 @@ export const router = createBrowserRouter([
     element: <OrgSelectionLayout />,
     loader: requireSession,
     HydrateFallback: RouteFallback,
-    children: [{ index: true, loader: selectOrgLoader, element: <SelectOrgAdapter /> }],
+    children: [
+      {
+        index: true,
+        lazy: () =>
+          import("./router/adapters/SelectOrgAdapter").then((m) => ({
+            Component: m.default,
+            loader: m.selectOrgLoader,
+          })),
+      },
+    ],
   },
   // (login) route group has no layout of its own in the Next app — renders
   // under the root layout only, so no wrapping infrastructure layout here.
-  { path: "/login/signin", element: <SigninPage /> },
-  { path: "/login/error", element: <LoginErrorPage /> },
   {
+    path: "/login/signin",
+    lazy: () =>
+      import("./app/(login)/login/signin/page").then((m) => ({
+        Component: m.default,
+      })),
+  },
+  {
+    path: "/login/error",
+    lazy: () =>
+      import("./app/(login)/login/error/page").then((m) => ({
+        Component: m.default,
+      })),
+  },
+  {
+    // DeviceVerificationPage stays a static import: it needs the requireSession
+    // loader on the same route object, and react-router doesn't allow mixing
+    // `loader`/`element` with `lazy` on one route — the page itself is small,
+    // so there's little to gain from splitting it out.
     path: "/oauth/device/verify",
     loader: requireSession,
     HydrateFallback: RouteFallback,
