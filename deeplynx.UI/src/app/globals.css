@@ -452,9 +452,7 @@ html {
 }
 
 .app-header {
-  background: linear-gradient(180deg,
-      var(--header-gradient-start),
-      var(--header-gradient-end));
+  background: var(--header-solid-bg, #152230);
 }
 
 .app-header-inverted {

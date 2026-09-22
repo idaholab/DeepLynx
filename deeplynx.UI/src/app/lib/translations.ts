@@ -63,6 +63,7 @@ export const translations = {
       ADDITIONAL_SETTINGS_COMING_SOON: "Additional Settings Coming Soon",
       ADMIN: "Admin",
       ADMIN_OVERVIEW: "Admin Overview",
+      "ADMIN_SETTINGS": "Admin Settings",
       ALIAS: "Alias:",
       ALL: "All",
       ALL_AZURE_BLOB_FIELDS_ARE_REQUIRED: "All Azure Blob fields are required",
@@ -2412,6 +2413,7 @@ export const translations = {
         "Configuraciones adicionales próximamente",
       ADMIN: "Admin",
       ADMIN_OVERVIEW: "Resumen de administración",
+      "ADMIN_SETTINGS": "Configuración de administrador",
       ADMINISTRATOR_ROLE_WITH_FULL_PERMISSIONS:
         "Rol de administrador con permisos completos",
       ALIAS: "Alias:",

@@ -21,6 +21,7 @@ import {
   Cog6ToothIcon,
   CommandLineIcon,
   GlobeAmericasIcon,
+  MagnifyingGlassIcon,
   PlayIcon,
   QuestionMarkCircleIcon,
   UserCircleIcon,
@@ -59,7 +60,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isHeaderUserDropdownOpen, setIsHeaderUserDropdownOpen] = useState(false);
 
   // Handle menu toggle
   const [isMenuCollapsed, setIsMenuCollapsed] = useState(false);
@@ -116,6 +117,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     setIsMobileNavOpen(false);
     setIsUserDropdownOpen(false);
+    setIsHeaderUserDropdownOpen(false);
   }, [pathname]);
 
   const handleMenuToggle = (isCollapsed: boolean) => {
@@ -162,7 +164,20 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     return [firstName, lastName].filter(Boolean).join(" ");
   };
 
+  const getOrgInitials = (name?: string | null): string => {
+    if (!name) return "";
+    const parts = name.trim().split(/\s+/);
+    const first = parts[0]?.[0] ?? "";
+    const second = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+    return (first + second).toUpperCase();
+  };
+
   const displayImage = session?.user?.image;
+
+  // Context switcher shows project name if a project is active, otherwise org name.
+  const switcherLabel = project?.projectId
+    ? project?.projectName ?? organization?.organizationName ?? "No Organization"
+    : organization?.organizationName ?? "No Organization";
 
   return (
     <div className="flex flex-col min-h-screen bg-base-100 text-base-content">
@@ -170,7 +185,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
       <TopBanner />
       {/* Header */}
       <header className="app-header text-neutral-content flex justify-between items-center gap-2 px-3 sm:px-5 py-2 sm:py-3 z-50 fixed w-full top-6">
-        {/* Organization Switcher */}
+        {/* Logo + Context Switcher */}
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -180,45 +195,24 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           >
             <Bars3Icon className="size-6" />
           </button>
+
+          {/* Logo icon + dropdown switcher*/}
           <div className="dropdown min-w-0 group">
             <div
               tabIndex={0}
               role="button"
-              className="flex items-center gap-3 min-w-0 cursor-pointer py-2"
+              className="flex items-center gap-1 min-w-0 cursor-pointer py-2"
             >
-              {/* Organization Logo (if exists) */}
-              {organization?.logoUrl ? (
-                <div className="avatar">
-                  <div className="w-10 h-10 rounded-lg overflow-hidden bg-base-100 flex items-center justify-center relative">
-                    <Image
-                      src={organization!.logoUrl}
-                      alt={organization?.organizationName ?? "No Organization"}
-                      fill
-                      sizes="40px"
-                      className="object-contain p-1"
-                      onError={() => {
-                        setOrganization({
-                          ...organization,
-                          logoUrl: undefined, // Clear the logo URL in the context
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                // Fallback to UserGroupIcon if no logo
-                <UserGroupIcon className="size-7 sm:size-8 shrink-0" />
-              )}
-
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs opacity-70">
-                  {t.translations.ORGANIZATION}
-                </span>
-                <h1 className="text-base sm:text-lg font-bold truncate max-w-[45vw] sm:max-w-[18rem]">
-                  {organization?.organizationName ?? "No Organization"}
-                </h1>
+              <div className="shrink-0 w-8 h-8 rounded-md overflow-hidden bg-base-100 flex items-center justify-center">
+                <Image
+                  src="/assets/nexusWhite.png"
+                  alt="DeepLynx Nexus"
+                  width={24}
+                  height={24}
+                  className="object-contain"
+                />
               </div>
-              <ChevronDownIcon className="size-7 shrink-0 transition-transform group-focus-within:rotate-180" />
+              <ChevronDownIcon className="size-4 shrink-0 transition-transform group-focus-within:rotate-180" />
             </div>
             <ul
               tabIndex={0}
@@ -232,6 +226,39 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                 </li>
               ) : (
                 <>
+                  <li className="menu-title">
+                    <div className="flex items-center gap-2">
+                      {organization?.logoUrl ? (
+                        <div className="avatar shrink-0">
+                          <div className="w-6 h-6 rounded-md overflow-hidden bg-base-100 flex items-center justify-center relative">
+                            <Image
+                              src={organization.logoUrl}
+                              alt={organization?.organizationName ?? "No Organization"}
+                              fill
+                              sizes="24px"
+                              className="object-contain p-0.5"
+                              onError={() => {
+                                setOrganization({
+                                  ...organization,
+                                  logoUrl: undefined,
+                                });
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-6 h-6 rounded-md bg-base-300 flex items-center justify-center shrink-0 text-[9px] font-semibold text-base-content">
+                          {getOrgInitials(organization?.organizationName) || (
+                            <UserGroupIcon className="size-3" />
+                          )}
+                        </div>
+                      )}
+                      <span className="text-sm font-semibold text-base-content normal-case truncate">
+                        {switcherLabel}
+                      </span>
+                    </div>
+                  </li>
+                  <div className="divider my-1"></div>
                   <li className="menu-title">
                     <span className="text-base-content/70">
                       {t.translations.SWITCH_ORGANIZATION}
@@ -277,64 +304,91 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             </ul>
           </div>
         </div>
-        <div className="flex items-center">
-          <div>
-            <button
-              className="btn btn-ghost"
-              popoverTarget="ecosystemPopover"
-              style={{ anchorName: "--ecosystem-anchor" }}
-            >
-              {isOpen ? (
-                <ChevronUpIcon className="size-6" />
-              ) : (
-                <ChevronDownIcon className="size-6" />
-              )}
-            </button>
 
-            <ul
-              className="dropdown menu w-55 rounded-box bg-base-100 shadow-sm m-2"
-              popover="auto"
-              id="ecosystemPopover"
-              onToggle={(e) => setIsOpen(e.newState === "open")}
-              style={{ positionAnchor: "--ecosystem-anchor" }}
-            >
-              <li>
-                <Image
-                  src="/assets/bridgeColor.png"
-                  alt="Bridge logo"
-                  height={40}
-                  width={170}
-                  className="rounded cursor-pointer w-full h-auto"
-                  onClick={() =>
-                    window.open(
-                      "https://github.inl.gov/Digital-Engineering/bridge/releases",
-                    )
-                  }
-                />
-              </li>
-              {/* <li>
-                <Image
-                  src="/assets/visualize-light.png"
-                  alt="Visualize logo"
-                  height={40}
-                  width={170}
-                  className="rounded cursor-pointer w-full h-auto"
-                  onClick={() =>
-                    window.open(process.env.NEXT_PUBLIC_VISUALIZE_URL, "_blank")
-                  }
-                />
-              </li> */}
-            </ul>
+        {/* Search + Avatar */}
+        <div className="flex items-center gap-3 shrink-0">
+          {/* Search input placeholder, not yet functional */}
+          <div className="hidden sm:flex items-center gap-2 bg-base-100/10 rounded-full px-4 py-2 w-52 md:w-72 text-neutral-content/60 cursor-not-allowed">
+            <MagnifyingGlassIcon className="size-4 shrink-0" />
+            <span className="text-sm truncate">
+              {t.translations.SEARCH ?? "Search..."}
+            </span>
           </div>
-          <div className="shrink-0">
-            <Image
-              src="/assets/nexusWhite.png"
-              alt="Logo"
-              height={20}
-              width={150}
-              className="rounded cursor-pointer w-[120px] sm:w-[150px] h-auto"
-              onClick={() => router.push("/")}
-            />
+
+          {/* User avatar + dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              className="cursor-pointer flex items-center justify-center rounded-full overflow-hidden"
+              onClick={() => setIsHeaderUserDropdownOpen((open) => !open)}
+              aria-label="User menu"
+            >
+              <AvatarCell
+                image={displayImage ?? undefined}
+                name={displayName}
+                size={36}
+              />
+            </button>
+            {isHeaderUserDropdownOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-[100]"
+                  onClick={() => setIsHeaderUserDropdownOpen(false)}
+                />
+                <ul className="menu bg-base-100 text-base-content rounded-box w-auto min-w-52 max-w-[90vw] p-2 shadow-xl border border-base-300 absolute right-0 top-full mt-2 z-[101]">
+                  <li>
+                    <div className="flex bg-base-100">
+                      <AvatarCell
+                        image={displayImage ?? undefined}
+                        name={displayName}
+                        size={20}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h1 className="font-bold text-lg text-base-content">
+                          {formatUserName(displayName)}
+                        </h1>
+                        <p className="text-base-content/70 text-sm">
+                          {displayEmail}
+                        </p>
+                      </div>
+                    </div>
+                  </li>
+                  <li className="mt-2">
+                    <Link
+                      href="/settings"
+                      className="text-base-content hover:bg-base-200"
+                    >
+                      <Cog6ToothIcon className="size-6" />
+                      {t.translations.SETTINGS}
+                    </Link>
+                  </li>
+                  <SysAdminRoute>
+                    <li>
+                      <Link
+                        href="/site_management"
+                        prefetch={false}
+                        className="text-base-content hover:bg-base-200"
+                      >
+                        <CommandLineIcon className="size-6" />
+                        {t.translations.ADMIN_SETTINGS ?? "Admin Settings"}
+                      </Link>
+                    </li>
+                  </SysAdminRoute>
+                  <li>
+                    <button
+                      className="text-base-content hover:bg-base-200"
+                      onClick={() => {
+                        setIsHeaderUserDropdownOpen(false);
+                        handleLogout();
+                      }}
+                    >
+                      <ArrowRightStartOnRectangleIcon className="size-6" />
+                      {t.translations.LOGOUT}
+                    </button>
+                  </li>
+                </ul>
+              </>
+            )}
           </div>
         </div>
       </header>
