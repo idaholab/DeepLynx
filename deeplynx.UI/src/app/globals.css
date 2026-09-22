@@ -452,7 +452,7 @@ html {
 }
 
 .app-header {
-  background: var(--header-solid-bg, #152230);
+  background: var(--header-solid-bg, #292f39);
 }
 
 .app-header-inverted {

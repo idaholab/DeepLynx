@@ -184,7 +184,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
       {/* Top Banner */}
       <TopBanner />
       {/* Header */}
-      <header className="app-header text-neutral-content flex justify-between items-center gap-2 px-3 sm:px-5 py-2 sm:py-3 z-50 fixed w-full top-6">
+      <header className="app-header text-neutral-content flex justify-between items-center gap-2 px-3 sm:px-4 py-1.5 z-50 fixed w-full top-6">
         {/* Logo + Context Switcher */}
         <div className="flex items-center gap-2 min-w-0">
           <button
