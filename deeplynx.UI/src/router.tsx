@@ -14,6 +14,7 @@ import LoginErrorPage from "./app/(login)/login/error/page";
 import DeviceVerificationPage from "./app/(login)/oauth/device/verify/page";
 
 import NotFound from "./router/NotFound";
+import RouteFallback from "./router/RouteFallback";
 
 import HomeAdapter, { homeLoader } from "./router/adapters/HomeAdapter";
 import AllRecordsAdapter, { allRecordsLoader } from "./router/adapters/AllRecordsAdapter";
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
     path: "/",
     element: <HomeLayout />,
     loader: requireSession,
+    HydrateFallback: RouteFallback,
     children: [
       { index: true, loader: homeLoader, element: <HomeAdapter /> },
       {
@@ -152,6 +154,7 @@ export const router = createBrowserRouter([
     path: "/select-org",
     element: <OrgSelectionLayout />,
     loader: requireSession,
+    HydrateFallback: RouteFallback,
     children: [{ index: true, loader: selectOrgLoader, element: <SelectOrgAdapter /> }],
   },
   // (login) route group has no layout of its own in the Next app — renders
@@ -161,6 +164,7 @@ export const router = createBrowserRouter([
   {
     path: "/oauth/device/verify",
     loader: requireSession,
+    HydrateFallback: RouteFallback,
     element: <DeviceVerificationPage />,
   },
   { path: "*", element: <NotFound /> },
