@@ -1,7 +1,7 @@
 // src/app/contexts/ClientProviders.tsx
 "use client";
 
-import { SessionProvider } from "next-auth/react";
+import { AuthProvider } from "@/app/lib/auth/authClient";
 import { LanguageProvider } from "./Language";
 import { ToastProvider } from "./ToastProvider";
 import { Toaster } from "react-hot-toast";
@@ -11,15 +11,14 @@ export default function ClientProviders({
 }: {
   children: React.ReactNode;
 }) {
-  // Always render SessionProvider to avoid hook errors
   return (
-    <SessionProvider refetchOnWindowFocus={false}>
+    <AuthProvider>
       <LanguageProvider>
         <ToastProvider>
           {children}
           <Toaster />
         </ToastProvider>
       </LanguageProvider>
-    </SessionProvider>
+    </AuthProvider>
   );
 }
