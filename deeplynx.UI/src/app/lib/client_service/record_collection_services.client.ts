@@ -146,6 +146,35 @@ export const getRecordCollectionsForRecord = async (
   return normalizeRecordCollectionsPage(res.data);
 };
 
+export const getRecordCollectionById = async (
+  organizationId: number,
+  projectId: number,
+  recordCollectionId: number,
+  hideArchived: boolean = true,
+): Promise<RecordCollectionResponseDto | null> => {
+  let pageNumber = 1;
+
+  while (true) {
+    const page = await getAllRecordCollections(
+      organizationId,
+      projectId,
+      { pageNumber, pageSize: 500 },
+      hideArchived,
+    );
+
+    const collection = page.items.find((item) => item.id === recordCollectionId);
+    if (collection) {
+      return collection;
+    }
+
+    if (pageNumber * page.pageSize >= page.totalCount) {
+      return null;
+    }
+
+    pageNumber += 1;
+  }
+};
+
 export const createRecordCollection = async (
   organizationId: number,
   projectId: number,

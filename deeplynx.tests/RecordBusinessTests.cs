@@ -5406,7 +5406,7 @@ public class RecordBusinessTests : IntegrationTestBase
     public async Task GetInsightEligibleRecords_AllSupportedFileTypes_AreEligible()
     {
         // Arrange - one record per supported file type
-        var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp" };
+        var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp", "docx" };
 
         var records = supportedTypes.Select(ext => new Record
         {
@@ -5913,7 +5913,7 @@ public class RecordBusinessTests : IntegrationTestBase
         Assert.All(result.Items, r =>
         {
             var fileType = r.FileType?.ToLowerInvariant();
-            var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp" };
+            var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp", "docx" };
             Assert.Contains(fileType, supportedTypes);
         });
     }

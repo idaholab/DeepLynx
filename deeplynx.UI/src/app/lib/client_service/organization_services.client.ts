@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import {
     CreateOrganizationRequestDto,
     InviteUserToOrganizationRequestDto,
@@ -403,10 +404,14 @@ export const fetchOrganizationLogo = async (
         const blobUrl = URL.createObjectURL(res.data);
         return { blobUrl, fileName };
     } catch (error) {
-        console.error(
-            `Failed to fetch organization logo for organization ID ${organizationId}:`,
-            error
-        );
+        // A 404 here just means this organization has no logo set yet —
+        // an expected, common state, not a failure worth logging.
+        if (!isAxiosError(error) || error.response?.status !== 404) {
+            console.error(
+                `Failed to fetch organization logo for organization ID ${organizationId}:`,
+                error
+            );
+        }
         return { blobUrl: null };
     }
 };
