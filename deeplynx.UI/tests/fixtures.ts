@@ -120,7 +120,7 @@ export async function gotoScope(page: Page, org: TestOrg, project?: TestProject)
     await page.goto('/', { waitUntil: 'domcontentloaded' });
   }
 
-  await page.locator('header .dropdown').waitFor();
+  await page.getByTestId('project-select-header').waitFor();
 }
 
 export const test = base.extend<Fixtures>({
