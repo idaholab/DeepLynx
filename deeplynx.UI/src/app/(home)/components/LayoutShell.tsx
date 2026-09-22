@@ -240,8 +240,8 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             <Bars3Icon className="size-6" />
           </button>
 
-          {/* Logo icon + dropdown switcher */}
-          <div className="dropdown min-w-0 group">
+          {/* Organization switcher */}
+          <div className="dropdown min-w-0 group relative z-0 focus-within:z-[110]">
             <div
               tabIndex={0}
               role="button"
@@ -274,26 +274,29 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
               )}
               <ChevronDownIcon className="size-4 shrink-0 transition-transform group-focus-within:rotate-180" />
             </div>
-            <ul
+            <div
               tabIndex={0}
-              className="dropdown-content menu bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] p-2 shadow-xl border border-base-300 mt-2"
+              className="dropdown-content pointer-events-none group-focus-within:pointer-events-auto bg-base-100 text-base-content rounded-box w-72 max-w-[90vw] h-96 max-h-[calc(100vh-6rem)] overflow-hidden shadow-xl border border-base-300 mt-2 flex flex-col"
             >
               {loadingOrgs ? (
-                <li>
+                <div>
                   <div className="flex justify-center p-4">
                     <span className="loading loading-spinner loading-sm"></span>
                   </div>
-                </li>
+                </div>
               ) : (
                 <>
-                  <li className="menu-title">
+                  <div className="shrink-0 border-b border-base-300 bg-base-100 px-4 py-3">
                     <div className="flex items-center gap-2">
                       {organization?.logoUrl ? (
                         <div className="avatar shrink-0">
                           <div className="w-6 h-6 rounded-md overflow-hidden bg-base-100 flex items-center justify-center relative">
                             <Image
                               src={organization.logoUrl}
-                              alt={organization?.organizationName ?? "No Organization"}
+                              alt={
+                                organization?.organizationName ??
+                                "No Organization"
+                              }
                               fill
                               sizes="24px"
                               className="object-contain p-0.5"
@@ -317,55 +320,56 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                         {switcherLabel}
                       </span>
                     </div>
-                  </li>
-                  <div className="divider my-1"></div>
-                  <li className="menu-title">
-                    <span className="text-base-content/70">
+                    <div className="mt-2 text-xs font-semibold text-base-content/70">
                       {t.translations.SWITCH_ORGANIZATION}
-                    </span>
-                  </li>
-                  {organizations.map((org) => (
-                    <li key={org.id} className="w-full">
-                      <a
-                        onClick={() => handleOrganizationSwitch(org)}
-                        className={`flex items-center gap-2 w-full max-w-full ${
-                          organization?.organizationId === org.id
-                            ? "active bg-info/60"
-                            : ""
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1 overflow-hidden">
-                          <div className=" font-medium truncate">
-                            {org.name}
-                          </div>
-                          {org.description && (
-                            <div className="text-xs opacity-70 truncate">
-                              {org.description}
+                    </div>
+                  </div>
+                  <ul className="menu w-full min-w-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain flex-nowrap px-2 py-1">
+                    {organizations.map((org) => (
+                      <li key={org.id} className="w-full">
+                        <a
+                          onClick={() => handleOrganizationSwitch(org)}
+                          className={`flex items-center gap-2 w-full max-w-full ${
+                            organization?.organizationId === org.id
+                              ? "active bg-info/60"
+                              : ""
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 overflow-hidden">
+                            <div className="font-medium truncate">
+                              {org.name}
                             </div>
+                            {org.description && (
+                              <div className="text-xs opacity-70 truncate">
+                                {org.description}
+                              </div>
+                            )}
+                          </div>
+                          {organization?.organizationId === org.id && (
+                            <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
+                              {t.translations.CURRENT}
+                            </span>
                           )}
-                        </div>
-                        {organization?.organizationId === org.id && (
-                          <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
-                            {t.translations.CURRENT}
-                          </span>
-                        )}
-                      </a>
-                    </li>
-                  ))}
-                  <div className="divider my-1"></div>
-                  <li>
-                    <Link href="/select-org" className="hover:bg-base-200">
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="shrink-0 border-t border-base-300 bg-base-100 p-2">
+                    <Link
+                      href="/select-org"
+                      className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm hover:bg-base-200"
+                    >
                       <UserGroupIcon className="size-5" />
                       {t.translations.VIEW_ALL_ORGANIZATIONS}
                     </Link>
-                  </li>
+                  </div>
                 </>
               )}
-            </ul>
+            </div>
           </div>
 
           {/* Project switcher */}
-          <div className="dropdown min-w-0 group">
+          <div className="dropdown min-w-0 group relative z-0 focus-within:z-[110]">
             <div
               tabIndex={0}
               role="button"
@@ -376,11 +380,11 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
               </span>
               <ChevronDownIcon className="size-4 shrink-0 transition-transform group-focus-within:rotate-180" />
             </div>
-            <ul
+            <div
               tabIndex={0}
-              className="dropdown-content menu bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] max-h-96 overflow-y-auto p-2 shadow-xl border border-base-300 mt-2 flex-nowrap"
+              className="dropdown-content pointer-events-none group-focus-within:pointer-events-auto bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] max-h-96 overflow-hidden shadow-xl border border-base-300 mt-2 flex flex-col"
             >
-              <li className="px-1 pb-1 sticky top-0 z-10 bg-base-100">
+              <div className="shrink-0 border-b border-base-300 bg-base-100 p-2">
                 <div className="flex items-center gap-2 bg-base-200 rounded-lg px-2 py-1.5">
                   <MagnifyingGlassIcon className="size-4 shrink-0 text-base-content/60" />
                   <input
@@ -392,52 +396,58 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                     className="bg-transparent border-none outline-none text-sm w-full text-base-content placeholder:text-base-content/50"
                   />
                 </div>
-              </li>
-              {loadingProjects ? (
-                <li>
-                  <div className="flex justify-center p-4">
-                    <span className="loading loading-spinner loading-sm"></span>
-                  </div>
-                </li>
-              ) : filteredProjects.length === 0 ? (
-                <li className="menu-title">
-                  <span className="text-base-content/70">
-                    {projects.length === 0
-                      ? "No projects in this organization"
-                      : "No projects match your search"}
-                  </span>
-                </li>
-              ) : (
-                <>
-                  {visibleProjects.map((proj) => (
-                    <li key={proj.id} className="w-full">
-                      <a
-                        onClick={() => handleProjectSwitch(proj)}
-                        className={`flex items-center gap-2 w-full max-w-full ${
-                          project?.projectId === proj.id ? "active bg-info/60" : ""
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1 overflow-hidden">
-                          <div className="font-medium truncate">{proj.name}</div>
-                        </div>
-                        {project?.projectId === proj.id && (
-                          <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
-                            {t.translations.CURRENT}
-                          </span>
-                        )}
-                      </a>
-                    </li>
-                  ))}
-                  {hiddenProjectCount > 0 && (
-                    <li className="menu-title justify-center">
-                      <span className="text-xs text-base-content/50">
-                        +{hiddenProjectCount} more — refine your search
-                      </span>
-                    </li>
-                  )}
-                </>
-              )}
-            </ul>
+              </div>
+              <ul className="menu min-h-0 flex-1 overflow-y-auto flex-nowrap px-2 py-1">
+                {loadingProjects ? (
+                  <li>
+                    <div className="flex justify-center p-4">
+                      <span className="loading loading-spinner loading-sm"></span>
+                    </div>
+                  </li>
+                ) : filteredProjects.length === 0 ? (
+                  <li className="menu-title">
+                    <span className="text-base-content/70">
+                      {projects.length === 0
+                        ? "No projects in this organization"
+                        : "No projects match your search"}
+                    </span>
+                  </li>
+                ) : (
+                  <>
+                    {visibleProjects.map((proj) => (
+                      <li key={proj.id} className="w-full">
+                        <a
+                          onClick={() => handleProjectSwitch(proj)}
+                          className={`flex items-center gap-2 w-full max-w-full ${
+                            project?.projectId === proj.id
+                              ? "active bg-info/60"
+                              : ""
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 overflow-hidden">
+                            <div className="font-medium truncate">
+                              {proj.name}
+                            </div>
+                          </div>
+                          {project?.projectId === proj.id && (
+                            <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
+                              {t.translations.CURRENT}
+                            </span>
+                          )}
+                        </a>
+                      </li>
+                    ))}
+                    {hiddenProjectCount > 0 && (
+                      <li className="menu-title justify-center">
+                        <span className="text-xs text-base-content/50">
+                          +{hiddenProjectCount} more — refine your search
+                        </span>
+                      </li>
+                    )}
+                  </>
+                )}
+              </ul>
+            </div>
           </div>
         </div>
 
