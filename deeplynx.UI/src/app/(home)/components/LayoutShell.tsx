@@ -28,7 +28,7 @@ import {
   UserGroupIcon,
   WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
-import { signOut } from "next-auth/react";
+import { signOutTo } from "@/app/lib/auth/authClient";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -170,10 +170,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      await signOut({
-        callbackUrl: "/login/signin",
-        redirect: true,
-      });
+      await signOutTo("/login/signin");
     } catch (error) {
       console.error("Logout error:", error);
     }

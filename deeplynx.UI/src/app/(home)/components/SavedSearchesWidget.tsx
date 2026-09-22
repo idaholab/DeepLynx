@@ -399,22 +399,25 @@ export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
     }
   }, [appliedFilters, pageSize]);
 
-  // When filters change: reset to page 1 and fetch page 1 immediately
+  // When filters or page size change (but not on initial mount, where the
+  // page is already 1): reset to page 1. The fetch itself is driven by the
+  // single effect below — three separate effects here previously each ran
+  // on mount (every dependency is "new"), firing 3 concurrent fetches for
+  // every page load.
+  const didMountRef = useRef(false);
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     setPageNumber(1);
-    fetchSearches(1);
-  }, [appliedFilters]);
+  }, [appliedFilters, pageSize]);
 
-  // When page changes (via pagination buttons only): fetch that page
+  // Fetches once on mount, and again whenever filters, page size, or the
+  // current page changes.
   useEffect(() => {
     fetchSearches(pageNumber);
-  }, [pageNumber]);
-
-  // When page size changes: reset to page 1 and refetch
-  useEffect(() => {
-    setPageNumber(1);
-    fetchSearches(1);
-  }, [pageSize]);
+  }, [pageNumber, appliedFilters, pageSize]);
 
   // Client-side text filter on top of server filters
   const displayed = savedSearches.filter((s) => {
