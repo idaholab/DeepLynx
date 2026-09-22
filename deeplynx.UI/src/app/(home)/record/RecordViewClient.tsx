@@ -1361,11 +1361,10 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     ...(recordClass?.name?.includes("Timeseries")
   ? [
       {
-        label: t.translations.TIMESERIES,
+        label: t.translations.PLOT,
         content: (
           <PlotTab
             recordId={recordId}
-            dataSourceId={record.dataSourceId ?? 0}
             organizationId={organization.organizationId as number}
             projectId={projectId}
           />

@@ -12,14 +12,12 @@ import { getPlotData } from "@/app/lib/client_service/olap_services.client";
 
 type Props = {
   recordId: number;
-  dataSourceId: number;
   organizationId: number;
   projectId: number;
 };
 
 export default function PlotTab({
   recordId,
-  dataSourceId,
   organizationId,
   projectId,
 }: Props) {
@@ -312,10 +310,10 @@ export default function PlotTab({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">
-                {t.translations.TIMESERIES}
+                {t.translations.PLOT}
               </p>
               <h1 className="text-2xl font-bold text-base-content sm:text-3xl">
-                //{t.translations.TIMESERIES}
+                {t.translations.TIMESERIES}
               </h1>
             </div>
 

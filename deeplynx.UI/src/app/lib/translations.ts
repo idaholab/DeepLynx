@@ -1449,6 +1449,7 @@ export const translations = {
         "Please upload a valid image file (PNG recommended).",
       PLEASE_WAIT_DO_NOT_CLOSE_WINDOW:
         "Please wait, do not close this window...",
+      PLOT: "Plot",
       PLOT_OPTIONS: "Plot Options",
       PREFERENCES: "Preferences",
       PREPARING_UPLOAD: "Preparing upload...",
@@ -3885,6 +3886,7 @@ export const translations = {
       PLEASE_UPLOAD_VALID_IMAGE:
         "Por favor, sube un archivo de imagen válido (se recomienda PNG).",
       PLEASE_WAIT_DO_NOT_CLOSE_WINDOW: "Espere, no cierre esta ventana...",
+      PLOT: "Gráfico",
       PLOT_OPTIONS: "Opciones de Gráfico",
       PREFERENCES: "Preferencias",
       PREPARING_UPLOAD: "Preparando carga...",
