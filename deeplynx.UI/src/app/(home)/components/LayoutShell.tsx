@@ -10,21 +10,18 @@ import {
   getAllOrganizationsForUser,
 } from "@/app/lib/client_service/organization_services.client";
 import { getNexusScalarUrl } from "@/app/lib/api-version";
-import { isRunHidden } from "@/app/lib/feature_flags";
 import {
   AdjustmentsHorizontalIcon,
   ArrowRightStartOnRectangleIcon,
   Bars3Icon,
-  BookOpenIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   Cog6ToothIcon,
   CommandLineIcon,
-  GlobeAmericasIcon,
-  PlayIcon,
-  QuestionMarkCircleIcon,
-  UserCircleIcon,
+  DocumentTextIcon,
+  MagnifyingGlassIcon,
   UserGroupIcon,
+  WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
 import { signOutTo } from "@/app/lib/auth/authClient";
 import Image from "next/image";
@@ -56,7 +53,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     [],
   );
   const [loadingOrgs, setLoadingOrgs] = useState(false);
-  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -115,7 +111,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     setIsMobileNavOpen(false);
-    setIsUserDropdownOpen(false);
   }, [pathname]);
 
   const handleMenuToggle = (isCollapsed: boolean) => {
@@ -160,6 +155,18 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   };
 
   const displayImage = session?.user?.image;
+
+  // Highlight the primary nav item matching the current route. Mirrors
+  // SideMenu's getItemClass so both panels read the same way.
+  const primaryNavClass = (targetPath: string) => {
+    const isSelected =
+      targetPath === "/" ? pathname === "/" : pathname?.startsWith(targetPath);
+
+    return [
+      "flex items-center py-1.5 px-2 rounded text-sm transition",
+      isSelected ? "bg-info/30" : "hover:bg-info/30",
+    ].join(" ");
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-base-100 text-base-content">
@@ -323,6 +330,74 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
               </li> */}
             </ul>
           </div>
+          {/* Profile */}
+          <div className="dropdown dropdown-end shrink-0">
+            <div
+              tabIndex={0}
+              role="button"
+              className="cursor-pointer"
+              aria-label={formatUserName(displayName) || t.translations.USER}
+            >
+              <AvatarCell
+                image={displayImage ?? undefined}
+                name={displayName}
+                size={10}
+                containerClassName="space-x-0"
+              />
+            </div>
+            <ul
+              tabIndex={0}
+              className="dropdown-content menu bg-base-100 text-base-content rounded-box w-auto min-w-64 max-w-[90vw] p-2 shadow-xl border border-base-300 mt-2 z-[100]"
+            >
+              <li>
+                <div className="flex bg-base-100">
+                  <AvatarCell
+                    image={displayImage ?? undefined}
+                    name={displayName}
+                    size={20}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <h1 className="font-bold text-lg text-base-content">
+                      {formatUserName(displayName)}
+                    </h1>
+                    <p className="text-base-content/70 text-sm break-all">
+                      {displayEmail}
+                    </p>
+                  </div>
+                </div>
+              </li>
+              <li className="mt-2">
+                <Link
+                  href="/settings"
+                  className="text-base-content hover:bg-base-200"
+                >
+                  <Cog6ToothIcon className="size-6" />
+                  {t.translations.SETTINGS}
+                </Link>
+              </li>
+              <SysAdminRoute>
+                <li>
+                  <Link
+                    href="/site_management"
+                    prefetch={false}
+                    className="text-base-content hover:bg-base-200"
+                  >
+                    <WrenchScrewdriverIcon className="size-6" />
+                    {t.translations.SITE_MANAGEMENT}
+                  </Link>
+                </li>
+              </SysAdminRoute>
+              <li>
+                <button
+                  className="text-base-content hover:bg-base-200"
+                  onClick={handleLogout}
+                >
+                  <ArrowRightStartOnRectangleIcon className="size-6" />
+                  {t.translations.LOGOUT}
+                </button>
+              </li>
+            </ul>
+          </div>
           <div className="shrink-0">
             <Image
               src="/assets/nexusWhite.png"
@@ -346,163 +421,129 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           />
         )}
         {/* Side Menu */}
-        <div
-          className={`fixed top-20 bottom-0 hidden lg:flex ${
-            isUserDropdownOpen ? "z-[70]" : "z-[55]"
-          }`}
-        >
+        <div className="fixed top-20 bottom-0 hidden lg:flex z-[55]">
           <aside
             className={
-              "h-full shadow-xl w-18 app-header-inverted text-primary-content p-4 transition-all duration-300 flex flex-col"
+              "h-full border-r border-white/10 w-40 app-header-inverted text-primary-content px-3 py-4 transition-all duration-300 flex flex-col overflow-y-auto"
             }
           >
-            <ul className="mt-20 flex-grow">
-              <li>
-                <Link href={"/"} onClick={clearProject}>
-                  <GlobeAmericasIcon className="size-10" />
-                </Link>
-              </li>
-              <li className="mt-5">
-                <Link href="/data_catalog/all_records">
-                  <BookOpenIcon className="size-10" />
-                </Link>
-              </li>
-              {!isRunHidden() && (
-                <li className="mt-5">
-                  <Link href="/run">
-                    <PlayIcon className="size-10" />
-                  </Link>
-                </li>
-              )}
-              <OrgAdminRoute>
-                <li className="mt-5">
+            <nav className="flex-grow">
+              {/* Organization */}
+              <h2 className="px-2 text-xs font-semibold uppercase tracking-wide text-primary-content/60">
+                {t.translations.ORGANIZATION}
+              </h2>
+              <ul className="mt-1.5 space-y-1">
+                <li>
                   <Link
-                    href="/organization_management"
-                    aria-label="Organization Settings"
+                    href={"/"}
+                    onClick={clearProject}
+                    className={primaryNavClass("/")}
                   >
-                    <AdjustmentsHorizontalIcon className="size-10" />
+                    <UserGroupIcon className="size-4" />
+                    <p className="ml-2">{t.translations.DASHBOARD}</p>
                   </Link>
                 </li>
-              </OrgAdminRoute>
-            </ul>
+                <OrgAdminRoute>
+                  <li>
+                    <Link
+                      href="/organization_management"
+                      className={primaryNavClass("/organization_management")}
+                    >
+                      <AdjustmentsHorizontalIcon className="size-4" />
+                      <p className="ml-2">{t.translations.MANAGEMENT}</p>
+                    </Link>
+                  </li>
+                </OrgAdminRoute>
+              </ul>
+
+              <div className="my-3 border-t border-white/10" />
+
+              {/* Data */}
+              <h2 className="px-2 text-xs font-semibold uppercase tracking-wide text-primary-content/60">
+                {t.translations.DATA}
+              </h2>
+              <ul className="mt-1.5 space-y-1">
+                <li>
+                  <Link
+                    href="/data_catalog/all_records"
+                    className={primaryNavClass("/data_catalog/all_records")}
+                  >
+                    <MagnifyingGlassIcon className="size-4" />
+                    <p className="ml-2">{t.translations.SEARCH}</p>
+                  </Link>
+                </li>
+              </ul>
+            </nav>
 
             {/* Bottom section */}
-            <ul className="mt-auto">
-              <li className="mt-5">
-                <SysAdminRoute>
+            <div className="mt-auto">
+              <div className="mb-3 border-t border-white/10" />
+              <ul className="flex gap-1">
+                <li className="id-tooltip group relative flex-1">
                   <Link
-                    href={"/site_management"}
+                    target="_blank"
+                    href={getNexusScalarUrl(
+                      process.env.NEXT_PUBLIC_API_URL ?? "",
+                    )}
                     prefetch={false}
-                    aria-label="Admin Settings"
+                    className="flex flex-col items-center gap-1 py-1.5 px-1 rounded text-xs transition hover:bg-info/30"
                   >
-                    <Cog6ToothIcon className="size-10" />
+                    <CommandLineIcon className="size-4" />
+                    <p>{t.translations.API}</p>
                   </Link>
-                </SysAdminRoute>
-              </li>
-              <li className="mt-5 id-tooltip group relative">
-                <Link
-                  target="_blank"
-                  href={getNexusScalarUrl(
-                    process.env.NEXT_PUBLIC_API_URL ?? "",
-                  )}
-                  prefetch={false}
-                >
-                  <CommandLineIcon className="size-10" />
-                </Link>
-                <div
-                  role="tooltip"
-                  className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-[60] bg-base-100 text-base-content rounded-box border border-base-300 shadow-xl p-4 min-w-[22rem] pointer-events-none"
-                >
-                  <p className="text-xs text-base-content/70 mb-3 leading-snug">
-                    {t.translations.API_ID_TOOLTIP_DESCRIPTION}
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
-                        {t.translations.ORGANIZATION_ID}
-                      </span>
-                      <span className="text-sm font-mono text-base-content break-all text-right">
-                        {organization?.organizationId ?? "—"}
-                      </span>
-                    </div>
-                    <div className="divider my-0"></div>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
-                        {t.translations.PROJECT_ID}
-                      </span>
-                      <span className="text-sm font-mono text-base-content break-all text-right">
-                        {project?.projectId ?? "—"}
-                      </span>
+                  <div
+                    role="tooltip"
+                    className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-[60] bg-base-100 text-base-content rounded-box border border-base-300 shadow-xl p-4 min-w-[22rem] pointer-events-none"
+                  >
+                    <p className="text-xs text-base-content/70 mb-3 leading-snug">
+                      {t.translations.API_ID_TOOLTIP_DESCRIPTION}
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
+                          {t.translations.ORGANIZATION_ID}
+                        </span>
+                        <span className="text-sm font-mono text-base-content break-all text-right">
+                          {organization?.organizationId ?? "—"}
+                        </span>
+                      </div>
+                      <div className="divider my-0"></div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
+                          {t.translations.PROJECT_ID}
+                        </span>
+                        <span className="text-sm font-mono text-base-content break-all text-right">
+                          {project?.projectId ?? "—"}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </li>
-              <li className="mt-5">
-                <div className="relative flex justify-center">
-                  <button
-                    type="button"
-                    className="cursor-pointer"
-                    onClick={() => setIsUserDropdownOpen((open) => !open)}
+                </li>
+                <li className="flex-1">
+                  <Link
+                    href={process.env.NEXT_PUBLIC_DOCS_PATH ?? "/docs"}
+                    className="flex flex-col items-center gap-1 py-1.5 px-1 rounded text-xs transition hover:bg-info/30"
                   >
-                    <UserCircleIcon className="size-10" />
-                  </button>
-                  {isUserDropdownOpen && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-[100]"
-                        onClick={() => setIsUserDropdownOpen(false)}
-                      />
-                      <ul className="menu bg-base-100 text-base-content rounded-box w-auto min-w-52 max-w-[90vw] p-2 shadow-xl border border-base-300 fixed right-4 lg:right-auto lg:left-20 bottom-4 z-[101]">
-                        <li>
-                          <div className="flex bg-base-100">
-                            <AvatarCell
-                              image={displayImage ?? undefined}
-                              name={displayName}
-                              size={20}
-                            />
-                            <div className="flex-1 min-w-0">
-                              <h1 className="font-bold text-lg text-base-content">
-                                {formatUserName(displayName)}
-                              </h1>
-                              <p className="text-base-content/70 text-sm">
-                                {displayEmail}
-                              </p>
-                            </div>
-                          </div>
-                        </li>
-                        <li className="mt-2">
-                          <Link
-                            href="/settings"
-                            className="text-base-content hover:bg-base-200"
-                          >
-                            <Cog6ToothIcon className="size-6" />
-                            {t.translations.SETTINGS}
-                          </Link>
-                        </li>
-                        <li>
-                          <button
-                            className="text-base-content hover:bg-base-200"
-                            onClick={() => {
-                              setIsUserDropdownOpen(false);
-                              handleLogout();
-                            }}
-                          >
-                            <ArrowRightStartOnRectangleIcon className="size-6" />
-                            {t.translations.LOGOUT}
-                          </button>
-                        </li>
-                      </ul>
-                    </>
-                  )}
-                </div>
-              </li>
-              <li className="mt-5 mb-16">
-                <Link href={process.env.NEXT_PUBLIC_DOCS_PATH ?? "/docs"}>
-                  <QuestionMarkCircleIcon className="size-10" />
-                </Link>
-              </li>
-              <span className="text-xs font-bold text-base-200/50">v0.8.0</span>
-            </ul>
+                    <DocumentTextIcon className="size-4" />
+                    <p>{t.translations.WIKI}</p>
+                  </Link>
+                </li>
+              </ul>
+
+              {/* Branding */}
+              <div className="mt-4 flex flex-col items-center gap-1">
+                <Image
+                  src="/assets/nexusWhite.png"
+                  alt="DeepLynx Nexus"
+                  height={20}
+                  width={150}
+                  className="w-full max-w-[5.5rem] h-auto"
+                />
+                <span className="text-xs font-bold text-base-200/50">
+                  v0.8.0
+                </span>
+              </div>
+            </div>
           </aside>
         </div>
         <SideMenu
@@ -512,7 +553,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         />
         <main
           className={`transition-all duration-300 min-w-[750px] flex-1 w-full pt-20 ml-0 ${
-            isMenuCollapsed ? "lg:ml-40" : "lg:ml-82"
+            isMenuCollapsed ? "lg:ml-62" : "lg:ml-104"
           }`}
         >
           {/* Organization Banner */}

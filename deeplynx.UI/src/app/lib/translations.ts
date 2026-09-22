@@ -77,6 +77,7 @@ export const translations = {
         "Any record using this class will have the class removed from it.",
       ANY_RELATIONSHIP_CLASS_UNABLE_TO_EDIT:
         "Any relationship using this class will not be able to be edited while the class is archived.",
+      API: "API",
       API_ID_TOOLTIP_DESCRIPTION:
         "Use these IDs when using the API scoped to your current organization and project.",
       API_KEYPAIRS: "API Keys",
@@ -306,6 +307,7 @@ export const translations = {
       CUSTOMIZE: "Customize",
       DARK_MODE: "Dark Mode",
       DARK_MODE_DESCRIPTION: "Toggle between light and dark themes",
+      DATA: "Data",
       DATA_CATALOG: "Data Catalog",
       DATA_CATALOG_ID: "ID",
       DATA_CATALOG_OVERVIEW: "Data Catalog Overview",
@@ -319,6 +321,7 @@ export const translations = {
       DATA_SOURCE_NAME: "Data Source Name",
       DATA_SOURCES: "Data Sources",
       DATA_TYPE: "Data Type",
+      DASHBOARD: "Dashboard",
       DASHBOARD_TOUR_ADD_RECORD_TEXT:
         "Click here to add new records to your existing projects. This helps you track progress and updates.",
       DASHBOARD_TOUR_ADD_RECORD_TITLE: "Add Records",
@@ -1059,6 +1062,7 @@ export const translations = {
       MAIN_PROJECT_SETTINGS: "Main Project Settings",
       MANAGE_STORAGES_TAB: "Manage Storages",
       MANAGE: "Manage",
+      MANAGEMENT: "Management",
       MANAGE_USERS_AND_GROUPS_ASSIGNED_TO_THIS_PROJECT_A_ROLE_IS_REQUIRED_FOR_EACH_MEMBER:
         "Manage users and groups assigned to this project. A role is required for each member.",
       MANAGE_USERS_AND_GROUPS_WITH_ACCESS_TO_THIS_PROJECT:
@@ -2431,6 +2435,7 @@ export const translations = {
         "Cualquier registro que use esta clase tendrá la clase eliminada.",
       ANY_RELATIONSHIP_CLASS_UNABLE_TO_EDIT:
         "Cualquier relación que use esta clase no se podrá editar mientras la clase esté archivada.",
+      API: "API",
       API_ID_TOOLTIP_DESCRIPTION:
         "Usa estos identificadores al usar la API en el ámbito de tu organización y proyecto actuales.",
       API_KEYPAIRS: "Claves API",
@@ -2673,6 +2678,7 @@ export const translations = {
       CUSTOMIZE: "Personalizar",
       DARK_MODE: "Modo oscuro",
       DARK_MODE_DESCRIPTION: "Cambiar entre temas claros y oscuros",
+      DATA: "Datos",
       DATA_CATALOG: "Catálogo de datos",
       DATA_CATALOG_ID: "ID",
       DATA_CATALOG_OVERVIEW: "Resumen del catálogo de datos",
@@ -2699,6 +2705,7 @@ export const translations = {
         "Define qué clases pueden conectarse y cómo debe interpretarse esa relación.",
       DESTINATION: "Destino",
       DESTINATION_CLASS: "Clase de destino",
+      DASHBOARD: "Panel",
       DASHBOARD_TOUR_ADD_RECORD_TEXT:
         "Haz clic aquí para agregar nuevos registros a tus proyectos existentes. Esto te ayuda a realizar un seguimiento del progreso y las actualizaciones.",
       DASHBOARD_TOUR_ADD_RECORD_TITLE: "Agregar registros",
@@ -3474,6 +3481,7 @@ export const translations = {
       MAIN_PROJECT_SETTINGS: "Configuración principal del proyecto",
       MANAGE_STORAGES_TAB: "Gestionar almacenamientos",
       MANAGE: "Gestionar",
+      MANAGEMENT: "Gestión",
       MIRROR_ADD_EDGE_WORKFLOW:
         "Replica el flujo de creación de aristas definiendo qué clases puede conectar la relación.",
       MANAGE_USERS_AND_GROUPS_ASSIGNED_TO_THIS_PROJECT_A_ROLE_IS_REQUIRED_FOR_EACH_MEMBER:
