@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useState,
   useCallback,
+  useMemo,
   useRef,
 } from "react";
 import type { ReactNode, Context } from "react";
@@ -93,10 +94,13 @@ export const ProjectSessionProvider = ({
     }, 250);
   }, []);
 
+  const value = useMemo(
+    () => ({ project, setProject, clearProject, hasLoaded }),
+    [project, setProject, clearProject, hasLoaded],
+  );
+
   return (
-    <ProjectSessionContext.Provider
-      value={{ project, setProject, clearProject, hasLoaded }}
-    >
+    <ProjectSessionContext.Provider value={value}>
       {children}
     </ProjectSessionContext.Provider>
   );
