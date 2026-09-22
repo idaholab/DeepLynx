@@ -423,20 +423,6 @@ const SideMenu: React.FC<SideMenuProps> = ({
             </Link>
           </li>
 
-          {/* TimeseriesViewer */}
-          <li className="mt-2">
-            <Link
-              href="/timeseries_viewer"
-              onClick={() => onMobileClose?.()}
-              className={getItemClass("/timeseries_viewer")}
-            >
-              <PresentationChartLineIcon className="size-6" />
-              {!isCollapsed && (
-                <p className="ml-2">{t.translations.TIMESERIES_VIEWER}</p>
-              )}
-            </Link>
-          </li>
-
           {/* Project Settings (Admin only) */}
           <ProjectAdminRoute>
             <li className="mt-2">
