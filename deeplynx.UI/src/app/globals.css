@@ -630,17 +630,17 @@ html {
   text-decoration: underline;
 }
 
-.dropdown-content .menu {
-  flex-wrap: nowrap !important;
-  width: 100% !important;
+.app-header .nexus-switcher-menu .menu {
+  flex-wrap: nowrap;
+  width: 100%;
 }
 
-.dropdown-content .menu > li {
-  width: 100% !important;
+.app-header .nexus-switcher-menu .menu > li {
+  width: 100%;
   flex: 0 0 auto;
 }
 
-.dropdown-content .menu > li > a {
-  width: 100% !important;
+.app-header .nexus-switcher-menu .menu > li > a {
+  width: 100%;
   box-sizing: border-box;
 }

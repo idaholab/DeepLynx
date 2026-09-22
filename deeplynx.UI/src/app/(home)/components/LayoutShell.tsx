@@ -273,7 +273,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             </div>
             <div
               tabIndex={0}
-              className="dropdown-content pointer-events-none group-focus-within:pointer-events-auto bg-base-100 text-base-content rounded-box w-72 max-w-[90vw] h-96 max-h-[calc(100vh-6rem)] overflow-hidden shadow-xl border border-base-300 mt-2 flex flex-col"
+              className="nexus-switcher-menu dropdown-content pointer-events-none group-focus-within:pointer-events-auto bg-base-100 text-base-content rounded-box w-72 max-w-[90vw] h-96 max-h-[calc(100vh-6rem)] overflow-hidden shadow-xl border border-base-300 mt-2 flex flex-col"
             >
               {loadingOrgs ? (
                 <div>
@@ -379,7 +379,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             </div>
             <div
               tabIndex={0}
-              className="dropdown-content pointer-events-none group-focus-within:pointer-events-auto bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] max-h-96 overflow-hidden shadow-xl border border-base-300 mt-2 flex flex-col"
+              className="nexus-switcher-menu dropdown-content pointer-events-none group-focus-within:pointer-events-auto bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] max-h-96 overflow-hidden shadow-xl border border-base-300 mt-2 flex flex-col"
             >
               <div className="shrink-0 border-b border-base-300 bg-base-100 p-2">
                 <div className="flex items-center gap-2 bg-base-200 rounded-lg px-2 py-1.5">
