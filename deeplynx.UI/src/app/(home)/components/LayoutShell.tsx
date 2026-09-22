@@ -73,7 +73,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isHeaderUserDropdownOpen, setIsHeaderUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 
   // Handle menu toggle
   const [isMenuCollapsed, setIsMenuCollapsed] = useState(false);
@@ -130,7 +129,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const loadOrganizationLogo = async () => {
       if (!organization?.organizationId) {
-        setOrgLogoUrl(null);
         return;
       }
 
@@ -145,7 +143,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         });
       } catch (error) {
         console.error("Failed to load organization logo:", error);
-        setOrgLogoUrl(null);
       }
     };
 
