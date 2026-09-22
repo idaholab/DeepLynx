@@ -19,11 +19,14 @@ type LoaderData = {
 export const selectOrgLoader: LoaderFunction = async () => {
   const { items: organizations } = await getAllOrganizationsForUser(true);
 
+  const usersByOrg = await Promise.all(
+    organizations.map((org) => getAllUsers(org.id as number)),
+  );
+
   const initialUsersByOrg: Record<number, UserResponseDto[]> = {};
-  for (const org of organizations) {
-    const { items: users } = await getAllUsers(undefined, org.id as number);
-    initialUsersByOrg[Number(org.id)] = users;
-  }
+  organizations.forEach((org, index) => {
+    initialUsersByOrg[Number(org.id)] = usersByOrg[index].items;
+  });
 
   return { organizations, initialUsersByOrg } satisfies LoaderData;
 };

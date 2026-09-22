@@ -5,10 +5,7 @@ import { useLanguage } from "@/app/contexts/Language";
 import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
 import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
 import { useSafeSession } from "@/app/hooks/useSafeSession";
-import {
-  fetchOrganizationLogo,
-  getAllOrganizationsForUser,
-} from "@/app/lib/client_service/organization_services.client";
+import { getAllOrganizationsForUser } from "@/app/lib/client_service/organization_services.client";
 import { getNexusScalarUrl } from "@/app/lib/api-version";
 import { isRunHidden } from "@/app/lib/feature_flags";
 import {
@@ -30,14 +27,15 @@ import { signOutTo } from "@/app/lib/auth/authClient";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { OrgAdminRoute, SysAdminRoute } from "../rbac/RBACComponents";
 import { useRBAC } from "../rbac/useRBAC";
 import { OrganizationResponseDto } from "../types/responseDTOs";
-import AvatarCell from "./Avatar";
 import { Banner } from "./Banner";
+import OrganizationSwitcher from "./OrganizationSwitcher";
 import SideMenu from "./SideMenu";
 import TopBanner from "./VulnerabilityBanner";
+import UserMenu from "./UserMenu";
 
 const LayoutShell = ({ children }: { children: ReactNode }) => {
   const { t } = useLanguage();
@@ -58,7 +56,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const [loadingOrgs, setLoadingOrgs] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
   // Handle menu toggle
@@ -87,32 +84,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     fetchOrganizations();
   }, []);
 
-  // Load organization logo
-  useEffect(() => {
-    const loadOrganizationLogo = async () => {
-      if (!organization?.organizationId) {
-        setOrgLogoUrl(null);
-        return;
-      }
-
-      try {
-        const { blobUrl } = await fetchOrganizationLogo(
-          organization.organizationId as number,
-        );
-
-        setOrganization({
-          ...organization,
-          logoUrl: blobUrl!,
-        });
-      } catch (error) {
-        console.error("Failed to load organization logo:", error);
-        setOrgLogoUrl(null);
-      }
-    };
-
-    loadOrganizationLogo();
-  }, [organization?.organizationId]);
-
   useEffect(() => {
     setIsMobileNavOpen(false);
     setIsUserDropdownOpen(false);
@@ -122,7 +93,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     setIsMenuCollapsed(isCollapsed);
   };
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     try {
       if (isAuthDisabled) {
         // If auth is disabled, just redirect to home
@@ -134,30 +105,42 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       console.error("Logout error:", error);
     }
-  };
+  }, [isAuthDisabled, router]);
 
-  const handleOrganizationSwitch = (org: OrganizationResponseDto) => {
-    clearProject();
+  const handleOrganizationSwitch = useCallback(
+    (org: OrganizationResponseDto) => {
+      clearProject();
 
+      setOrganization({
+        organizationId: org.id,
+        organizationName: org.name,
+        banner: org.banner ?? null,
+        logoUrl: org.logoUrl,
+        themeName: org.theme ?? "default",
+      });
+
+      router.push("/");
+    },
+    [clearProject, setOrganization, router],
+  );
+
+  const handleLogoError = useCallback(() => {
+    if (!organization) return;
     setOrganization({
-      organizationId: org.id,
-      organizationName: org.name,
-      banner: org.banner ?? null,
-      logoUrl: org.logoUrl,
-      themeName: org.theme ?? "default",
+      ...organization,
+      logoUrl: undefined, // Clear the logo URL in the context
     });
+  }, [organization, setOrganization]);
 
-    router.push("/");
-  };
+  const handleUserMenuToggle = useCallback(
+    () => setIsUserDropdownOpen((open) => !open),
+    [],
+  );
 
-  const formatUserName = (fullName?: string | null): string => {
-    if (!fullName) return "";
-
-    const parts = fullName.trim().split(/\s+/);
-    const firstName = parts[0] ?? "";
-    const lastName = parts[parts.length - 1] ?? "";
-    return [firstName, lastName].filter(Boolean).join(" ");
-  };
+  const handleUserMenuClose = useCallback(
+    () => setIsUserDropdownOpen(false),
+    [],
+  );
 
   const displayImage = session?.user?.image;
 
@@ -177,102 +160,14 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           >
             <Bars3Icon className="size-6" />
           </button>
-          <div className="dropdown min-w-0 group">
-            <div
-              tabIndex={0}
-              role="button"
-              className="flex items-center gap-3 min-w-0 cursor-pointer py-2"
-            >
-              {/* Organization Logo (if exists) */}
-              {organization?.logoUrl ? (
-                <div className="avatar">
-                  <div className="w-10 h-10 rounded-lg overflow-hidden bg-base-100 flex items-center justify-center relative">
-                    <Image
-                      src={organization!.logoUrl}
-                      alt={organization?.organizationName ?? "No Organization"}
-                      fill
-                      sizes="40px"
-                      className="object-contain p-1"
-                      onError={() => {
-                        setOrganization({
-                          ...organization,
-                          logoUrl: undefined, // Clear the logo URL in the context
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                // Fallback to UserGroupIcon if no logo
-                <UserGroupIcon className="size-7 sm:size-8 shrink-0" />
-              )}
-
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs opacity-70">
-                  {t.translations.ORGANIZATION}
-                </span>
-                <h1 className="text-base sm:text-lg font-bold truncate max-w-[45vw] sm:max-w-[18rem]">
-                  {organization?.organizationName ?? "No Organization"}
-                </h1>
-              </div>
-              <ChevronDownIcon className="size-7 shrink-0 transition-transform group-focus-within:rotate-180" />
-            </div>
-            <ul
-              tabIndex={0}
-              className="dropdown-content menu bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] p-2 shadow-xl border border-base-300 mt-2"
-            >
-              {loadingOrgs ? (
-                <li>
-                  <div className="flex justify-center p-4">
-                    <span className="loading loading-spinner loading-sm"></span>
-                  </div>
-                </li>
-              ) : (
-                <>
-                  <li className="menu-title">
-                    <span className="text-base-content/70">
-                      {t.translations.SWITCH_ORGANIZATION}
-                    </span>
-                  </li>
-                  {organizations.map((org) => (
-                    <li key={org.id} className="w-full">
-                      <a
-                        onClick={() => handleOrganizationSwitch(org)}
-                        className={`flex items-center gap-2 w-full max-w-full ${
-                          organization?.organizationId === org.id
-                            ? "active bg-info/60"
-                            : ""
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1 overflow-hidden">
-                          <div className=" font-medium truncate">
-                            {org.name}
-                          </div>
-                          {org.description && (
-                            <div className="text-xs opacity-70 truncate">
-                              {org.description}
-                            </div>
-                          )}
-                        </div>
-                        {organization?.organizationId === org.id && (
-                          <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
-                            {t.translations.CURRENT}
-                          </span>
-                        )}
-                      </a>
-                    </li>
-                  ))}
-                  <div className="divider my-1"></div>
-                  <li>
-                    <Link href="/select-org" className="hover:bg-base-200">
-                      <UserGroupIcon className="size-5" />
-                      {t.translations.VIEW_ALL_ORGANIZATIONS}
-                    </Link>
-                  </li>
-                </>
-              )}
-            </ul>
-          </div>
+          <OrganizationSwitcher
+            t={t}
+            organization={organization}
+            organizations={organizations}
+            loadingOrgs={loadingOrgs}
+            onLogoError={handleLogoError}
+            onSwitch={handleOrganizationSwitch}
+          />
         </div>
         <div className="flex items-center">
           <div>
@@ -438,63 +333,16 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                 </div>
               </li>
               <li className="mt-5">
-                <div className="relative flex justify-center">
-                  <button
-                    type="button"
-                    className="cursor-pointer"
-                    onClick={() => setIsUserDropdownOpen((open) => !open)}
-                  >
-                    <UserCircleIcon className="size-10" />
-                  </button>
-                  {isUserDropdownOpen && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-[100]"
-                        onClick={() => setIsUserDropdownOpen(false)}
-                      />
-                      <ul className="menu bg-base-100 text-base-content rounded-box w-auto min-w-52 max-w-[90vw] p-2 shadow-xl border border-base-300 fixed right-4 lg:right-auto lg:left-20 bottom-4 z-[101]">
-                        <li>
-                          <div className="flex bg-base-100">
-                            <AvatarCell
-                              image={displayImage ?? undefined}
-                              name={displayName}
-                              size={20}
-                            />
-                            <div className="flex-1 min-w-0">
-                              <h1 className="font-bold text-lg text-base-content">
-                                {formatUserName(displayName)}
-                              </h1>
-                              <p className="text-base-content/70 text-sm">
-                                {displayEmail}
-                              </p>
-                            </div>
-                          </div>
-                        </li>
-                        <li className="mt-2">
-                          <Link
-                            href="/settings"
-                            className="text-base-content hover:bg-base-200"
-                          >
-                            <Cog6ToothIcon className="size-6" />
-                            {t.translations.SETTINGS}
-                          </Link>
-                        </li>
-                        <li>
-                          <button
-                            className="text-base-content hover:bg-base-200"
-                            onClick={() => {
-                              setIsUserDropdownOpen(false);
-                              handleLogout();
-                            }}
-                          >
-                            <ArrowRightStartOnRectangleIcon className="size-6" />
-                            {t.translations.LOGOUT}
-                          </button>
-                        </li>
-                      </ul>
-                    </>
-                  )}
-                </div>
+                <UserMenu
+                  t={t}
+                  displayName={displayName}
+                  displayEmail={displayEmail}
+                  displayImage={displayImage}
+                  isOpen={isUserDropdownOpen}
+                  onToggle={handleUserMenuToggle}
+                  onClose={handleUserMenuClose}
+                  onLogout={handleLogout}
+                />
               </li>
               <li className="mt-5 mb-16">
                 <Link href={process.env.NEXT_PUBLIC_DOCS_PATH ?? "/docs"}>

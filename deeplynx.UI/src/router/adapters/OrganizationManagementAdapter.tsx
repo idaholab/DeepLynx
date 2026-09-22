@@ -44,35 +44,47 @@ export const organizationManagementLoader: LoaderFunction = async ({ request }) 
     throw redirect("/unauthorized");
   }
 
-  let projects: ProjectResponseDto[] = [];
-  try {
-    const { items } = await getAllProjects(organizationId, true);
-    projects = items.map(mapToProjectResponseDtos);
-  } catch (e) {
-    console.error("getAllProjects failed:", e);
-  }
+  // These six calls are independent of each other — fetch them in parallel
+  // instead of one after another to avoid a 7-request network waterfall.
+  const [
+    projectsResult,
+    groupsResult,
+    rolesResult,
+    permissionsResult,
+    labelsResult,
+    membersResult,
+  ] = await Promise.all([
+    getAllProjects(organizationId, true).catch((e) => {
+      console.error("getAllProjects failed:", e);
+      return null;
+    }),
+    getAllGroups(organizationId, true).catch((e) => {
+      console.error("getAllGroups failed:", e);
+      return null;
+    }),
+    getAllOrgRoles(organizationId).catch((e) => {
+      console.error("getAllOrgRoles failed:", e);
+      return null;
+    }),
+    getAllOrgPermissions(organizationId, true).catch((e) => {
+      console.error("getAllOrgPermissions failed:", e);
+      return null;
+    }),
+    getAllSensitivityLabelsOrg(organizationId).catch((e) => {
+      console.error("getAllSensitivityLabelsOrg failed:", e);
+      return null;
+    }),
+    getAllUsers(organizationId),
+  ]);
 
-  let groups: GroupResponseDto[] = [];
-  try {
-    const { items } = await getAllGroups(organizationId, true);
-    groups = items;
-  } catch (e) {
-    console.error("getAllGroups failed:", e);
-  }
-
-  let roles: RoleResponseDto[] = [];
-  let permissions: PermissionResponseDto[] = [];
-  let labels: SensitivityLabelsDto[] = [];
-  try {
-    const { items } = await getAllOrgRoles(organizationId);
-    roles = items;
-    permissions = await getAllOrgPermissions(organizationId, true);
-    labels = await getAllSensitivityLabelsOrg(organizationId);
-  } catch (e) {
-    console.error("Failed to fetch roles or permissions:", e);
-  }
-
-  const members = (await getAllUsers(undefined, organizationId)).items as UserResponseDto[];
+  const projects: ProjectResponseDto[] = projectsResult
+    ? projectsResult.items.map(mapToProjectResponseDtos)
+    : [];
+  const groups: GroupResponseDto[] = groupsResult?.items ?? [];
+  const roles: RoleResponseDto[] = rolesResult?.items ?? [];
+  const permissions: PermissionResponseDto[] = permissionsResult ?? [];
+  const labels: SensitivityLabelsDto[] = labelsResult ?? [];
+  const members = membersResult.items as UserResponseDto[];
 
   const fromProject = new URL(request.url).searchParams.get("fromProject") ?? "";
   const initialSelectedProject = fromProject

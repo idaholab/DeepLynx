@@ -7,9 +7,13 @@ import React, {
   useEffect,
   useState,
   useCallback,
+  useMemo,
 } from "react";
 import type { ReactNode, Context } from "react";
-import { getOrganization } from "@/app/lib/client_service/organization_services.client";
+import {
+  fetchOrganizationLogo,
+  getOrganization,
+} from "@/app/lib/client_service/organization_services.client";
 import { applyOrganizationTheme } from "@/app/lib/themes/themeMode";
 
 export interface OrganizationSession {
@@ -79,16 +83,23 @@ export const OrganizationSessionProvider = ({
     applyOrganizationTheme(organization?.themeName ?? "default");
   }, [hasLoaded, organization?.themeName]);
 
-  // Fetch full organization data when organizationId changes
+  // Fetch full organization data (and its logo) when organizationId changes.
+  // Both come from separate endpoints, but merging them into a single state
+  // update instead of two avoids a second app-wide context re-render on
+  // every navigation into the home layout.
   useEffect(() => {
-    const fetchFullOrganization = async () => {
-      if (!organization?.organizationId) return;
+    const organizationId = organization?.organizationId;
+    if (!organizationId) return;
 
+    const fetchFullOrganization = async () => {
       try {
-        // Fetch the complete organization data from the backend
-        const fullOrg = await getOrganization(
-          Number(organization.organizationId),
-        );
+        const [fullOrg, logo] = await Promise.all([
+          getOrganization(Number(organizationId)),
+          fetchOrganizationLogo(Number(organizationId)).catch((error) => {
+            console.error("Failed to load organization logo:", error);
+            return null;
+          }),
+        ]);
 
         setOrganizationState((prev) => {
           if (!prev) return prev;
@@ -98,6 +109,7 @@ export const OrganizationSessionProvider = ({
             banner: fullOrg.banner ?? null,
             themeName: fullOrg.theme ?? "default",
             disableFileTransfer: fullOrg.disableFileTransfer ?? false,
+            logoUrl: logo?.blobUrl ?? prev.logoUrl,
           };
           const serialized = JSON.stringify(updated);
           localStorage.setItem("organizationSession", serialized);
@@ -138,10 +150,13 @@ export const OrganizationSessionProvider = ({
     document.cookie = "organizationSession=; path=/; max-age=0";
   }, []);
 
+  const value = useMemo(
+    () => ({ organization, setOrganization, clearOrganization, hasLoaded }),
+    [organization, setOrganization, clearOrganization, hasLoaded],
+  );
+
   return (
-    <OrganizationSessionContext.Provider
-      value={{ organization, setOrganization, clearOrganization, hasLoaded }}
-    >
+    <OrganizationSessionContext.Provider value={value}>
       {children}
     </OrganizationSessionContext.Provider>
   );
