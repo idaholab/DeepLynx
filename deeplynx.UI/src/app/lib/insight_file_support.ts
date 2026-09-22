@@ -7,6 +7,7 @@ export const INSIGHT_SUPPORTED_FILE_TYPES = new Set([
   "jpg",
   "jpeg",
   "webp",
+  "docx",
 ]);
 
 export function normalizeInsightFileType(
