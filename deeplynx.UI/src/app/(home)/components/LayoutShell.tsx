@@ -24,6 +24,7 @@ import {
   QuestionMarkCircleIcon,
   UserCircleIcon,
   UserGroupIcon,
+  WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
 import { signOut } from "next-auth/react";
 import Image from "next/image";
@@ -375,7 +376,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                         prefetch={false}
                         className="text-base-content hover:bg-base-200"
                       >
-                        <Cog6ToothIcon className="size-6" />
+                        <WrenchScrewdriverIcon className="size-6" />
                         {t.translations.SITE_MANAGEMENT}
                       </Link>
                     </li>
