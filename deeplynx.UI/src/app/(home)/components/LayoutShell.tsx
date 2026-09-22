@@ -54,18 +54,22 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const { organization, setOrganization } = useOrganizationSession();
   const { project, setProject, clearProject } = useProjectSession();
 
+  const PROJECT_RENDER_LIMIT = 50;
+
   const [organizations, setOrganizations] = useState<OrganizationResponseDto[]>(
     [],
   );
   const [loadingOrgs, setLoadingOrgs] = useState(false);
   const [projects, setProjects] = useState<ProjectResponseDto[]>([]);
-  const [loadingProjects, setLoadingProjects] = useState(false); 
+  const [loadingProjects, setLoadingProjects] = useState(false);
   const [projectSearchQuery, setProjectSearchQuery] = useState("");
   const filteredProjects = projectSearchQuery.trim()
     ? projects.filter((p) =>
         p.name.toLowerCase().includes(projectSearchQuery.trim().toLowerCase()),
       )
     : projects;
+  const visibleProjects = filteredProjects.slice(0, PROJECT_RENDER_LIMIT);
+  const hiddenProjectCount = filteredProjects.length - visibleProjects.length;
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isHeaderUserDropdownOpen, setIsHeaderUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -374,7 +378,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             </div>
             <ul
               tabIndex={0}
-              className="dropdown-content menu bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] p-2 shadow-xl border border-base-300 mt-2"
+              className="dropdown-content menu bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] max-h-96 overflow-y-auto p-2 shadow-xl border border-base-300 mt-2 flex-nowrap"
             >
               <li className="px-1 pb-1 sticky top-0 z-10 bg-base-100">
                 <div className="flex items-center gap-2 bg-base-200 rounded-lg px-2 py-1.5">
@@ -404,25 +408,34 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                   </span>
                 </li>
               ) : (
-                filteredProjects.map((proj) => (
-                  <li key={proj.id} className="w-full">
-                    <a
-                      onClick={() => handleProjectSwitch(proj)}
-                      className={`flex items-center gap-2 w-full max-w-full ${
-                        project?.projectId === proj.id ? "active bg-info/60" : ""
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1 overflow-hidden">
-                        <div className="font-medium truncate">{proj.name}</div>
-                      </div>
-                      {project?.projectId === proj.id && (
-                        <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
-                          {t.translations.CURRENT}
-                        </span>
-                      )}
-                    </a>
-                  </li>
-                ))
+                <>
+                  {visibleProjects.map((proj) => (
+                    <li key={proj.id} className="w-full">
+                      <a
+                        onClick={() => handleProjectSwitch(proj)}
+                        className={`flex items-center gap-2 w-full max-w-full ${
+                          project?.projectId === proj.id ? "active bg-info/60" : ""
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <div className="font-medium truncate">{proj.name}</div>
+                        </div>
+                        {project?.projectId === proj.id && (
+                          <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
+                            {t.translations.CURRENT}
+                          </span>
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                  {hiddenProjectCount > 0 && (
+                    <li className="menu-title justify-center">
+                      <span className="text-xs text-base-content/50">
+                        +{hiddenProjectCount} more — refine your search
+                      </span>
+                    </li>
+                  )}
+                </>
               )}
             </ul>
           </div>
