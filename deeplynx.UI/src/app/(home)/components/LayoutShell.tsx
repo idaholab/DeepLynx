@@ -323,10 +323,10 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                   </div>
                   <ul className="menu w-full min-w-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain flex-nowrap px-2 py-1">
                     {organizations.map((org) => (
-                      <li key={org.id} className="w-full">
+                      <li key={org.id} className="w-full block">
                         <a
                           onClick={() => handleOrganizationSwitch(org)}
-                          className={`flex items-center gap-2 w-full max-w-full ${
+                          className={`flex items-center gap-2 !w-full max-w-full ${
                             organization?.organizationId === org.id
                               ? "active bg-info/60"
                               : ""
@@ -394,7 +394,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                   />
                 </div>
               </div>
-              <ul className="menu min-h-0 flex-1 overflow-y-auto flex-nowrap px-2 py-1">
+              <ul className="menu w-full min-h-0 flex-1 overflow-y-auto flex-nowrap px-2 py-1">
                 {loadingProjects ? (
                   <li>
                     <div className="flex justify-center p-4">
@@ -412,10 +412,10 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                 ) : (
                   <>
                     {visibleProjects.map((proj) => (
-                      <li key={proj.id} className="w-full">
+                      <li key={proj.id} className="w-full block">
                         <a
                           onClick={() => handleProjectSwitch(proj)}
-                          className={`flex items-center gap-2 w-full max-w-full ${
+                          className={`flex items-center gap-2 !w-full max-w-full ${
                             project?.projectId === proj.id
                               ? "active bg-info/60"
                               : ""

@@ -629,3 +629,18 @@ html {
 .insight-markdown-message a {
   text-decoration: underline;
 }
+
+.dropdown-content .menu {
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+}
+
+.dropdown-content .menu > li {
+  width: 100% !important;
+  flex: 0 0 auto;
+}
+
+.dropdown-content .menu > li > a {
+  width: 100% !important;
+  box-sizing: border-box;
+}
