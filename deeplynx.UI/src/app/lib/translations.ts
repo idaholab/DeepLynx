@@ -254,6 +254,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "View contact details for {name}",
       COPIED: "Copied",
       CONTAINER_NAME: "Container Name",
+      INVALID_AZURE_CONTAINER_NAME:
+        "The container name must be 3–63 characters, use only lowercase letters, numbers, and hyphens, begin and end with a letter or number, and cannot contain consecutive hyphens.",
       COPY: "Copy",
       COPY_EMAIL: "Copy email",
       COPY_EMAIL_FOR: "Copy {name}'s email",
@@ -1915,6 +1917,7 @@ export const translations = {
       SECURITY_LABELS_LOCKED_BY_ORGANIZATION:
         "Sensitivity labels are locked by the organization",
       SEE_MORE: "See more",
+      APPLY_PERMISSIONS_TO_ALL: "Apply permissions to all selected users",
       SELECT_A_DATA_SOURCE: "Select a data source...",
       SELECT_A_GROUP: "Select a group",
       SEARCH_USERS: "Search users...",
@@ -2606,6 +2609,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "Ver detalles de contacto de {name}",
       COPIED: "Copiado",
       CONTAINER_NAME: "Nombre del contenedor",
+      INVALID_AZURE_CONTAINER_NAME:
+        "El nombre del contenedor debe tener entre 3 y 63 caracteres, usar solo letras minúsculas, números y guiones, comenzar y terminar con una letra o un número, y no puede contener guiones consecutivos.",
       COPY: "Copiar",
       COPY_EMAIL: "Copiar correo",
       COPY_EMAIL_FOR: "Copiar el correo de {name}",
@@ -4375,6 +4380,7 @@ export const translations = {
         "Las etiquetas de sensitividad están bloqueadas por la organización",
       SEE_MORE: "Ver más",
       SELECT_A_DATA_SOURCE: "Selecciona una fuente de datos...",
+      APPLY_PERMISSIONS_TO_ALL: "Aplicar permisos a todos los usuarios seleccionados",
       SELECT_A_GROUP: "Selecciona un grupo",
       SELECT_A_MEMBER: "Seleccione un miembro",
       SELECT_A_PROJECT_AND_AT_LEAST_ONE_FILE:

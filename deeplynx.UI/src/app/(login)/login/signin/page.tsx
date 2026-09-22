@@ -8,7 +8,7 @@ import "@/app/globals.css";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
-import { signIn } from "next-auth/react";
+import { signInOkta } from "@/app/lib/auth/authClient";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSafeSession } from "@/app/hooks/useSafeSession";
 import TopBanner from "@/app/(home)/components/VulnerabilityBanner";
@@ -116,10 +116,7 @@ function SigninContent() {
     // Construct the callback URL to include the returnUrl
     const callbackUrl = returnUrl || "/";
 
-    await signIn("okta", {
-      callbackUrl: callbackUrl,
-      redirect: true,
-    });
+    await signInOkta(callbackUrl);
   };
 
   const handleAcknowledge = () => {

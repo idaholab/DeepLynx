@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
@@ -284,7 +285,7 @@ public class TagBusiness : ITagBusiness
 
         var tag = new Tag
         {
-            Name = dto.Name,
+            Name = Regex.Replace(dto.Name.Trim(), @"\s+", " "),
             ProjectId = projectId,
             LastUpdatedBy = currentUserId,
             LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
@@ -380,17 +381,17 @@ public class TagBusiness : ITagBusiness
         RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;";
 
         var parameters = new List<NpgsqlParameter>
-    {
-        new NpgsqlParameter("@projectId", projectId.HasValue ? (object)projectId.Value : DBNull.Value),
-        new NpgsqlParameter("@organizationId", organizationId),
-        new NpgsqlParameter("@now", DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)),
-        new NpgsqlParameter("@lastUpdatedBy", currentUserId)
-    };
+        {
+            new NpgsqlParameter("@projectId", projectId.HasValue ? (object)projectId.Value : DBNull.Value),
+            new NpgsqlParameter("@organizationId", organizationId),
+            new NpgsqlParameter("@now", DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)),
+            new NpgsqlParameter("@lastUpdatedBy", currentUserId)
+        };
 
         parameters.AddRange(distinctTags.SelectMany((dto, i) => new[]
         {
-        new NpgsqlParameter($"@p{i}_name", dto.Name)
-    }));
+            new NpgsqlParameter($"@p{i}_name", Regex.Replace(dto.Name.Trim(), @"\s+", " "))
+        }));
 
         var valueTuples = string.Join(", ", distinctTags.Select((dto, i) =>
             $"(@projectId, @organizationId, @p{i}_name, @now, false, @lastUpdatedBy)"));
@@ -457,7 +458,7 @@ public class TagBusiness : ITagBusiness
         if (string.IsNullOrWhiteSpace(tagRequestDto.Name))
             throw new ArgumentException("Name is required and cannot be empty.");
 
-        tag.Name = tagRequestDto.Name ?? tag.Name;
+        tag.Name = Regex.Replace(tagRequestDto.Name.Trim(), @"\s+", " ") ?? tag.Name;
         tag.LastUpdatedBy = currentUserId;
         tag.LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 

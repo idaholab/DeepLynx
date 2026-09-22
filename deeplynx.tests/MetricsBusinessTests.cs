@@ -119,7 +119,7 @@ public class MetricsBusinessTests : IntegrationTestBase, IClassFixture<MetricsAz
 
         // Initialize business layer
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
 
         var fileBusinessFactory = new Mock<IFileBusinessFactory>();
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();

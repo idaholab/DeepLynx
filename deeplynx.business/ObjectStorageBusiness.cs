@@ -5,7 +5,9 @@ using deeplynx.interfaces;
 using deeplynx.models;
 using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Text.RegularExpressions;
 
 namespace deeplynx.business;
 
@@ -14,17 +16,21 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
 {
     private readonly DeeplynxContext _context;
     private readonly IFileBusiness _fileAzureBusiness;
+    private readonly IServiceProvider _serviceProvider;
     private readonly EncryptionHelper _encryptionHelper;
     private readonly ILogger<ObjectStorageBusiness>? _logger;
     private static readonly TimeSpan ObjectStorageCacheTtl = TimeSpan.FromHours(1);
     private readonly TimeSpan _objectStorageStatusCache = TimeSpan.FromHours(1);
+    private static readonly Regex AzureContainerNameRegex =
+        new(@"^(?!.*--)[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$", RegexOptions.Compiled);
 
     public ObjectStorageBusiness(DeeplynxContext context, EncryptionHelper encryptionHelper,
-        IFileBusiness fileAzureBusiness, ILogger<ObjectStorageBusiness>? logger = null)
+        IFileBusiness fileAzureBusiness, IServiceProvider serviceProvider, ILogger<ObjectStorageBusiness>? logger = null)
     {
         _encryptionHelper = encryptionHelper;
         _context = context;
         _fileAzureBusiness = fileAzureBusiness;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -158,6 +164,13 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
         {
             if (string.IsNullOrWhiteSpace(dto.Config.AzureObjectConfig.AzureConnectionString))
                 throw new ArgumentException("Azure connection string is empty");
+
+            if (!string.IsNullOrWhiteSpace(dto.Config.AzureObjectConfig.AzureContainerName)
+                && !AzureContainerNameRegex.IsMatch(dto.Config.AzureObjectConfig.AzureContainerName))
+            {
+                throw new ArgumentException(
+                    "Container name is invalid. Names must start and end with a lowercase letter or number, cannot contain spaces, and can contain only lowercase letters, numbers, and single hyphens (no consecutive hyphens).");
+            }
 
             if (string.IsNullOrWhiteSpace(dto.Config.AzureObjectConfig.AzureContainerName))
             {
