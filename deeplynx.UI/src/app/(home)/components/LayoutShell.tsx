@@ -58,9 +58,9 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   );
   const [loadingOrgs, setLoadingOrgs] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const [isHeaderUserDropdownOpen, setIsHeaderUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
-  const [isHeaderUserDropdownOpen, setIsHeaderUserDropdownOpen] = useState(false);
 
   // Handle menu toggle
   const [isMenuCollapsed, setIsMenuCollapsed] = useState(false);
@@ -196,22 +196,38 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             <Bars3Icon className="size-6" />
           </button>
 
-          {/* Logo icon + dropdown switcher*/}
+          {/* Logo icon + dropdown switcher */}
           <div className="dropdown min-w-0 group">
             <div
               tabIndex={0}
               role="button"
-              className="flex items-center gap-1 min-w-0 cursor-pointer py-2"
+              className="flex items-center gap-1 min-w-0 cursor-pointer py-1 px-1.5 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
             >
-              <div className="shrink-0 w-8 h-8 rounded-md overflow-hidden bg-base-100 flex items-center justify-center">
-                <Image
-                  src="/assets/nexusWhite.png"
-                  alt="DeepLynx Nexus"
-                  width={24}
-                  height={24}
-                  className="object-contain"
-                />
-              </div>
+              {organization?.logoUrl ? (
+                <div className="avatar shrink-0">
+                  <div className="w-8 h-8 rounded-md overflow-hidden bg-base-100 flex items-center justify-center relative">
+                    <Image
+                      src={organization.logoUrl}
+                      alt={organization?.organizationName ?? "No Organization"}
+                      fill
+                      sizes="32px"
+                      className="object-contain p-0.5"
+                      onError={() => {
+                        setOrganization({
+                          ...organization,
+                          logoUrl: undefined,
+                        });
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="shrink-0 w-8 h-8 rounded-md bg-base-300 flex items-center justify-center text-[11px] font-semibold text-base-content">
+                  {getOrgInitials(organization?.organizationName) || (
+                    <UserGroupIcon className="size-4 text-base-content" />
+                  )}
+                </div>
+              )}
               <ChevronDownIcon className="size-4 shrink-0 transition-transform group-focus-within:rotate-180" />
             </div>
             <ul
@@ -306,12 +322,12 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         </div>
 
         {/* Search + Avatar */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-10 shrink-0">
           {/* Search input placeholder, not yet functional */}
-          <div className="hidden sm:flex items-center gap-2 bg-base-100/10 rounded-full px-4 py-2 w-52 md:w-72 text-neutral-content/60 cursor-not-allowed">
+          <div className="hidden sm:flex items-center gap-2 bg-base-100/10 rounded-lg px-4 py-2 w-52 md:w-72 text-neutral-content/60 cursor-not-allowed shadow-md shadow-black/30">
             <MagnifyingGlassIcon className="size-4 shrink-0" />
             <span className="text-sm truncate">
-              {t.translations.SEARCH ?? "Search..."}
+              {t.translations.SEARCH}
             </span>
           </div>
 
@@ -319,14 +335,15 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           <div className="relative">
             <button
               type="button"
-              className="cursor-pointer flex items-center justify-center rounded-full overflow-hidden"
+              className="cursor-pointer flex items-center justify-center shrink-0 rounded-full overflow-hidden shadow-md shadow-black/30"
+              style={{ width: 42, height: 42 }}
               onClick={() => setIsHeaderUserDropdownOpen((open) => !open)}
               aria-label="User menu"
             >
               <AvatarCell
                 image={displayImage ?? undefined}
                 name={displayName}
-                size={36}
+                size={48}
               />
             </button>
             {isHeaderUserDropdownOpen && (
@@ -369,8 +386,8 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                         prefetch={false}
                         className="text-base-content hover:bg-base-200"
                       >
-                        <CommandLineIcon className="size-6" />
-                        {t.translations.ADMIN_SETTINGS ?? "Admin Settings"}
+                        <Cog6ToothIcon className="size-6" />
+                        {t.translations.SITE_MANAGEMENT}
                       </Link>
                     </li>
                   </SysAdminRoute>
