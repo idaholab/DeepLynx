@@ -1,6 +1,7 @@
 // src/app/lib/client_service/projects_services.client.ts
 "use client";
 
+import { isAxiosError } from "axios";
 import {
   CreateProjectRequestDto,
   UpdateProjectRequestDto,
@@ -546,10 +547,14 @@ export const fetchProjectLogo = async (
     const blobUrl = URL.createObjectURL(res.data);
     return { blobUrl, fileName };
   } catch (error) {
-    console.error(
-      `Failed to fetch project logo for project ID ${projectId}:`,
-      error
-    );
+    // A 404 here just means this project has no logo set yet — an
+    // expected, common state, not a failure worth logging.
+    if (!isAxiosError(error) || error.response?.status !== 404) {
+      console.error(
+        `Failed to fetch project logo for project ID ${projectId}:`,
+        error
+      );
+    }
     return { blobUrl: null };
   }
 };

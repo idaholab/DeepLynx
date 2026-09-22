@@ -26,7 +26,7 @@ import {
   UserCircleIcon,
   UserGroupIcon,
 } from "@heroicons/react/24/outline";
-import { signOut } from "next-auth/react";
+import { signOutTo } from "@/app/lib/auth/authClient";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -130,10 +130,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      await signOut({
-        callbackUrl: "/login/signin",
-        redirect: true,
-      });
+      await signOutTo("/login/signin");
     } catch (error) {
       console.error("Logout error:", error);
     }
@@ -180,7 +177,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           >
             <Bars3Icon className="size-6" />
           </button>
-          <div className="dropdown min-w-0 group">
+          <div data-testid="project-select-header" className="dropdown min-w-0 group">
             <div
               tabIndex={0}
               role="button"
