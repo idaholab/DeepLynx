@@ -17,11 +17,9 @@ import {
   Bars3Icon,
   BookOpenIcon,
   ChevronDownIcon,
-  ChevronUpIcon,
   Cog6ToothIcon,
   CommandLineIcon,
   GlobeAmericasIcon,
-  MagnifyingGlassIcon,
   PlayIcon,
   QuestionMarkCircleIcon,
   UserCircleIcon,
@@ -321,16 +319,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           </div>
         </div>
 
-        {/* Search + Avatar */}
-        <div className="flex items-center gap-10 shrink-0">
-          {/* Search input placeholder, not yet functional */}
-          <div className="hidden sm:flex items-center gap-2 bg-base-100/10 rounded-lg px-4 py-2 w-52 md:w-72 text-neutral-content/60 cursor-not-allowed shadow-md shadow-black/30">
-            <MagnifyingGlassIcon className="size-4 shrink-0" />
-            <span className="text-sm truncate">
-              {t.translations.SEARCH}
-            </span>
-          </div>
-
+        <div className="flex items-center shrink-0">
           {/* User avatar + dropdown */}
           <div className="relative">
             <button
