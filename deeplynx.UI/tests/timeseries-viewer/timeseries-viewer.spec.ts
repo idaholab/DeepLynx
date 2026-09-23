@@ -3,7 +3,7 @@ import { sysAdmin, ORGS, PROJECTS } from "../deeplynx-config";
 import path from "path";
 import os from "os";
 import fs from "fs";
-import { clickToBrowse, deleteRecordIfExists, getOrgIdByName } from "../helpers/upload-helpers"; // TODO: confirm actual import path for these helpers
+import { clickToBrowse, deleteRecordIfExists, getOrgIdByName } from "../helpers/upload-helpers"; 
 
 test.describe("Plot Tab", () => {
     test.use({
