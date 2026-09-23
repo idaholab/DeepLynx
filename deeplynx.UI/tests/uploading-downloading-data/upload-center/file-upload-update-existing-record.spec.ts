@@ -125,9 +125,10 @@ test.describe("File Upload -> Update Existing Record", () => {
 
             const recordLink = page.getByRole('link', { name: fileName, exact: true }).first();
             for (let attempt = 1; attempt <= 2; attempt++) {
-                await page.getByRole('textbox', { name: 'Search' }).click();
-                await page.getByRole('textbox', { name: 'Search' }).fill(fileName);
-                await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                await searchBox.click();
+                await searchBox.fill(fileName);
+                await searchBox.press('Enter');
                 try {
                     await expect(page.locator('span').filter({ hasText: fileName })).toBeVisible(); // search term success
                     await expect(recordLink).toBeVisible(); // file visible
@@ -159,8 +160,9 @@ test.describe("File Upload -> Update Existing Record", () => {
         } | null = null;
 
         test.beforeEach(async ({}, testInfo) => {
-            originalFileName = `update-record-original-${testInfo.testId}.txt`;
-            replacementFileName = `update-record-replacement-${testInfo.testId}.txt`;
+            const runSuffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            originalFileName = `update-record-original-${testInfo.testId}-${runSuffix}.txt`;
+            replacementFileName = `update-record-replacement-${testInfo.testId}-${runSuffix}.txt`;
 
             originalFilePath = path.join(os.tmpdir(), originalFileName);
             replacementFilePath = path.join(os.tmpdir(), replacementFileName);
@@ -293,9 +295,10 @@ test.describe("File Upload -> Update Existing Record", () => {
 
             const recordLink = page.getByRole('link', { name: replacementFileName, exact: true }).first();
             for (let attempt = 1; attempt <= 2; attempt++) {
-                await page.getByRole('textbox', { name: 'Search' }).click();
-                await page.getByRole('textbox', { name: 'Search' }).fill(replacementFileName);
-                await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                await searchBox.click();
+                await searchBox.fill(replacementFileName);
+                await searchBox.press('Enter');
                 try {
                     await expect(page.locator('span').filter({ hasText: replacementFileName })).toBeVisible(); // search term success
                     await expect(recordLink).toBeVisible(); // file visible

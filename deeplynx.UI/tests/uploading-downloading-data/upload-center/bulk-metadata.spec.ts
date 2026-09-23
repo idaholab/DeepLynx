@@ -119,9 +119,10 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
@@ -447,9 +448,10 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
@@ -749,9 +751,10 @@ test.describe("Bulk Metadata", () => {
                             if (await clearTermsButton.isVisible()) {
                                 await clearTermsButton.click();
                             }
-                            await page.getByRole('textbox', { name: 'Search' }).click();
-                            await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                            await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                            const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                            await searchBox.click();
+                            await searchBox.fill(name);
+                            await searchBox.press('Enter');
                             await expect(recordLink).toBeVisible({ timeout: 3_000 });
                         }).toPass({ timeout: 30_000 });
 
@@ -857,9 +860,10 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 

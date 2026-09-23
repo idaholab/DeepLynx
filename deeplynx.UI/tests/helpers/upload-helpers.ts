@@ -455,9 +455,10 @@ export async function dragAndDrop(
     .getByRole("link", { name: baseFileName, exact: true })
     .first();
   for (let attempt = 1; attempt <= 2; attempt++) {
-    await page.getByRole("textbox", { name: "Search" }).click();
-    await page.getByRole("textbox", { name: "Search" }).fill(baseFileName);
-    await page.getByRole("textbox", { name: "Search" }).press("Enter");
+    const searchBox = page.getByRole("textbox", { name: "Search", exact: true });
+    await searchBox.click();
+    await searchBox.fill(baseFileName);
+    await searchBox.press("Enter");
     try {
       await expect(
         page.locator("span").filter({ hasText: baseFileName }),
@@ -576,9 +577,10 @@ export async function clickToBrowse(
     .getByRole("link", { name: resolvedName, exact: true })
     .first();
   for (let attempt = 1; attempt <= 2; attempt++) {
-    await page.getByRole("textbox", { name: "Search" }).click();
-    await page.getByRole("textbox", { name: "Search" }).fill(resolvedName);
-    await page.getByRole("textbox", { name: "Search" }).press("Enter");
+    const searchBox = page.getByRole("textbox", { name: "Search", exact: true });
+    await searchBox.click();
+    await searchBox.fill(resolvedName);
+    await searchBox.press("Enter");
     try {
       await expect(
         page.locator("span").filter({ hasText: resolvedName }),
