@@ -32,11 +32,15 @@ export const siteManagementLoader: LoaderFunction = async () => {
     throw redirect("/unauthorized");
   }
 
-  const organizationsPage = await getAllOrganizations();
-  const applications = await getAllOauthApplications();
-  const membersPage = await getAllUsers();
-
-  const { items: projects } = await getAllProjects(organizationId as number);
+  // These four calls are independent of each other — fetch them in parallel
+  // instead of one after another to avoid a 5-request network waterfall.
+  const [organizationsPage, applications, membersPage, { items: projects }] =
+    await Promise.all([
+      getAllOrganizations(),
+      getAllOauthApplications(),
+      getAllUsers(),
+      getAllProjects(organizationId as number),
+    ]);
   const initialProjects = projects.map((p) => ({ id: String(p.id), name: p.name }));
 
   const projectId = readProjectId();

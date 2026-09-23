@@ -430,6 +430,7 @@ try
     }
 
     app.Run();
+    
 }
 // ignore entity framework aborting in design. See https://github.com/dotnet/efcore/issues/29923
 catch (Exception ex) when (ex is not HostAbortedException && ex.Source != "Microsoft.EntityFrameworkCore.Design")
