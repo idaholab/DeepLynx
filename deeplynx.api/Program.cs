@@ -342,8 +342,8 @@ try
         app.UseAuthentication(); // Must be first
         app.UseMiddleware<UserContextMiddleware>(); // Second - sets UserId/Email/OrganizationId
         app.UseMiddleware<FeatureFlagMiddleware>();
-        app.UseMiddleware<SensitivityMiddleware>(); // Third - sensitivity labels take precedence over RBAC
-        app.UseMiddleware<AuthMiddleware>(); // Fourth
+        app.UseMiddleware<AuthMiddleware>();
+        app.UseMiddleware<SensitivityMiddleware>();
         app.UseAuthorization(); // Fifth
     }
 
@@ -430,6 +430,7 @@ try
     }
 
     app.Run();
+    
 }
 // ignore entity framework aborting in design. See https://github.com/dotnet/efcore/issues/29923
 catch (Exception ex) when (ex is not HostAbortedException && ex.Source != "Microsoft.EntityFrameworkCore.Design")

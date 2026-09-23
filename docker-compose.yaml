@@ -67,6 +67,12 @@ services:
       - nexus-network
     depends_on:
       - server
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   docs:
     build:

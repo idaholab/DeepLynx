@@ -17,6 +17,7 @@ import {
 } from "@/app/lib/client_service/user_services.client";
 import { UserAdminInfoDto } from "../types/responseDTOs";
 import { useSafeSession } from "@/app/hooks/useSafeSession";
+import { signOutTo } from "@/app/lib/auth/authClient";
 import type { CoreRBACRole } from "./rbacConfig";
 
 /* -------------------------------------------------------------------------- */
@@ -158,8 +159,7 @@ export function RBACProvider({
         fetchUserData();
       } else {
         // Session is truly expired/invalid, sign them out
-        const { signOut } = await import("next-auth/react");
-        signOut({ callbackUrl: "/login" });
+        signOutTo("/login");
       }
     }
   }, [disableAuth, update, fetchDevUser, fetchUserData]);
@@ -172,8 +172,7 @@ export function RBACProvider({
     ) {
       // Token refresh failed, sign them out
       const handleSessionError = async () => {
-        const { signOut } = await import("next-auth/react");
-        signOut({ callbackUrl: "/login/signin" });
+        signOutTo("/login/signin");
       };
       handleSessionError();
     }

@@ -256,6 +256,12 @@ const SideMenu: React.FC<SideMenuProps> = ({
     ].join(" ");
   };
 
+  // The route param is available immediately on navigation; the session
+  // context can lag a render behind, which was sending Project Settings to
+  // a stale/empty project id and landing on the wrong page.
+  const pathProjectId = pathname?.match(/^\/project\/([^/]+)/)?.[1];
+  const projectSettingsId = pathProjectId || project?.projectId || "";
+
   const isProjectActive = (projectId: string | number) => {
     const projectIdString = projectId.toString();
     const isOnProjectPage = pathname.match(/^\/project\/([^/]+)(?:\/|$)/)?.[1] === projectIdString;
@@ -267,7 +273,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
 
   return (
     <div
-      className={`fixed top-20 bottom-0 left-0 lg:left-18 flex z-40 transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+      className={`fixed top-20 bottom-0 left-0 lg:left-40 flex z-40 transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
     >
       <aside
@@ -441,16 +447,11 @@ const SideMenu: React.FC<SideMenuProps> = ({
           <ProjectAdminRoute>
             <li className="mt-2">
               <Link aria-label="Project Settings"
-                href={`/project_management/${project?.projectId || ""}`}
+                href={`/project_management/${projectSettingsId}`}
                 onClick={(e) =>
-                  handleItemClick(
-                    `/project_management/${project?.projectId || ""}`,
-                    e,
-                  )
+                  handleItemClick(`/project_management/${projectSettingsId}`, e)
                 }
-                className={getItemClass(
-                  `/project_management/${project?.projectId || ""}`,
-                )}
+                className={getItemClass(`/project_management/${projectSettingsId}`)}
               >
                 <AdjustmentsHorizontalIcon className="size-6" />
                 {!isCollapsed && (

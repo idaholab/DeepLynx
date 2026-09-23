@@ -16,7 +16,8 @@ public class InsightBusiness : IInsightBusiness
     public static readonly IReadOnlySet<string> SupportedFileTypes = new HashSet<string>
     {
         "pdf", "txt", "html", "htm",
-        "png", "jpg", "jpeg", "webp"
+        "png", "jpg", "jpeg", "webp",
+        "docx"
     };
 
     private readonly DeeplynxContext _context;

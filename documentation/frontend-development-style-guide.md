@@ -14,77 +14,69 @@ The goal is consistency:
 - Keep reusable UI in shared components.
 - Keep API calls in service modules.
 - Use the established theme tokens.
-- Preserve App Router server/client boundaries.
+- Preserve the adapter (loader/route) and client-component boundary.
 - Make user flows easy to test with Playwright.
 
 ## Frontend App Breakdown
 
-The primary frontend lives in `deeplynx.UI` and uses Next.js App Router, React, TypeScript, Tailwind CSS, DaisyUI, and Playwright.
+The primary frontend lives in `deeplynx.UI` and uses Vite, React Router, React, TypeScript, Tailwind CSS, DaisyUI, and Playwright. A thin Express host (`server/`) serves Auth.js (`@auth/express`) and a small set of residual backend-facing routes; it also serves the built SPA (`dist/`) with deep-link fallback in production. See [AGENTS.md](../deeplynx.UI/AGENTS.md) for the dev/build topology.
 
 | Project or folder | Responsibility |
 |---|---|
-| `deeplynx.UI/src/app` | Next.js App Router routes, layouts, providers, hooks, services, schemas, and page-specific components. |
-| `deeplynx.UI/src/app/(home)` | Authenticated application routes, shared shell components, project pages, management pages, graph views, records, upload center, and similar workspace flows. |
-| `deeplynx.UI/src/app/(orgSelection)` | Organization selection routes and layout. |
-| `deeplynx.UI/src/app/(login)` | Login routes. |
+| `deeplynx.UI/src/router.tsx` | The route table (`createBrowserRouter`) — path, loader, and element for every route. |
+| `deeplynx.UI/src/router/adapters` | One adapter per route: a `loader` that fetches/redirects (the 1:1 replacement for a Next.js server `page.tsx`), plus a thin default-exported component that reads `useLoaderData()` and renders the unchanged `*Client.tsx`. |
+| `deeplynx.UI/src/router/layouts.tsx`, `authGuard.ts`, `session.ts` | Shared route layouts, the session-required loader guard, and cookie/session read helpers used by adapters. |
+| `deeplynx.UI/src/app` | Client components, providers, hooks, services, schemas, and page-specific UI. Route groups such as `(home)`, `(login)`, `(orgSelection)` are still used as organizing folders even though they no longer map to Next.js route groups. |
+| `deeplynx.UI/src/app/(home)` | Authenticated application UI, shared shell components, project pages, management pages, graph views, records, upload center, and similar workspace flows. |
 | `deeplynx.UI/src/app/contexts` | Global React providers such as session, language, toast, organization session, and project session. |
-| `deeplynx.UI/src/app/lib/client_service` | Browser-side API service modules. |
-| `deeplynx.UI/src/app/lib/server_service` | Server-side API service modules and server-only guards. |
+| `deeplynx.UI/src/app/lib/client_service` | Browser-side API service modules — the single seam all frontend API calls go through. |
 | `deeplynx.UI/src/app/hooks` | Reusable hooks shared across routes and features. |
 | `deeplynx.UI/src/app/schemas` | Shared validation schemas. |
 | `deeplynx.UI/src/app/globals.css` | Tailwind import, DaisyUI theme definitions, theme variables, and global styles. |
 | `deeplynx.UI/styles` | Additional global styles for third-party UI such as Shepherd tours. |
+| `deeplynx.UI/server` | Express host: `@auth/express` auth routes, residual insight/oauth/logo routes, static SPA serving. Not part of the browser bundle. |
 | `deeplynx.UI/tests` | Playwright end-to-end and UI behavior tests. |
 | `deeplynx.docs` | Separate documentation site. Do not place primary application UI here. |
 
 ## Route and Component Organization
 
-Use the App Router filesystem as the main organizing boundary:
+Use `src/router.tsx` and `src/router/adapters` as the main routing boundary, and keep the existing `src/app` feature folders as the organizing boundary for UI:
 
-- Put route files in the relevant route group, for example `(home)`, `(login)`, or `(orgSelection)`.
-- Keep `page.tsx` focused on route composition, data loading, and selecting the main client view.
-- Move interactive workflows into named client components such as `ProjectDetailClient`, `UploadCenterClient`, or `RecordViewClient`.
-- Keep route-specific helper components next to the route that owns them.
+- Add a new route by adding an entry to `src/router.tsx` and a corresponding adapter in `src/router/adapters`.
+- Keep an adapter's `loader` focused on route composition, data loading, and redirect/not-found logic — the same responsibilities a Next.js server `page.tsx` used to have.
+- Keep interactive workflow logic in the existing named client components such as `ProjectDetailClient`, `UploadCenterClient`, or `RecordViewClient`. Adapters should stay thin: read `useLoaderData()` and render the client component.
+- Keep route-specific helper components next to the feature they belong to under `src/app/(home)/...`.
 - Put components reused by multiple home routes in `src/app/(home)/components`.
 - Put feature-specific components in a `components` folder under the feature route.
 - Name React components with `PascalCase`.
 - Name hooks with `use` prefixes and keep them in `src/app/hooks` when shared.
 - Prefer existing shared components before creating a new control for tables, modals, search, pagination, cards, tabs, banners, or skeletons.
 
-Do not add new top-level UI directories unless the component is genuinely shared across route groups and does not belong to `(home)`.
+Do not add new top-level UI directories unless the component is genuinely shared across features and does not belong under an existing `src/app` feature folder.
 
-## Server and Client Component Rules
+## Adapter and Client Component Rules
 
-Default to server components when a component only composes markup or loads server-safe data. Add `"use client"` only when the component needs browser APIs, React state, effects, refs, client routing, context hooks, event handlers, or client-side services.
+Every route's data loading and redirect/not-found logic belongs in its adapter's `loader` function in `src/router/adapters`, not in the client component. This mirrors the boundary the old Next.js server `page.tsx` files used to enforce:
 
-Client components may use:
+- A `loader` may read cookies/session via `src/router/session.ts`, call `client_service` functions, and `throw redirect(...)` — but must not touch the DOM, React state, or browser-only APIs.
+- The adapter's default-exported component should do nothing but call `useLoaderData()` and pass the result as props into the existing `*Client.tsx` component. Do not move business logic into the adapter component itself.
+- Client components (`*Client.tsx` and the rest of `src/app`) may use `useState`, `useEffect`, and other React hooks, `useSafeSession` for auth state, contexts from `src/app/contexts`, browser storage/DOM APIs, and services from `src/app/lib/client_service`.
+- Navigation-related Next.js APIs (`next/navigation`, `next/link`, `next/image`) are still imported by existing components; they resolve through the compatibility shims in `src/compat` rather than the real `next` package. Prefer these existing imports over introducing `react-router-dom`'s equivalents directly, to keep components consistent with the rest of the codebase.
+- Server-only concerns (secrets, internal backend URLs) belong in `server/`, never in `src/app` or any adapter — nothing under `src/router` or `src/app` runs outside the browser bundle.
 
-- `useState`, `useEffect`, and other React client hooks.
-- `useRouter`, `usePathname`, and other `next/navigation` client hooks.
-- App contexts from `src/app/contexts`.
-- Browser storage, dialogs, drag/drop, and other DOM APIs.
-- Services from `src/app/lib/client_service`.
-
-Server components and server utilities may use:
-
-- Server services from `src/app/lib/server_service`.
-- Server-side route guards.
-- Environment variables that must not be shipped to the browser.
-
-Do not import server services into client components. Do not read browser-only state from server components.
+Do not fetch data or perform redirects from inside a client component when an adapter loader already owns that route. Do not read server-only environment variables from any file under `src/app` or `src/router`.
 
 ## Data Access
 
 Keep API access behind service modules:
 
-- Browser calls belong in `src/app/lib/client_service`.
-- Server-side calls belong in `src/app/lib/server_service`.
-- Use the existing API client wrappers rather than duplicating base URLs, headers, token handling, or response parsing.
+- All browser and loader calls belong in `src/app/lib/client_service` — this is the single API seam for the SPA (adapters call the same `client_service` functions client components do).
+- Use the existing API client wrappers (`client_service/api.ts`) rather than duplicating base URLs, headers, token handling, or response parsing.
 - Keep service functions named after the user action or API behavior they represent.
 - Return typed DTOs from service functions where practical.
 - Keep parsing and validation close to service boundaries when the data shape is uncertain.
 
-Pages and components should not hand-roll `fetch` or `axios` calls when a service module exists for the domain.
+Routes, adapters, and components should not hand-roll `fetch` or `axios` calls when a service module exists for the domain.
 
 ### API Version Configuration
 
@@ -300,7 +292,7 @@ Every async user action should have an intentional result state:
 Use semantic HTML and accessible component behavior:
 
 - Prefer real `button`, `a`, `input`, `select`, `textarea`, `table`, and `dialog` elements.
-- Use `Link` from `next/link` for navigation.
+- Use `Link` from `next/link` for navigation (resolved via the `src/compat` shim to React Router's `Link`, not the real Next.js package).
 - Give icon-only controls an accessible name.
 - Keep keyboard navigation working for dropdowns, modals, tabs, and menus.
 - Do not remove focus outlines unless replacing them with an equally visible focus style.

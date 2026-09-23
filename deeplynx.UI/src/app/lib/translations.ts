@@ -17,6 +17,7 @@ export const translations = {
       AFTER: "After",
       APPLY: "Apply",
       ACROSS_ALL_SOURCES: "Across all sources",
+      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX: "I understand this will permanently delete these records.",
       AVG_HEALTH: "Avg Health",
       ACTIVE_LAST_24_HOURS: "Active 24h",
       ACTIVE_LAST_7_DAYS: "Active 7d",
@@ -77,6 +78,7 @@ export const translations = {
         "Any record using this class will have the class removed from it.",
       ANY_RELATIONSHIP_CLASS_UNABLE_TO_EDIT:
         "Any relationship using this class will not be able to be edited while the class is archived.",
+      API: "API",
       API_ID_TOOLTIP_DESCRIPTION:
         "Use these IDs when using the API scoped to your current organization and project.",
       API_KEYPAIRS: "API Keys",
@@ -99,7 +101,7 @@ export const translations = {
       ARCHIVE_THIS_ROLE: "Archive this role (it can be restored later)",
       ARCHIVE_USER: "Archive User?",
       ARCHIVE_USER_ACTION: "Archive user",
-      ARCHIVED: "archived",
+      ARCHIVED: "Archived",
       ARCHIVED_BADGE: "Archived",
       ARCHIVED_LABEL_RESTORED_LATER:
         "This label will no longer be available for new usage, but it can be restored later.",
@@ -244,7 +246,8 @@ export const translations = {
       CONFIRM_BULK_UPLOAD: "Confirm Bulk Upload",
       CONFIRM_UPLOAD: "Confirm Upload",
       CONFIRM_EXTRACTION: "Confirm Extraction",
-      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION: "The previous extraction data for this record will be overwritten, are you sure you want to proceed?",
+      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION:
+        "The previous extraction data for this record will be overwritten, are you sure you want to proceed?",
       CONNECT_STORAGE_MANUALLY_INSTEAD: "Connect storage manually instead",
       CONNECTION_STRING: "Connection String",
       CONNECTIONS: "Connections",
@@ -253,6 +256,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "View contact details for {name}",
       COPIED: "Copied",
       CONTAINER_NAME: "Container Name",
+      INVALID_AZURE_CONTAINER_NAME:
+        "The container name must be 3–63 characters, use only lowercase letters, numbers, and hyphens, begin and end with a letter or number, and cannot contain consecutive hyphens.",
       COPY: "Copy",
       COPY_EMAIL: "Copy email",
       COPY_EMAIL_FOR: "Copy {name}'s email",
@@ -304,6 +309,7 @@ export const translations = {
       CUSTOMIZE: "Customize",
       DARK_MODE: "Dark Mode",
       DARK_MODE_DESCRIPTION: "Toggle between light and dark themes",
+      DATA: "Data",
       DATA_CATALOG: "Data Catalog",
       DATA_CATALOG_ID: "ID",
       DATA_CATALOG_OVERVIEW: "Data Catalog Overview",
@@ -317,6 +323,7 @@ export const translations = {
       DATA_SOURCE_NAME: "Data Source Name",
       DATA_SOURCES: "Data Sources",
       DATA_TYPE: "Data Type",
+      DASHBOARD: "Dashboard",
       DASHBOARD_TOUR_ADD_RECORD_TEXT:
         "Click here to add new records to your existing projects. This helps you track progress and updates.",
       DASHBOARD_TOUR_ADD_RECORD_TITLE: "Add Records",
@@ -1057,6 +1064,7 @@ export const translations = {
       MAIN_PROJECT_SETTINGS: "Main Project Settings",
       MANAGE_STORAGES_TAB: "Manage Storages",
       MANAGE: "Manage",
+      MANAGEMENT: "Management",
       MANAGE_USERS_AND_GROUPS_ASSIGNED_TO_THIS_PROJECT_A_ROLE_IS_REQUIRED_FOR_EACH_MEMBER:
         "Manage users and groups assigned to this project. A role is required for each member.",
       MANAGE_USERS_AND_GROUPS_WITH_ACCESS_TO_THIS_PROJECT:
@@ -1334,6 +1342,8 @@ export const translations = {
       ORGANIZATION_THEME_NRIC: "NRIC",
       ORGANIZATION_WARNING_BANNER: "Organization Warning Banner",
       ORGANIZATIONS: "Organizations",
+      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED: 
+        "Your organization doesn't use Azure as its default storage provider, so quick container creation isn't available here. Please enter your connection details below to continue.",
       ORIGINAL_ID: "Original ID",
       ORIGINAL_ID_ALREADY_IN_USE:
         "Original ID is already in use. Each uploaded file must have a unique Original ID.",
@@ -2075,6 +2085,7 @@ export const translations = {
       STORAGE_CREATED_SUCCESSFULLY: "Storage created successfully",
       STORAGE_DELETE_SUCCESSFULLY: "Storage deleted successfully",
       STORAGE_DESTINATION: "Storage Destination",
+      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING: "This storage has associated records that will also be permanently deleted.",
       STORAGE_NAME: "Storage Name",
       STORAGE_NAME_IS_REQUIRED: "Storage name is required",
       STORAGE_SETTINGS: "Storage Settings",
@@ -2429,6 +2440,7 @@ export const translations = {
         "Cualquier registro que use esta clase tendrá la clase eliminada.",
       ANY_RELATIONSHIP_CLASS_UNABLE_TO_EDIT:
         "Cualquier relación que use esta clase no se podrá editar mientras la clase esté archivada.",
+      API: "API",
       API_ID_TOOLTIP_DESCRIPTION:
         "Usa estos identificadores al usar la API en el ámbito de tu organización y proyecto actuales.",
       API_KEYPAIRS: "Claves API",
@@ -2462,6 +2474,7 @@ export const translations = {
       ARCHIVED: "archivada",
       ARCHIVED_BADGE: "Archivado",
       ACROSS_ALL_SOURCES: "En todas las fuentes",
+      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX: "Entiendo que esto eliminará estos registros de forma permanente.",
       AVG_HEALTH: "Salud promedio",
       ARCHIVED_LABEL_RESTORED_LATER:
         "Esta etiqueta ya no estará disponible para usos nuevos, pero se puede restaurar después.",
@@ -2595,7 +2608,8 @@ export const translations = {
       CONFIRM_BULK_UPLOAD: "Confirmar carga masiva",
       CONFIRM_UPLOAD: "Confirmar carga",
       CONFIRM_EXTRACTION: "Confirmar extracción",
-      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION: "Los datos de la extracción anterior para este registro serán sobrescritos, ¿estás seguro de que deseas continuar?",
+      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION:
+        "Los datos de la extracción anterior para este registro serán sobrescritos, ¿estás seguro de que deseas continuar?",
       CONNECT_STORAGE_MANUALLY_INSTEAD:
         "Conectar el almacenamiento manualmente en su lugar",
       CONNECTION_STRING: "Cadena de conexión",
@@ -2605,6 +2619,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "Ver detalles de contacto de {name}",
       COPIED: "Copiado",
       CONTAINER_NAME: "Nombre del contenedor",
+      INVALID_AZURE_CONTAINER_NAME:
+        "El nombre del contenedor debe tener entre 3 y 63 caracteres, usar solo letras minúsculas, números y guiones, comenzar y terminar con una letra o un número, y no puede contener guiones consecutivos.",
       COPY: "Copiar",
       COPY_EMAIL: "Copiar correo",
       COPY_EMAIL_FOR: "Copiar el correo de {name}",
@@ -2669,6 +2685,7 @@ export const translations = {
       CUSTOMIZE: "Personalizar",
       DARK_MODE: "Modo oscuro",
       DARK_MODE_DESCRIPTION: "Cambiar entre temas claros y oscuros",
+      DATA: "Datos",
       DATA_CATALOG: "Catálogo de datos",
       DATA_CATALOG_ID: "ID",
       DATA_CATALOG_OVERVIEW: "Resumen del catálogo de datos",
@@ -2695,6 +2712,7 @@ export const translations = {
         "Define qué clases pueden conectarse y cómo debe interpretarse esa relación.",
       DESTINATION: "Destino",
       DESTINATION_CLASS: "Clase de destino",
+      DASHBOARD: "Panel",
       DASHBOARD_TOUR_ADD_RECORD_TEXT:
         "Haz clic aquí para agregar nuevos registros a tus proyectos existentes. Esto te ayuda a realizar un seguimiento del progreso y las actualizaciones.",
       DASHBOARD_TOUR_ADD_RECORD_TITLE: "Agregar registros",
@@ -2840,7 +2858,8 @@ export const translations = {
       EXPORT_AS_PNG: "Exportar como PNG",
       FAILED_TO_ADD_MEMBER: "No se pudo agregar al miembro",
       FAILED_TO_ARCHIVE_GROUPS: "No se pudo archivar el grupo",
-      FAILED_TO_UPDATE_GROUP_LABEL: "No se pudo actualizar la etiqueta del grupo",
+      FAILED_TO_UPDATE_GROUP_LABEL:
+        "No se pudo actualizar la etiqueta del grupo",
       FAILED_TO_SAVE_GROUP: "No se pudo guardar el grupo",
       FAILED_TO_ARCHIVE_LABEL: "No se pudo archivar la etiqueta.",
       FAILED_TO_ARCHIVE_LINK: "Error al archivar el enlace",
@@ -3298,8 +3317,7 @@ export const translations = {
       LAST_UPDATED_AT: "Última Actualización en",
       LATTICE_ANALYSIS_STARTED:
         "Análisis del registro iniciado. ID de extracción:",
-      LATTICE_ALREADY_IN_PROJECT:
-        "Ya en el proyecto",
+      LATTICE_ALREADY_IN_PROJECT: "Ya en el proyecto",
       LATTICE_FAILED_TO_START_ANALYSIS:
         "No se pudo iniciar el análisis del registro.",
       LATTICE_GO_TO_SLIDE: "Ir a la diapositiva",
@@ -3470,6 +3488,7 @@ export const translations = {
       MAIN_PROJECT_SETTINGS: "Configuración principal del proyecto",
       MANAGE_STORAGES_TAB: "Gestionar almacenamientos",
       MANAGE: "Gestionar",
+      MANAGEMENT: "Gestión",
       MIRROR_ADD_EDGE_WORKFLOW:
         "Replica el flujo de creación de aristas definiendo qué clases puede conectar la relación.",
       MANAGE_USERS_AND_GROUPS_ASSIGNED_TO_THIS_PROJECT_A_ROLE_IS_REQUIRED_FOR_EACH_MEMBER:
@@ -3754,6 +3773,8 @@ export const translations = {
       ORGANIZATION_USERS: "Usuarios de la organización",
       ORGANIZATION_WARNING_BANNER: "Banner de advertencia de la organización",
       ORGANIZATIONS: "Organizaciones",
+      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED: 
+        "Tu organización no utiliza Azure como proveedor de almacenamiento predeterminado, por lo que la creación rápida de contenedores no está disponible aquí. Ingresa los detalles de tu conexión a continuación para continuar.",
       ORIGINAL_ID: "ID original",
       OPTIONAL_AUTO_GENERATED_IF_LEFT_BLANK:
         "Opcional, se genera automáticamente si se deja en blanco.",
@@ -4436,7 +4457,8 @@ export const translations = {
       NO_ASSIGNED_USERS: "Aún no hay usuarios asignados a esta etiqueta.",
       GRANTED_BY_ON: "Otorgado por {name} el {date}",
       VIA_GROUP_BADGE: "Vía grupo",
-      ALSO_GRANTED_VIA_GROUPS: "También otorgado a través de grupo(s): {groups}",
+      ALSO_GRANTED_VIA_GROUPS:
+        "También otorgado a través de grupo(s): {groups}",
       DIRECT_ACCESS: "Acceso directo",
       REMOVE_ACCESS: "Quitar acceso",
       REMOVE_DIRECT_ACCESS: "Quitar acceso directo",
@@ -4454,7 +4476,8 @@ export const translations = {
       GROUP_MEMBERSHIP_EXPANSION_NOTE:
         "La membresía del grupo se expande solo para esta asignación. Los cambios futuros en el grupo no modificarán el acceso a la etiqueta.",
       PREVIEW_USERS_COUNT: "Vista previa de {count} usuarios",
-      NEW_USERS_WILL_RECEIVE_LABEL: "{count} usuarios nuevos recibirán la etiqueta",
+      NEW_USERS_WILL_RECEIVE_LABEL:
+        "{count} usuarios nuevos recibirán la etiqueta",
       ALREADY_ASSIGNED_COUNT: "{count} ya asignados",
       DESELECTED_COUNT: "{count} deseleccionados",
       ASSIGN_LABEL_TO_N_USERS: "Asignar etiqueta a {count} usuarios",
@@ -4530,6 +4553,7 @@ export const translations = {
       STORAGE_CREATED_SUCCESSFULLY: "El almacenamiento se creó correctamente",
       STORAGE_DELETE_SUCCESSFULLY: "El almacenamiento se eliminó correctamente",
       STORAGE_DESTINATION: "Destino de almacenamiento",
+      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING: "Este almacenamiento tiene registros asociados que también se eliminarán permanentemente.",
       STORAGE_NAME: "Nombre del almacenamiento",
       STORAGE_NAME_IS_REQUIRED: "El nombre del almacenamiento es obligatorio",
       STORAGE_SETTINGS: "Configuración de almacenamiento",

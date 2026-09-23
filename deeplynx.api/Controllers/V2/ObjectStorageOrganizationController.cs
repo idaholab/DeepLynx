@@ -93,7 +93,7 @@ public class ObjectStorageOrganizationController : ControllerBase
     /// <returns>The created object storage</returns>
     [HttpPost(Name = "api_create_object_storage_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
-    [Auth("write", "object_storage")]
+    [OrgAdmin]
     public async Task<ActionResult<ObjectStorageResponseDto>> CreateObjectStorage(
         long organizationId,
         [FromBody] CreateObjectStorageRequestDto dto)
@@ -134,17 +134,19 @@ public class ObjectStorageOrganizationController : ControllerBase
     /// </summary>
     /// <param name="organizationId">The ID of the organization to which the object storage belongs</param>
     /// <param name="objectStorageId">The ID of the object storage to delete</param>
+    /// <param name="deleteAssociatedRecords">Determines whether records associated with this OS should be deleted</param>
     /// <returns>True if the object storage was successfully deleted.</returns>
     [HttpDelete("{objectStorageId:long}", Name = "api_delete_object_storage_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
     [Auth("write", "object_storage")]
     public async Task<ActionResult> DeleteObjectStorage(
         long organizationId,
-        long objectStorageId)
+        long objectStorageId,
+        bool? deleteAssociatedRecords = false)
     {
             var currentUserId = UserContextStorage.UserId;
             var response = await _objectStorageBusiness.DeleteObjectStorage(
-                currentUserId, organizationId, null, objectStorageId);
+                currentUserId, organizationId, null, objectStorageId, deleteAssociatedRecords);
             return Ok(response);
     }
 
