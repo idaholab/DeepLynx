@@ -461,7 +461,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             {/* Bottom section */}
             <div className="mt-auto">
               <div className="mb-3 border-t border-white/10" />
-              <ul className="flex">
+              <ul className="flex gap-1 px-1">
                 <li className="id-tooltip group relative flex-1">
                   <Link
                     target="_blank"
