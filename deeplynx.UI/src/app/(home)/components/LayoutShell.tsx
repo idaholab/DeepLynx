@@ -8,22 +8,20 @@ import { useSafeSession } from "@/app/hooks/useSafeSession";
 import { getAllOrganizationsForUser } from "@/app/lib/client_service/organization_services.client";
 import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
 import { getNexusScalarUrl } from "@/app/lib/api-version";
-import { isRunHidden } from "@/app/lib/feature_flags";
 import {
   AdjustmentsHorizontalIcon,
   ArrowRightStartOnRectangleIcon,
   Bars3Icon,
-  BookOpenIcon,
   ChevronDownIcon,
   Cog6ToothIcon,
   CommandLineIcon,
-  GlobeAmericasIcon,
+  DocumentTextIcon,
   MagnifyingGlassIcon,
-  PlayIcon,
-  QuestionMarkCircleIcon,
+  UserGroupIcon,
   WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
 import { signOutTo } from "@/app/lib/auth/authClient";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -35,7 +33,6 @@ import { Banner } from "./Banner";
 import OrganizationSwitcher from "./OrganizationSwitcher";
 import SideMenu from "./SideMenu";
 import TopBanner from "./VulnerabilityBanner";
-import UserMenu from "./UserMenu";
 
 const formatUserName = (fullName?: string | null): string => {
   if (!fullName) return "";
@@ -75,7 +72,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const visibleProjects = filteredProjects.slice(0, PROJECT_RENDER_LIMIT);
   const hiddenProjectCount = filteredProjects.length - visibleProjects.length;
 
-  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isHeaderUserDropdownOpen, setIsHeaderUserDropdownOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
@@ -87,6 +83,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const displayEmail = isAuthDisabled
     ? (user?.email ?? "")
     : (session?.user?.email ?? "");
+  const displayImage = session?.user?.image;
 
   // Fetch organizations for the switcher
   useEffect(() => {
@@ -138,7 +135,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     setIsMobileNavOpen(false);
-    setIsUserDropdownOpen(false);
     setIsHeaderUserDropdownOpen(false);
   }, [pathname]);
 
@@ -196,17 +192,17 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     });
   }, [organization, setOrganization]);
 
-  const handleUserMenuToggle = useCallback(
-    () => setIsUserDropdownOpen((open) => !open),
-    [],
-  );
+  // Highlight the primary nav item matching the current route. Mirrors
+  // SideMenu's getItemClass so both panels read the same way.
+  const primaryNavClass = (targetPath: string) => {
+    const isSelected =
+      targetPath === "/" ? pathname === "/" : pathname?.startsWith(targetPath);
 
-  const handleUserMenuClose = useCallback(
-    () => setIsUserDropdownOpen(false),
-    [],
-  );
-
-  const displayImage = session?.user?.image;
+    return [
+      "flex items-center py-1.5 px-2 text-[12px] transition",
+      isSelected ? "bg-info/30" : "hover:bg-info/30",
+    ].join(" ");
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-base-100 text-base-content">
@@ -408,116 +404,129 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           />
         )}
         {/* Side Menu */}
-        <div
-          className={`fixed top-20 bottom-0 hidden lg:flex ${
-            isUserDropdownOpen ? "z-[70]" : "z-[55]"
-          }`}
-        >
+        <div className="fixed top-19 bottom-0 hidden lg:flex z-[55]">
           <aside
             className={
-              "h-full shadow-xl w-18 app-header-inverted text-primary-content p-4 transition-all duration-300 flex flex-col"
+              "h-full border-r border-white/10 w-40 app-header-inverted text-primary-content py-4 transition-all duration-300 flex flex-col"
             }
           >
-            <ul className="mt-20 flex-grow">
-              <li>
-                <Link href={"/"} onClick={clearProject}>
-                  <GlobeAmericasIcon className="size-10" />
-                </Link>
-              </li>
-              <li className="mt-5">
-                <Link href="/data_catalog/all_records">
-                  <BookOpenIcon className="size-10" />
-                </Link>
-              </li>
-              {!isRunHidden() && (
-                <li className="mt-5">
-                  <Link href="/run">
-                    <PlayIcon className="size-10" />
-                  </Link>
-                </li>
-              )}
-              <OrgAdminRoute>
-                <li className="mt-5">
+            <nav className="flex-grow overflow-y-auto min-h-0">
+              {/* Organization */}
+              <h2 className="px-2 text-[11px] uppercase text-primary-content/60">
+                {t.translations.ORGANIZATION}
+              </h2>
+              <ul className="mt-1 space-y-1">
+                <li>
                   <Link
-                    href="/organization_management"
-                    aria-label="Organization Settings"
+                    href={"/"}
+                    onClick={clearProject}
+                    className={primaryNavClass("/")}
                   >
-                    <AdjustmentsHorizontalIcon className="size-10" />
+                    <UserGroupIcon className="size-4" />
+                    <p className="ml-1.5">{t.translations.DASHBOARD}</p>
                   </Link>
                 </li>
-              </OrgAdminRoute>
-            </ul>
+                <OrgAdminRoute>
+                  <li>
+                    <Link
+                      href="/organization_management"
+                      className={primaryNavClass("/organization_management")}
+                    >
+                      <AdjustmentsHorizontalIcon className="size-4" />
+                      <p className="ml-1.5">{t.translations.MANAGEMENT}</p>
+                    </Link>
+                  </li>
+                </OrgAdminRoute>
+              </ul>
+
+              <div className="my-3 border-t border-white/10" />
+
+              {/* Data */}
+              <h2 className="px-2 text-[11px] uppercase text-primary-content/60">
+                {t.translations.DATA}
+              </h2>
+              <ul className="mt-1 space-y-1">
+                <li>
+                  <Link
+                    href="/data_catalog/all_records"
+                    className={primaryNavClass("/data_catalog/all_records")}
+                  >
+                    <MagnifyingGlassIcon className="size-4" />
+                    <p className="ml-1.5">{t.translations.SEARCH}</p>
+                  </Link>
+                </li>
+              </ul>
+            </nav>
 
             {/* Bottom section */}
-            <ul className="mt-auto">
-              <li className="mt-5">
-                <SysAdminRoute>
+            <div className="mt-auto">
+              <div className="mb-3 border-t border-white/10" />
+              <ul className="flex gap-1 px-1">
+                <li className="id-tooltip group relative flex-1">
                   <Link
-                    href={"/site_management"}
+                    target="_blank"
+                    href={getNexusScalarUrl(
+                      process.env.NEXT_PUBLIC_API_URL ?? "",
+                    )}
                     prefetch={false}
-                    aria-label="Admin Settings"
+                    className="flex items-center justify-center w-full gap-1 py-1.5 px-1 rounded text-[13px] transition hover:bg-info/30"
                   >
-                    <Cog6ToothIcon className="size-10" />
+                    <CommandLineIcon className="size-5" />
+                    <p>{t.translations.API}</p>
                   </Link>
-                </SysAdminRoute>
-              </li>
-              <li className="mt-5 id-tooltip group relative">
-                <Link
-                  target="_blank"
-                  href={getNexusScalarUrl(
-                    process.env.NEXT_PUBLIC_API_URL ?? "",
-                  )}
-                  prefetch={false}
-                >
-                  <CommandLineIcon className="size-10" />
-                </Link>
-                <div
-                  role="tooltip"
-                  className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-[60] bg-base-100 text-base-content rounded-box border border-base-300 shadow-xl p-4 min-w-[22rem] pointer-events-none"
-                >
-                  <p className="text-xs text-base-content/70 mb-3 leading-snug">
-                    {t.translations.API_ID_TOOLTIP_DESCRIPTION}
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
-                        {t.translations.ORGANIZATION_ID}
-                      </span>
-                      <span className="text-sm font-mono text-base-content break-all text-right">
-                        {organization?.organizationId ?? "—"}
-                      </span>
-                    </div>
-                    <div className="divider my-0"></div>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
-                        {t.translations.PROJECT_ID}
-                      </span>
-                      <span className="text-sm font-mono text-base-content break-all text-right">
-                        {project?.projectId ?? "—"}
-                      </span>
+                  <div
+                    role="tooltip"
+                    className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-[60] bg-base-100 text-base-content rounded-box border border-base-300 shadow-xl p-4 min-w-[22rem] pointer-events-none"
+                  >
+                    <p className="text-xs text-base-content/70 mb-3 leading-snug">
+                      {t.translations.API_ID_TOOLTIP_DESCRIPTION}
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
+                          {t.translations.ORGANIZATION_ID}
+                        </span>
+                        <span className="text-sm font-mono text-base-content break-all text-right">
+                          {organization?.organizationId ?? "—"}
+                        </span>
+                      </div>
+                      <div className="divider my-0"></div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-xs font-semibold text-base-content/70 uppercase tracking-wide whitespace-nowrap">
+                          {t.translations.PROJECT_ID}
+                        </span>
+                        <span className="text-sm font-mono text-base-content break-all text-right">
+                          {project?.projectId ?? "—"}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </li>
-              <li className="mt-5">
-                <UserMenu
-                  t={t}
-                  displayName={displayName}
-                  displayEmail={displayEmail}
-                  displayImage={displayImage}
-                  isOpen={isUserDropdownOpen}
-                  onToggle={handleUserMenuToggle}
-                  onClose={handleUserMenuClose}
-                  onLogout={handleLogout}
+                </li>
+                <li className="flex-1">
+                  <Link
+                    href={process.env.NEXT_PUBLIC_DOCS_PATH ?? "/docs"}
+                    className="flex items-center justify-center w-full gap-1 py-1.5 px-1 rounded text-[13px] transition hover:bg-info/30"
+                  >
+                    <DocumentTextIcon className="size-5" />
+                    <p>{t.translations.WIKI}</p>
+                  </Link>
+                </li>
+              </ul>
+
+              {/* Branding */}
+              <div className="mt-4 mb-4 flex flex-col items-center gap-1">
+                <Image
+                  src="/assets/nexusWhite.png"
+                  alt="DeepLynx Nexus"
+                  height={20}
+                  width={150}
+                  className="w-full max-w-[7rem] h-auto"
                 />
-              </li>
-              <li className="mt-5 mb-16">
-                <Link href={process.env.NEXT_PUBLIC_DOCS_PATH ?? "/docs"}>
-                  <QuestionMarkCircleIcon className="size-10" />
-                </Link>
-              </li>
-              <span className="text-xs font-bold text-base-200/50">v0.8.0</span>
-            </ul>
+                <span className="text-xs font-bold text-base-200/50">
+                  v0.8.0
+                </span>
+              </div>
+            </div>
           </aside>
         </div>
         <SideMenu
@@ -527,7 +536,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         />
         <main
           className={`transition-all duration-300 min-w-[750px] flex-1 w-full pt-20 ml-0 ${
-            isMenuCollapsed ? "lg:ml-40" : "lg:ml-82"
+            isMenuCollapsed ? "lg:ml-62" : "lg:ml-104"
           }`}
         >
           {/* Organization Banner */}
