@@ -18,6 +18,14 @@ interface OrganizationSwitcherProps {
   onSwitch: (org: OrganizationResponseDto) => void;
 }
 
+const getOrgInitials = (name?: string | null): string => {
+  if (!name) return "";
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? "";
+  const second = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  return (first + second).toUpperCase();
+};
+
 const OrganizationSwitcher = memo(function OrganizationSwitcher({
   t,
   organization,
@@ -26,93 +34,118 @@ const OrganizationSwitcher = memo(function OrganizationSwitcher({
   onLogoError,
   onSwitch,
 }: OrganizationSwitcherProps) {
+  const switcherLabel = organization?.organizationName ?? "No Organization";
+
   return (
-    <div className="dropdown min-w-0 group">
+    <div
+      data-testid="project-select-header"
+      className="dropdown min-w-0 group relative z-0 focus-within:z-[110]"
+    >
       <div
         tabIndex={0}
         role="button"
-        className="flex items-center gap-3 min-w-0 cursor-pointer py-2"
+        className="flex items-center gap-1 min-w-0 cursor-pointer py-1 px-1.5 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
       >
-        {/* Organization Logo (if exists) */}
         {organization?.logoUrl ? (
-          <div className="avatar">
-            <div className="w-10 h-10 rounded-lg overflow-hidden bg-base-100 flex items-center justify-center relative">
+          <div className="avatar shrink-0">
+            <div className="w-8 h-8 rounded-md overflow-hidden bg-base-100 flex items-center justify-center relative">
               <Image
                 src={organization.logoUrl}
                 alt={organization?.organizationName ?? "No Organization"}
                 fill
-                sizes="40px"
-                className="object-contain p-1"
+                sizes="32px"
+                className="object-contain p-0.5"
                 onError={onLogoError}
               />
             </div>
           </div>
         ) : (
-          // Fallback to UserGroupIcon if no logo
-          <UserGroupIcon className="size-7 sm:size-8 shrink-0" />
+          <div className="shrink-0 w-8 h-8 rounded-md bg-base-300 flex items-center justify-center text-[11px] font-semibold text-base-content">
+            {getOrgInitials(organization?.organizationName) || (
+              <UserGroupIcon className="size-4 text-base-content" />
+            )}
+          </div>
         )}
-
-        <div className="flex flex-col min-w-0">
-          <span className="text-xs opacity-70">{t.translations.ORGANIZATION}</span>
-          <h1 className="text-base sm:text-lg font-bold truncate max-w-[45vw] sm:max-w-[18rem]">
-            {organization?.organizationName ?? "No Organization"}
-          </h1>
-        </div>
-        <ChevronDownIcon className="size-7 shrink-0 transition-transform group-focus-within:rotate-180" />
+        <ChevronDownIcon className="size-4 shrink-0 transition-transform group-focus-within:rotate-180" />
       </div>
-      <ul
+      <div
         tabIndex={0}
-        className="dropdown-content menu bg-base-100 text-base-content rounded-box z-[100] w-72 max-w-[90vw] p-2 shadow-xl border border-base-300 mt-2"
+        className="nexus-switcher-menu dropdown-content pointer-events-none group-focus-within:pointer-events-auto bg-base-100 text-base-content rounded-box w-72 max-w-[90vw] h-96 max-h-[calc(100vh-6rem)] overflow-hidden shadow-xl border border-base-300 mt-2 flex flex-col"
       >
         {loadingOrgs ? (
-          <li>
+          <div>
             <div className="flex justify-center p-4">
               <span className="loading loading-spinner loading-sm"></span>
             </div>
-          </li>
+          </div>
         ) : (
           <>
-            <li className="menu-title">
-              <span className="text-base-content/70">
-                {t.translations.SWITCH_ORGANIZATION}
-              </span>
-            </li>
-            {organizations.map((org) => (
-              <li key={org.id} className="w-full">
-                <a
-                  onClick={() => onSwitch(org)}
-                  className={`flex items-center gap-2 w-full max-w-full ${
-                    organization?.organizationId === org.id
-                      ? "active bg-info/60"
-                      : ""
-                  }`}
-                >
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <div className=" font-medium truncate">{org.name}</div>
-                    {org.description && (
-                      <div className="text-xs opacity-70 truncate">
-                        {org.description}
-                      </div>
+            <div className="shrink-0 border-b border-base-300 bg-base-100 px-4 py-3">
+              <div className="flex items-center gap-2">
+                {organization?.logoUrl ? (
+                  <div className="avatar shrink-0">
+                    <div className="w-6 h-6 rounded-md overflow-hidden bg-base-100 flex items-center justify-center relative">
+                      <Image
+                        src={organization.logoUrl}
+                        alt={organization?.organizationName ?? "No Organization"}
+                        fill
+                        sizes="24px"
+                        className="object-contain p-0.5"
+                        onError={onLogoError}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="w-6 h-6 rounded-md bg-base-300 flex items-center justify-center shrink-0 text-[9px] font-semibold text-base-content">
+                    {getOrgInitials(organization?.organizationName) || (
+                      <UserGroupIcon className="size-3" />
                     )}
                   </div>
-                  {organization?.organizationId === org.id && (
-                    <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
-                      {t.translations.CURRENT}
-                    </span>
-                  )}
-                </a>
-              </li>
-            ))}
-            <div className="divider my-1"></div>
-            <li>
-              <Link href="/select-org" className="hover:bg-base-200">
+                )}
+                <span className="text-sm font-semibold text-base-content normal-case truncate">
+                  {switcherLabel}
+                </span>
+              </div>
+              <div className="mt-2 text-xs font-semibold text-base-content/70">
+                {t.translations.SWITCH_ORGANIZATION}
+              </div>
+            </div>
+            <ul className="menu w-full min-w-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain flex-nowrap px-2 py-1">
+              {organizations.map((org) => (
+                <li key={org.id} className="w-full block">
+                  <a
+                    onClick={() => onSwitch(org)}
+                    className={`flex items-center gap-2 !w-full max-w-full ${
+                      organization?.organizationId === org.id ? "active bg-info/60" : ""
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <div className="font-medium truncate">{org.name}</div>
+                      {org.description && (
+                        <div className="text-xs opacity-70 truncate">{org.description}</div>
+                      )}
+                    </div>
+                    {organization?.organizationId === org.id && (
+                      <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
+                        {t.translations.CURRENT}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="shrink-0 border-t border-base-300 bg-base-100 p-2">
+              <Link
+                href="/select-org"
+                className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm hover:bg-base-200"
+              >
                 <UserGroupIcon className="size-5" />
                 {t.translations.VIEW_ALL_ORGANIZATIONS}
               </Link>
-            </li>
+            </div>
           </>
         )}
-      </ul>
+      </div>
     </div>
   );
 });
