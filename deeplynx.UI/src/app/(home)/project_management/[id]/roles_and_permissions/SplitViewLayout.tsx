@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon,
   TrashIcon,
   PencilIcon,
+  ArrowUturnLeftIcon,
 } from "@heroicons/react/24/outline";
 
 import {
@@ -18,6 +19,9 @@ import { useLanguage } from "../../../../contexts/Language";
 
 interface SplitViewLayoutProps {
   roles: RoleResponseDto[];
+  activeTab: "active" | "archived";
+  onTabChange: (tab: "active" | "archived") => void;
+  onUnarchiveClick: (role: RoleResponseDto) => void;
   rolesLocked: boolean;
   selectedRoleId: number | null;
   currentRole: RoleResponseDto | null;
@@ -42,6 +46,9 @@ interface SplitViewLayoutProps {
 
 const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
   roles,
+  activeTab,
+  onTabChange,
+  onUnarchiveClick,
   rolesLocked,
   selectedRoleId,
   currentRole,
@@ -79,13 +86,17 @@ const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
           </h3>
           {!isEditingPermissions ? (
             <button
-              disabled={!canEditPermissions || isLoadingPermissions}
+              disabled={
+                !canEditPermissions ||
+                isLoadingPermissions ||
+                activeTab === "archived"
+              }
               onClick={onStartEditingPermissions}
               className="btn btn-primary btn-sm gap-2"
               title={
                 isOrganizationRole(currentRole)
                   ? t.translations
-                    .ORGANIZATION_ROLE_PERMISSIONS_CANNOT_BE_MODIFIED_AT_PROJECT_LEVEL
+                      .ORGANIZATION_ROLE_PERMISSIONS_CANNOT_BE_MODIFIED_AT_PROJECT_LEVEL
                   : rolesLocked
                     ? "Roles are locked"
                     : "Edit Permissions"
@@ -148,10 +159,11 @@ const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                       return (
                         <label
                           key={perm.id}
-                          className={`label justify-start gap-2 ${isEditingPermissions
-                            ? "cursor-pointer"
-                            : "cursor-default"
-                            }`}
+                          className={`label justify-start gap-2 ${
+                            isEditingPermissions
+                              ? "cursor-pointer"
+                              : "cursor-default"
+                          }`}
                           title={perm.description || perm.name}
                         >
                           <input
@@ -201,28 +213,46 @@ const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                 </button>
               </div>
             </div>
-            <div className="divider px-3"></div>
+            <div className="px-4 pb-2">
+              <div className="flex gap-1 bg-base-200 rounded-lg p-1">
+                <button
+                  onClick={() => onTabChange("active")}
+                  className={`flex-1 btn btn-sm ${activeTab === "active" ? "btn-primary" : "btn-ghost"}`}
+                >
+                  {t.translations.ACTIVE}
+                </button>
+                <button
+                  onClick={() => onTabChange("archived")}
+                  className={`flex-1 btn btn-sm ${activeTab === "archived" ? "btn-primary" : "btn-ghost"}`}
+                >
+                  {t.translations.ARCHIVED}
+                </button>
+              </div>
+            </div>
             <div className="flex-1 overflow-y-auto">
               {roles.map((role) => (
                 <button
                   key={role.id}
                   onClick={() => onRoleSelection(role.id)}
                   disabled={isEditingPermissions}
-                  className={`w-full px-4 py-3 text-left border-b border-base-300/50 transition-colors ${selectedRoleId === role.id
-                    ? "bg-primary/10 border-l-4 border-l-primary"
-                    : ""
-                    } ${isEditingPermissions
+                  className={`w-full px-4 py-3 text-left border-b border-base-300/50 transition-colors ${
+                    selectedRoleId === role.id
+                      ? "bg-primary/10 border-l-4 border-l-primary"
+                      : ""
+                  } ${
+                    isEditingPermissions
                       ? "opacity-50 cursor-not-allowed"
                       : "hover:bg-base-200 cursor-pointer"
-                    }`}
+                  }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <ShieldCheckIcon
-                        className={`w-4 h-4 ${selectedRoleId === role.id
-                          ? "text-primary"
-                          : "text-base-content/40"
-                          }`}
+                        className={`w-4 h-4 ${
+                          selectedRoleId === role.id
+                            ? "text-primary"
+                            : "text-base-content/40"
+                        }`}
                       />
                       <span className="font-medium text-sm">{role.name}</span>
                     </div>
@@ -284,18 +314,21 @@ const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                 </div>
                 <div className="flex gap-2">
                   <button
-                    disabled={!canEditRole}
+                    disabled={!canEditRole || activeTab === "archived"}
                     onClick={() => onEditClick(currentRole)}
                     className="btn btn-ghost btn-sm btn-circle"
                     title={
-                      isOrganizationRole(currentRole)
-                        ? "Organization roles cannot be edited at project level"
-                        : "Edit Role"
+                      activeTab === "archived"
+                        ? "Restore role to edit"
+                        : isOrganizationRole(currentRole)
+                          ? "Organization roles cannot be edited at project level"
+                          : "Edit Role"
                     }
                   >
                     <PencilIcon className="size-6" />
                   </button>
-                  {canEditRole && (
+
+                  {canEditRole && activeTab === "active" && (
                     <button
                       disabled={rolesLocked}
                       onClick={() => onDeleteClick(currentRole)}
@@ -303,6 +336,16 @@ const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                       title={rolesLocked ? "Roles are locked" : "Delete Role"}
                     >
                       <TrashIcon className="size-6" />
+                    </button>
+                  )}
+
+                  {canEditRole && activeTab === "archived" && (
+                    <button
+                      onClick={() => onUnarchiveClick(currentRole)}
+                      className="btn btn-ghost btn-sm btn-circle text-success"
+                      title="Restore Role"
+                    >
+                      <ArrowUturnLeftIcon className="size-6" />
                     </button>
                   )}
                 </div>

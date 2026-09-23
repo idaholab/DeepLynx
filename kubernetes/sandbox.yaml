@@ -230,6 +230,8 @@ spec:
                 configMapKeyRef:
                   name: app-config
                   key: backend-base-url
+            - name: NEXT_PUBLIC_API_VERSION
+              value: ${NEXT_PUBLIC_API_VERSION}
           resources:
             requests:
               cpu: "250m"
@@ -244,7 +246,7 @@ spec:
               mountPath: /data/duckdb
             - name: sectigo-ca
               readOnly: true
-              mountPath: /etc/ssl/custom-certs                
+              mountPath: /etc/ssl/custom-certs
       volumes:
         - name: duckdb-storage
           persistentVolumeClaim:

@@ -22,6 +22,7 @@ import {
   deleteProjectObjectStorage,
   archiveProjectObjectStorage,
   getDefaultProjectObjectStorage,
+  getDefaultOrganizationObjectStorage,
 } from "@/app/lib/client_service/object_storage_services.client";
 import {
   ProjectResponseDto,
@@ -93,6 +94,8 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
   const [isCreatingAzureContainer, setIsCreatingAzureContainer] =
     useState(false);
 
+  const [orgDefaultIsAzure, setOrgDefaultIsAzure] = useState<boolean>(true);
+
   // Create/Edit modal states
   const [existingContainer, setExistingContainer] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -156,6 +159,25 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
     };
   }, [project?.id, organization?.organizationId]);
 
+  // Determine whether the organization's default object storage is Azure.
+  // If not, the modal should default to the manual connection section.
+  const loadOrgDefaultStorageType = useCallback(async () => {
+    if (!organization?.organizationId) return;
+
+    try {
+      const orgDefault = await getDefaultOrganizationObjectStorage(
+        organization.organizationId as number,
+      );
+      setOrgDefaultIsAzure(orgDefault?.type === "azure_object");
+    } catch (error) {
+      console.warn("Could not determine organization default storage type:", error);
+      setOrgDefaultIsAzure(false);
+    }
+  }, [organization?.organizationId]);
+
+  useEffect(() => {
+    loadOrgDefaultStorageType();
+  }, [loadOrgDefaultStorageType]);
 
   // Load available storages and default storage
   const loadStorages = useCallback(async () => {
@@ -718,6 +740,8 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
     }
   };
 
+  const deletingStorage = availableStorages.find(s => s.id === deleteStorageId) ?? null;
+
   const handleDeleteStorage = async () => {
     if (!organization?.organizationId || !project?.id || !deleteStorageId) return;
 
@@ -731,6 +755,7 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
         organization.organizationId as number,
         project.id as number,
         deleteStorageId,
+        deletingStorage?.hasAssociatedRecords ?? false,
       );
 
       toast.success(t.translations.STORAGE_DELETE_SUCCESSFULLY);
@@ -930,6 +955,7 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
         onCreateFromProjectName={handleCreateAzureContainer}
         isCreatingFromProjectName={isCreatingAzureContainer}
         onResetForm={resetStorageForm}
+        orgDefaultIsAzure={orgDefaultIsAzure}
       />
       <EditStorageModal
         isOpen={isEditModalOpen}
@@ -944,6 +970,7 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
         isOpen={deleteStorageId !== null}
         onToggle={(value) => setDeleteStorageId(value ? deleteStorageId : null)}
         onDelete={handleDeleteStorage}
+        hasAssociatedRecords={deletingStorage?.hasAssociatedRecords ?? false}
       />
       <ArchiveStorageModal
         isOpen={archiveStorageId !== null}

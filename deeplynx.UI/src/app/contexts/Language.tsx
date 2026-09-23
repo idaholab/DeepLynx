@@ -1,5 +1,11 @@
 "use client";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { translations } from "@/app/lib/translations";
 
 type Lang = "en" | "es";
@@ -23,11 +29,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("lang", lang);
   }, [lang]);
 
-  return (
-    <LanguageCtx.Provider value={{ lang, setLang, t: translations[lang] }}>
-      {children}
-    </LanguageCtx.Provider>
+  const value = useMemo(
+    () => ({ lang, setLang, t: translations[lang] }),
+    [lang],
   );
+
+  return <LanguageCtx.Provider value={value}>{children}</LanguageCtx.Provider>;
 }
 
 export function useLanguage() {

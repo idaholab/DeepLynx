@@ -140,6 +140,19 @@ const SelectOrgClient = ({ session, organizations, initialUsersByOrg }: Props) =
     router.push("/");
   };
 
+  const handleManageOrganization = (org: OrgWithCounts) => {
+    // Set the organization in the session provider so the destination page
+    // (which reads the active org from OrganizationSessionProvider) manages
+    // the org the admin clicked, not whatever was previously selected.
+    setOrganization({
+      organizationId: org.id,
+      organizationName: org.name,
+      themeName: org.theme,
+    });
+
+    router.push("/organization_management");
+  };
+
   const formatUserName = (fullName?: string | null): string => {
     if (!fullName) return "";
     const parts = fullName.trim().split(/\s+/);
@@ -243,7 +256,12 @@ const SelectOrgClient = ({ session, organizations, initialUsersByOrg }: Props) =
                         </div>
                         <div className="flex items-center gap-2 self-start sm:self-auto">
                           <RoleGate role="sysAdmin">
-                            <button className="btn btn-ghost btn-sm btn-circle">
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-circle"
+                              aria-label={`Manage ${org.name}`}
+                              onClick={() => handleManageOrganization(org)}
+                            >
                               <Cog6ToothIcon className="size-6" />
                             </button>
                           </RoleGate>

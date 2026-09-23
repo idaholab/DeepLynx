@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
@@ -284,7 +285,7 @@ public class TagBusiness : ITagBusiness
 
         var tag = new Tag
         {
-            Name = dto.Name,
+            Name = Regex.Replace(dto.Name.Trim(), @"\s+", " "),
             ProjectId = projectId,
             LastUpdatedBy = currentUserId,
             LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
@@ -429,7 +430,7 @@ public class TagBusiness : ITagBusiness
 
         parameters.AddRange(tagsNeedingInsert.SelectMany((dto, i) => new[]
         {
-            new NpgsqlParameter($"@p{i}_name", dto.Name)
+            new NpgsqlParameter($"@p{i}_name", Regex.Replace(dto.Name.Trim(), @"\s+", " "))
         }));
 
         var valueTuples = string.Join(", ", tagsNeedingInsert.Select((dto, i) =>
@@ -499,7 +500,7 @@ public class TagBusiness : ITagBusiness
         if (string.IsNullOrWhiteSpace(tagRequestDto.Name))
             throw new ArgumentException("Name is required and cannot be empty.");
 
-        tag.Name = tagRequestDto.Name ?? tag.Name;
+        tag.Name = Regex.Replace(tagRequestDto.Name.Trim(), @"\s+", " ") ?? tag.Name;
         tag.LastUpdatedBy = currentUserId;
         tag.LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
