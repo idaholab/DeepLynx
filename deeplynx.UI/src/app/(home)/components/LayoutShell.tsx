@@ -404,15 +404,15 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
           />
         )}
         {/* Side Menu */}
-        <div className="fixed top-20 bottom-0 hidden lg:flex z-[55]">
+        <div className="fixed top-19 bottom-0 hidden lg:flex z-[55]">
           <aside
             className={
-              "h-full border-r border-white/10 w-40 app-header-inverted text-primary-content py-4 transition-all duration-300 flex flex-col overflow-y-auto"
+              "h-full border-r border-white/10 w-40 app-header-inverted text-primary-content py-4 transition-all duration-300 flex flex-col"
             }
           >
-            <nav className="flex-grow">
+            <nav className="flex-grow overflow-y-auto min-h-0">
               {/* Organization */}
-              <h2 className="px-2 pt-4 text-[11px] uppercase text-primary-content/60">
+              <h2 className="px-2 text-[11px] uppercase text-primary-content/60">
                 {t.translations.ORGANIZATION}
               </h2>
               <ul className="mt-1 space-y-1">
