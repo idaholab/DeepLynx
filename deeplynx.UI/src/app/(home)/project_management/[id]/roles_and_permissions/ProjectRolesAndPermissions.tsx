@@ -2,38 +2,38 @@
 
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import toast from "react-hot-toast";
 import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
 import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
 import {
   archiveRole,
   createRole,
+  getAllRoles,
   setPermissionsForRole,
   updateRole,
-  getAllRoles,
 } from "@/app/lib/client_service/role_services.client";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  CreateRoleRequestDto,
-  UpdateRoleRequestDto,
-} from "../../../types/requestDTOs";
 import {
   PermissionResponseDto,
   RoleResponseDto,
 } from "@/app/(home)/types/responseDTOs";
+import {
+  CreateRoleRequestDto,
+  UpdateRoleRequestDto,
+} from "../../../types/requestDTOs";
 
-import { LockClosedIcon } from "@heroicons/react/24/outline";
+import { useLanguage } from "@/app/contexts/Language";
+import { useToast } from "@/app/contexts/ToastProvider";
 import {
   getAllPermissions,
   getPermissionsForRole,
 } from "@/app/lib/client_service/permission_services.client";
+import { LockClosedIcon } from "@heroicons/react/24/outline";
+import MatrixViewLayout from "./MatrixViewLayout";
 import ProjectCreateRoleModal from "./ProjectCreateRoleModal";
 import ProjectDeleteRoleModal from "./ProjectDeleteRoleModal";
 import ProjectEditRoleModal from "./ProjectEditRoleModal";
-import MatrixViewLayout from "./MatrixViewLayout";
 import SplitViewLayout from "./SplitViewLayout";
-import { useLanguage } from "@/app/contexts/Language";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -86,6 +86,9 @@ const ProjectRolesAndPermissions = ({
 
   const { t } = useLanguage();
 
+  const [activeTab, setActiveTab] = useState<"active" | "archived">("active");
+  const { showToast } = useToast();
+
   /* ------------------------------------------------------------------------ */
   /*                           Context: Project                               */
   /* ------------------------------------------------------------------------ */
@@ -109,7 +112,7 @@ const ProjectRolesAndPermissions = ({
       setPermissions(latestPermissions);
     } catch (error) {
       console.error("Error refetching permissions:", error);
-      toast.error("Failed to reload permissions");
+      showToast("error", "Failed to reload permissions");
     }
   }, [organization?.organizationId, project?.projectId]);
 
@@ -163,10 +166,10 @@ const ProjectRolesAndPermissions = ({
 
       setRoles((prev) => [...prev, newRole]);
       setSelectedRoleId(newRole.id);
-      toast.success("Created new role");
+      showToast("success", "Created new role");
     } catch (error) {
       console.error("Error creating role:", error);
-      toast.error("Failed to create new role");
+      showToast("error", "Failed to create new role");
       throw error;
     }
   };
@@ -195,10 +198,10 @@ const ProjectRolesAndPermissions = ({
       setRoles((prev) =>
         prev.map((role) => (role.id === roleId ? updatedRole : role)),
       );
-      toast.success("Role updated successfully");
+      showToast("success", "Role updated successfully");
     } catch (error) {
       console.error("Error updating role:", error);
-      toast.error("Failed to upload Role");
+      showToast("error", "Failed to upload Role");
       throw error;
     }
   };
@@ -214,7 +217,7 @@ const ProjectRolesAndPermissions = ({
   };
 
   /* ------------------------------------------------------------------------ */
-  /*                             Delete Role Modal                            */
+  /*                      Archive/Unarchive Role Modal                        */
   /* ------------------------------------------------------------------------ */
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -232,21 +235,25 @@ const ProjectRolesAndPermissions = ({
         roleToDelete.id,
       );
 
-      // Remove archived role from UI
-      setRoles((prev) => prev.filter((role) => role.id !== roleToDelete.id));
+      // Mark as archived
+      setRoles((prev) =>
+        prev.map((role) =>
+          role.id === roleToDelete.id ? { ...role, isArchived: true } : role,
+        ),
+      );
 
       // Re-select a fallback role if needed
       if (selectedRoleId === roleToDelete.id) {
-        const remainingRoles = roles.filter(
-          (role) => role.id !== roleToDelete.id,
+        const remainingActiveRoles = roles.filter(
+          (role) => role.id !== roleToDelete.id && !role.isArchived,
         );
-        setSelectedRoleId(remainingRoles[0]?.id || null);
+        setSelectedRoleId(remainingActiveRoles[0]?.id || null);
       }
 
-      toast.success("Role archived successfully");
+      showToast("success", "Role archived successfully");
     } catch (error) {
       console.error("Error archiving role:", error);
-      toast.error("Failed to archive role");
+      showToast("error", "Failed to archive role");
       throw error;
     }
   };
@@ -259,6 +266,42 @@ const ProjectRolesAndPermissions = ({
   const handleCloseDeleteModal = () => {
     setIsDeleteModalOpen(false);
     setRoleToDelete(null);
+  };
+
+  const handleUnarchiveRole = async (role: RoleResponseDto) => {
+    try {
+      await archiveRole(
+        organization?.organizationId as number,
+        project?.projectId as number,
+        role.id,
+        false,
+      );
+
+      setRoles((prev) =>
+        prev.map((r) => (r.id === role.id ? { ...r, isArchived: false } : r)),
+      );
+
+      if (selectedRoleId === role.id) {
+        setSelectedRoleId(null);
+      }
+
+      showToast("success", "Role restored successfully");
+    } catch (error) {
+      console.error("Error unarchiving role:", error);
+      showToast("error", "Failed to restore role");
+    }
+  };
+
+  const visibleRoles = roles.filter((role) =>
+    activeTab === "active" ? !role.isArchived : role.isArchived,
+  );
+
+  const handleTabChange = (tab: "active" | "archived") => {
+    setActiveTab(tab);
+    const firstInTab = roles.find((role) =>
+      tab === "active" ? !role.isArchived : role.isArchived,
+    );
+    setSelectedRoleId(firstInTab?.id || null);
   };
 
   /* ------------------------------------------------------------------------ */
@@ -275,7 +318,7 @@ const ProjectRolesAndPermissions = ({
 
     // Only allow editing for project-specific roles.
     if (isOrganizationRole(currentRole)) {
-      toast.error("Cannot edit permissions for inherited roles");
+      showToast("error", "Cannot edit permissions for inherited roles");
       return;
     }
 
@@ -320,10 +363,10 @@ const ProjectRolesAndPermissions = ({
       }));
 
       setIsEditingPermissions(false);
-      toast.success("Permissions updated successfully");
+      showToast("success", "Permissions updated successfully");
     } catch (error) {
       console.error("Error updating permissions:", error);
-      toast.error("Failed to update permissions");
+      showToast("error", "Failed to update permissions");
       throw error;
     }
   };
@@ -339,7 +382,10 @@ const ProjectRolesAndPermissions = ({
 
   const handleRoleSelection = (roleId: number) => {
     if (isEditingPermissions) {
-      toast.error("Please save or cancel your changes before switching roles");
+      showToast(
+        "error",
+        "Please save or cancel your changes before switching roles",
+      );
       return;
     }
     setSelectedRoleId(roleId);
@@ -404,9 +450,7 @@ const ProjectRolesAndPermissions = ({
   const handleSaveMatrixPermissions = async () => {
     try {
       // Only update project-specific roles.
-      const projectRolesToUpdate = roles.filter(
-        (role) => isProjectRole(role),
-      );
+      const projectRolesToUpdate = roles.filter((role) => isProjectRole(role));
 
       const updatePromises = projectRolesToUpdate.map((role) => {
         const newPermissions = Array.from(matrixTempPermissions[role.id] || []);
@@ -437,10 +481,10 @@ const ProjectRolesAndPermissions = ({
 
       setIsEditingMatrix(false);
       setMatrixTempPermissions({});
-      toast.success("All permissions updated successfully");
+      showToast("success", "All permissions updated successfully");
     } catch (error) {
       console.error("Error updating matrix permissions:", error);
-      toast.error("Failed to update permissions");
+      showToast("error", "Failed to update permissions");
       throw error;
     }
   };
@@ -506,7 +550,7 @@ const ProjectRolesAndPermissions = ({
         }));
       } catch (error) {
         console.error(`Error fetching permissions for role ${roleId}:`, error);
-        toast.error("Failed to load role permissions");
+        showToast("error", "Failed to load role permissions");
       } finally {
         setIsLoadingPermissions(false);
       }
@@ -544,7 +588,7 @@ const ProjectRolesAndPermissions = ({
       setInitialLoadComplete(true);
     } catch (error) {
       console.error("Error fetching all role permissions:", error);
-      toast.error("Failed to load permissions");
+      showToast("error", "Failed to load permissions");
     } finally {
       setIsLoadingPermissions(false);
     }
@@ -596,7 +640,7 @@ const ProjectRolesAndPermissions = ({
       setRoles(updatedRoles);
     } catch (error) {
       console.error("Error refetching roles:", error);
-      toast.error("Failed to reload roles");
+      showToast("error", "Failed to reload roles");
     }
   }, [organization?.organizationId, project?.projectId]);
 
@@ -649,15 +693,17 @@ const ProjectRolesAndPermissions = ({
         <div className="btn-group">
           <button
             onClick={() => setActiveLayout("split-view")}
-            className={`btn border-2 border-primary mr-3 ${activeLayout === "split-view" ? "btn-primary" : "btn-ghost"
-              }`}
+            className={`btn border-2 border-primary mr-3 ${
+              activeLayout === "split-view" ? "btn-primary" : "btn-ghost"
+            }`}
           >
             {t.translations.SPLIT_VIEW}
           </button>
           <button
             onClick={() => setActiveLayout("matrix")}
-            className={`btn border-2 border-primary ${activeLayout === "matrix" ? "btn-primary" : "btn-ghost"
-              }`}
+            className={`btn border-2 border-primary ${
+              activeLayout === "matrix" ? "btn-primary" : "btn-ghost"
+            }`}
           >
             {t.translations.MATRIX_VIEW}
           </button>
@@ -667,7 +713,10 @@ const ProjectRolesAndPermissions = ({
       {/* Layouts */}
       {activeLayout === "split-view" && (
         <SplitViewLayout
-          roles={roles}
+          roles={visibleRoles}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          onUnarchiveClick={handleUnarchiveRole}
           rolesLocked={rolesLocked}
           selectedRoleId={selectedRoleId}
           permissionCategories={permissionCategories}

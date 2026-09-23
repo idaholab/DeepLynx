@@ -66,7 +66,7 @@ export default function RecordHistoryTab({
     new Set(),
   );
   const [classes, setClasses] = useState<ClassResponseDto[]>([]);
-  const [_, setAreClassesLoading] = useState(true);
+  const [isLoadingClasses, setAreClassesLoading] = useState(true);
 
   interface ClassInfo {
     name: string;
@@ -181,12 +181,14 @@ export default function RecordHistoryTab({
     if (!projectId) {
       setClasses([]);
       setActiveClassNames(new Set());
+      setAreClassesLoading(false);
       return;
     }
 
     let cancelled = false;
 
     const loadClasses = async () => {
+      setAreClassesLoading(true);
       try {
         const { items: classData } = await getAllClasses(projectId, false);
         if (cancelled) return;
@@ -200,6 +202,8 @@ export default function RecordHistoryTab({
           setClasses([]);
           setActiveClassNames(new Set());
         }
+      } finally {
+        if (!cancelled) setAreClassesLoading(false);
       }
     };
 
@@ -602,25 +606,38 @@ export default function RecordHistoryTab({
         />
       </div>
 
-      <RecordHistoryDifferenceTable
-        compareMode={compareMode}
-        showOnlyChanges={showOnlyChanges}
-        isUiPending={isUiPending}
-        isLoadingSnapshot={isLoadingSnapshot}
-        isLoadingComparisonSnapshot={isLoadingComparisonSnapshot}
-        visibleRows={visibleRows}
-        expandedRows={expandedRows}
-        placeholderValue={placeholderValue}
-        hasMoreRows={hasMoreRows}
-        visibleRowCount={visibleRows.length}
-        totalRowCount={flatRows.length}
-        onShowOnlyChangesChange={(checked) =>
-          startUiTransition(() => setShowOnlyChanges(checked))
-        }
-        onToggleExpand={toggleExpand}
-        onLoadMore={() => setMaxRenderedRows((prev) => prev + 300)}
-        classInfoMap={classInfoMap}
-      />
+      {isLoadingClasses ? (
+        <div className="card border border-base-300/50 bg-base-100 shadow-sm">
+          <div className="card-body">
+            <div className="flex items-center gap-3">
+              <span className="loading loading-spinner loading-sm" />
+              <p className="text-sm opacity-70">
+                {t.translations.LOADING}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <RecordHistoryDifferenceTable
+          compareMode={compareMode}
+          showOnlyChanges={showOnlyChanges}
+          isUiPending={isUiPending}
+          isLoadingSnapshot={isLoadingSnapshot}
+          isLoadingComparisonSnapshot={isLoadingComparisonSnapshot}
+          visibleRows={visibleRows}
+          expandedRows={expandedRows}
+          placeholderValue={placeholderValue}
+          hasMoreRows={hasMoreRows}
+          visibleRowCount={visibleRows.length}
+          totalRowCount={flatRows.length}
+          onShowOnlyChangesChange={(checked) =>
+            startUiTransition(() => setShowOnlyChanges(checked))
+          }
+          onToggleExpand={toggleExpand}
+          onLoadMore={() => setMaxRenderedRows((prev) => prev + 300)}
+          classInfoMap={classInfoMap}
+        />
+      )}
     </div>
   );
 }
