@@ -674,6 +674,171 @@ public class TagBusinessTests : IntegrationTestBase
 
     #endregion
 
+    #region BulkCreateTags Tests
+
+[Fact]
+public async Task BulkCreateTags_ExistingOrgLevelTag_ReusesOrgTagInsteadOfCreatingProjectDuplicate()
+{
+    // Arrange - seed an org-level tag ahead of time
+    var orgTag = new Tag
+    {
+        Name = "Shared Budget Tag",
+        ProjectId = null,
+        OrganizationId = oid,
+        LastUpdatedBy = uid,
+        LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+        IsArchived = false
+    };
+    Context.Tags.Add(orgTag);
+    await Context.SaveChangesAsync();
+
+    var request = new List<CreateTagRequestDto> { new() { Name = "Shared Budget Tag" } };
+
+    // Act - attempt to create the same-named tag scoped to a project
+    var result = await _tagBusiness.BulkCreateTags(oid, uid, pid, request);
+
+    // Assert - the existing org-level tag should be reused, not duplicated
+    var returnedTag = Assert.Single(result);
+    Assert.Equal(orgTag.Id, returnedTag.Id);
+    Assert.Null(returnedTag.ProjectId);
+
+    var allMatchingTags = await Context.Tags
+        .Where(t => t.OrganizationId == oid && t.Name == "Shared Budget Tag")
+        .ToListAsync();
+    Assert.Single(allMatchingTags);
+}
+
+[Fact]
+public async Task BulkCreateTags_ExistingProjectLevelTag_ReusesProjectTag()
+{
+    // Arrange - seed a project-level tag ahead of time
+    var projectTag = new Tag
+    {
+        Name = "Quarterly Report Tag",
+        ProjectId = pid,
+        OrganizationId = oid,
+        LastUpdatedBy = uid,
+        LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+        IsArchived = false
+    };
+    Context.Tags.Add(projectTag);
+    await Context.SaveChangesAsync();
+
+    var request = new List<CreateTagRequestDto> { new() { Name = "Quarterly Report Tag" } };
+
+    // Act - create the same-named tag again, scoped to the same project
+    var result = await _tagBusiness.BulkCreateTags(oid, uid, pid, request);
+
+    // Assert - the existing project-level tag should be reused, not duplicated
+    var returnedTag = Assert.Single(result);
+    Assert.Equal(projectTag.Id, returnedTag.Id);
+    Assert.Equal(pid, returnedTag.ProjectId);
+
+    var allMatchingTags = await Context.Tags
+        .Where(t => t.OrganizationId == oid && t.Name == "Quarterly Report Tag")
+        .ToListAsync();
+    Assert.Single(allMatchingTags);
+}
+
+[Fact]
+public async Task BulkCreateTags_NoExistingMatchAtEitherScope_CreatesNewProjectLevelTag()
+{
+    // Arrange - no tag with this name exists anywhere yet
+    var request = new List<CreateTagRequestDto> { new() { Name = "Brand New Tag" } };
+
+    // Act
+    var result = await _tagBusiness.BulkCreateTags(oid, uid, pid, request);
+
+    // Assert - a new tag should be created, scoped to the current project
+    var returnedTag = Assert.Single(result);
+    Assert.Equal(pid, returnedTag.ProjectId);
+    Assert.Equal("Brand New Tag", returnedTag.Name);
+
+    var allMatchingTags = await Context.Tags
+        .Where(t => t.OrganizationId == oid && t.Name == "Brand New Tag")
+        .ToListAsync();
+    Assert.Single(allMatchingTags);
+    Assert.Equal(pid, allMatchingTags[0].ProjectId);
+}
+
+[Fact]
+public async Task BulkCreateTags_MixedBatch_HandlesOrgReuseProjectReuseAndNewCreationTogether()
+{
+    // Arrange - one org-level tag, one project-level tag, and one brand new name in the same request
+    var orgTag = new Tag
+    {
+        Name = "Mixed Org Tag",
+        ProjectId = null,
+        OrganizationId = oid,
+        LastUpdatedBy = uid,
+        LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+        IsArchived = false
+    };
+    var projectTag = new Tag
+    {
+        Name = "Mixed Project Tag",
+        ProjectId = pid,
+        OrganizationId = oid,
+        LastUpdatedBy = uid,
+        LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+        IsArchived = false
+    };
+    Context.Tags.AddRange(orgTag, projectTag);
+    await Context.SaveChangesAsync();
+
+    var request = new List<CreateTagRequestDto>
+    {
+        new() { Name = "Mixed Org Tag" },
+        new() { Name = "Mixed Project Tag" },
+        new() { Name = "Mixed New Tag" }
+    };
+
+    // Act
+    var result = await _tagBusiness.BulkCreateTags(oid, uid, pid, request);
+
+    // Assert
+    Assert.Equal(3, result.Count);
+
+    var returnedOrgTag = result.Single(t => t.Name == "Mixed Org Tag");
+    Assert.Equal(orgTag.Id, returnedOrgTag.Id);
+    Assert.Null(returnedOrgTag.ProjectId);
+
+    var returnedProjectTag = result.Single(t => t.Name == "Mixed Project Tag");
+    Assert.Equal(projectTag.Id, returnedProjectTag.Id);
+    Assert.Equal(pid, returnedProjectTag.ProjectId);
+
+    var returnedNewTag = result.Single(t => t.Name == "Mixed New Tag");
+    Assert.Equal(pid, returnedNewTag.ProjectId);
+
+    // Confirm no duplicates were created for the org or project tag
+    var orgMatches = await Context.Tags.Where(t => t.Name == "Mixed Org Tag").ToListAsync();
+    Assert.Single(orgMatches);
+    var projectMatches = await Context.Tags.Where(t => t.Name == "Mixed Project Tag").ToListAsync();
+    Assert.Single(projectMatches);
+}
+
+[Fact]
+public async Task BulkCreateTags_ProjectIdNull_CreatesOrgLevelTagUnaffectedByNewLogic()
+{
+    // Arrange
+    var request = new List<CreateTagRequestDto> { new() { Name = "Direct Org Tag" } };
+
+    // Act - call with projectId explicitly null, exercising the org-level branch directly
+    var result = await _tagBusiness.BulkCreateTags(oid, uid, null, request);
+
+    // Assert
+    var returnedTag = Assert.Single(result);
+    Assert.Null(returnedTag.ProjectId);
+    Assert.Equal("Direct Org Tag", returnedTag.Name);
+
+    var allMatchingTags = await Context.Tags
+        .Where(t => t.OrganizationId == oid && t.Name == "Direct Org Tag")
+        .ToListAsync();
+    Assert.Single(allMatchingTags);
+}
+
+#endregion
+
     #region UpdateTag Tests
 
     [Fact]
