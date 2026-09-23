@@ -1337,6 +1337,8 @@ export const translations = {
       ORGANIZATION_THEME_NRIC: "NRIC",
       ORGANIZATION_WARNING_BANNER: "Organization Warning Banner",
       ORGANIZATIONS: "Organizations",
+      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED: 
+        "Your organization doesn't use Azure as its default storage provider, so quick container creation isn't available here. Please enter your connection details below to continue.",
       ORIGINAL_ID: "Original ID",
       ORIGINAL_ID_ALREADY_IN_USE:
         "Original ID is already in use. Each uploaded file must have a unique Original ID.",
@@ -3760,6 +3762,8 @@ export const translations = {
       ORGANIZATION_USERS: "Usuarios de la organización",
       ORGANIZATION_WARNING_BANNER: "Banner de advertencia de la organización",
       ORGANIZATIONS: "Organizaciones",
+      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED: 
+        "Tu organización no utiliza Azure como proveedor de almacenamiento predeterminado, por lo que la creación rápida de contenedores no está disponible aquí. Ingresa los detalles de tu conexión a continuación para continuar.",
       ORIGINAL_ID: "ID original",
       OPTIONAL_AUTO_GENERATED_IF_LEFT_BLANK:
         "Opcional, se genera automáticamente si se deja en blanco.",
