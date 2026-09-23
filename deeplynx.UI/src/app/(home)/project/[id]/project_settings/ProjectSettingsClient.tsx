@@ -45,25 +45,21 @@ export default function ProjectSettingsClient({
   const { organization } = useOrganizationSession();
 
   useEffect(() => {
-    const fetchRoles = async () => {
-      const { items: rolesData } = await getAllRoles(
-        organization?.organizationId as number,
-        Number(selectedProjectId)
-      );
-      setRoles(rolesData);
-    };
-    fetchRoles();
-  }, [selectedProjectId, organization?.organizationId]);
-
-  useEffect(() => {
     if (!selectedProjectId) return;
 
     (async () => {
       try {
-        const users = await getProjectMembers(
-          organization?.organizationId as number,
-          Number(selectedProjectId)
-        );
+        const [{ items: rolesData }, users] = await Promise.all([
+          getAllRoles(
+            organization?.organizationId as number,
+            Number(selectedProjectId)
+          ),
+          getProjectMembers(
+            organization?.organizationId as number,
+            Number(selectedProjectId)
+          ),
+        ]);
+        setRoles(rolesData);
         setProjectMembers(users.items);
         setIsMembersLoading(false);
       } catch (err) {

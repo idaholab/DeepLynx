@@ -452,9 +452,7 @@ html {
 }
 
 .app-header {
-  background: linear-gradient(180deg,
-      var(--header-gradient-start),
-      var(--header-gradient-end));
+  background: var(--header-solid-bg, #292f39);
 }
 
 .app-header-inverted {
@@ -630,4 +628,19 @@ html {
 
 .insight-markdown-message a {
   text-decoration: underline;
+}
+
+.app-header .nexus-switcher-menu .menu {
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+.app-header .nexus-switcher-menu .menu > li {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.app-header .nexus-switcher-menu .menu > li > a {
+  width: 100%;
+  box-sizing: border-box;
 }
