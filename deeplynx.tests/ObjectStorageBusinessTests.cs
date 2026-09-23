@@ -762,6 +762,111 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
         Assert.Contains("Organization object storages cannot be updated from the child projects.", exception.Message);
     }
 
+    [Fact]
+    public async Task Delete_Fails_WhenObjectStorageHasAssociatedRecords_AndFlagNotSet()
+    {
+        // Arrange: os4 has no default/archive blockers already
+        var dataSource = new datalayer.Models.DataSource
+        {
+            Name = "Test Data Source",
+            OrganizationId = organizationId,
+            ProjectId = pid2,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.DataSources.Add(dataSource);
+        await Context.SaveChangesAsync();
+
+        var record = new datalayer.Models.Record
+        {
+            Name = "r1",
+            Description = "d1",
+            ObjectStorageId = os4,
+            ProjectId = pid2,
+            OrganizationId = organizationId,
+            DataSourceId = dataSource.Id,
+            OriginalId = "rec-1",
+            Properties = "{}",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.Records.Add(record);
+        await Context.SaveChangesAsync();
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _objectStorageBusiness.DeleteObjectStorage(uid, organizationId, pid2, os4));
+        Assert.Contains("has associated records that must be deleted", exception.Message);
+
+        _mockRecordBusiness.Verify(
+            rb => rb.DeleteRecord(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Delete_Success_DeletesAssociatedRecords_WhenFlagTrue()
+    {
+        // Arrange
+        var dataSource = new datalayer.Models.DataSource
+        {
+            Name = "Test Data Source 2",
+            OrganizationId = organizationId,
+            ProjectId = pid2,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.DataSources.Add(dataSource);
+        await Context.SaveChangesAsync();
+
+        var record = new datalayer.Models.Record
+        {
+            Name = "r2",
+            Description = "d2",
+            ObjectStorageId = os4,
+            ProjectId = pid2,
+            OrganizationId = organizationId,
+            DataSourceId = dataSource.Id,
+            OriginalId = "rec-2",
+            Properties = "{}",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.Records.Add(record);
+        await Context.SaveChangesAsync();
+        var recordId = record.Id;
+
+        // Mock must actually remove the row - DeleteObjectStorage's later ObjectStorages.Remove(...) 
+        // will hit the object_storage_id FK if this record is still present in the database.
+        _mockRecordBusiness
+            .Setup(rb => rb.DeleteRecord(uid, organizationId, pid2, recordId))
+            .Callback(() =>
+            {
+                var r = Context.Records.Find(recordId);
+                if (r != null)
+                {
+                    Context.Records.Remove(r);
+                    Context.SaveChanges();
+                }
+            })
+            .ReturnsAsync(true);
+
+        // Act
+        var deleted = await _objectStorageBusiness.DeleteObjectStorage(uid, organizationId, pid2, os4, deleteAssociatedRecords: true);
+
+        // Assert
+        Assert.True(deleted);
+        _mockRecordBusiness.Verify(rb => rb.DeleteRecord(uid, organizationId, pid2, recordId), Times.Once);
+        Assert.Null(await Context.ObjectStorages.FindAsync(os4));
+    }
+
+    [Fact]
+    public async Task Delete_Succeeds_WithoutCallingRecordBusiness_WhenNoAssociatedRecords()
+    {
+        // Regression guard: confirms the mock isn't silently required for the no-records path.
+        var deleted = await _objectStorageBusiness.DeleteObjectStorage(uid, organizationId, pid, os2);
+
+        Assert.True(deleted);
+        _mockRecordBusiness.Verify(
+            rb => rb.DeleteRecord(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()),
+            Times.Never);
+    }
+
     #endregion
 
     #region ArchiveObjectStorage Tests
