@@ -150,7 +150,7 @@ public class ObjectStorageProjectController : ControllerBase
     /// <returns>True if the object storage was successfully deleted.</returns>
     [HttpDelete("{objectStorageId:long}", Name = "api_delete_object_storage_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
-    [Auth("write", "object_storage")]
+    [ProjectAdmin]
     public async Task<ActionResult> DeleteObjectStorage(
         long organizationId,
         long projectId,

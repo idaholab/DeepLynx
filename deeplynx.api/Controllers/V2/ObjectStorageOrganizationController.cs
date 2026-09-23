@@ -93,7 +93,7 @@ public class ObjectStorageOrganizationController : ControllerBase
     /// <returns>The created object storage</returns>
     [HttpPost(Name = "api_create_object_storage_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
-    [Auth("write", "object_storage")]
+    [OrgAdmin]
     public async Task<ActionResult<ObjectStorageResponseDto>> CreateObjectStorage(
         long organizationId,
         [FromBody] CreateObjectStorageRequestDto dto)
