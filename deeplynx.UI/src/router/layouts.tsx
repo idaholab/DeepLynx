@@ -6,23 +6,36 @@
 // exports a non-component (the router instance) breaks Vite's Fast Refresh
 // boundary detection and forces a full page reload on every edit — this file
 // exports only components, router.tsx exports only the router.
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigation } from "react-router-dom";
 
 import LayoutShell from "../app/(home)/components/LayoutShell";
 import AuthGuard from "../app/(home)/components/AuthGuard";
+import ProjectManagementLoadingSkeleton from "../app/(home)/components/skeletons/ProjectManagementLoadingSkeleton";
 import { OrganizationSessionProvider } from "../app/contexts/OrganizationSessionProvider";
 import { ProjectSessionProvider } from "../app/contexts/ProjectSessionProvider";
 import { RBACProvider } from "../app/(home)/rbac/RBACContext";
 import { RBACWrapper } from "../app/(home)/rbac/RBACWrapper";
 
 export function HomeLayout() {
+  const navigation = useNavigation();
+  // Project Settings' loader makes several sequential API calls; without a
+  // fallback here the previously active route stays on screen unchanged for
+  // that whole window, reading like a stalled/failed navigation.
+  const isLoadingProjectSettings =
+    navigation.state === "loading" &&
+    navigation.location?.pathname.startsWith("/project_management");
+
   return (
     <AuthGuard>
       <OrganizationSessionProvider>
         <ProjectSessionProvider>
           <RBACWrapper>
             <LayoutShell>
-              <Outlet />
+              {isLoadingProjectSettings ? (
+                <ProjectManagementLoadingSkeleton />
+              ) : (
+                <Outlet />
+              )}
             </LayoutShell>
           </RBACWrapper>
         </ProjectSessionProvider>

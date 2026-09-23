@@ -8,7 +8,7 @@ import {
   ExclamationTriangleIcon,
   StarIcon,
 } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 interface StorageFormData {
@@ -37,6 +37,7 @@ interface CreateStorageModalProps {
   onCreateFromProjectName: () => void;
   isCreatingFromProjectName?: boolean;
   onResetForm: () => void;
+  orgDefaultIsAzure: boolean;
 }
 
 const CreateStorageModal = ({
@@ -56,13 +57,21 @@ const CreateStorageModal = ({
   onCreateFromProjectName,
   isCreatingFromProjectName = false,
   onResetForm,
+  orgDefaultIsAzure,
 }: CreateStorageModalProps) => {
   const { t } = useLanguage();
 
   const isLocalEnv = process.env.NEXT_PUBLIC_API_URL?.includes("localhost")
 
   const [isFilePathDisabled, setIsFilePathDisabled] = useState(false);
-  const [isManualSectionOpen, setIsManualSectionOpen] = useState(false);
+  const [isManualSectionOpen, setIsManualSectionOpen] = useState(!orgDefaultIsAzure);
+
+  // Re-sync whenever the modal opens, in case orgDefaultIsAzure resolved after mount, or the user is reopening the modal fresh.
+  useEffect(() => {
+    if (isOpen) {
+      setIsManualSectionOpen(!orgDefaultIsAzure);
+    }
+  }, [isOpen, orgDefaultIsAzure]);
 
   const getAzureFilePath = () =>
     storageFormData.config.AzureObjectConfig?.AzureFilePath ?? "";
@@ -373,6 +382,14 @@ const CreateStorageModal = ({
                 </div>
               )}
 
+              {/* Shown only when the manual section was auto-expanded because the organization's default storage isn't Azure. */}
+              {isManualSectionOpen && !orgDefaultIsAzure && (
+                <div className="alert alert-info mb-4 text-sm">
+                  <span>
+                    {t.translations.ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED}
+                  </span>
+                </div>
+              )}
 
               <button
                 type="button"
