@@ -99,7 +99,7 @@ export const translations = {
       ARCHIVE_THIS_ROLE: "Archive this role (it can be restored later)",
       ARCHIVE_USER: "Archive User?",
       ARCHIVE_USER_ACTION: "Archive user",
-      ARCHIVED: "archived",
+      ARCHIVED: "Archived",
       ARCHIVED_BADGE: "Archived",
       ARCHIVED_LABEL_RESTORED_LATER:
         "This label will no longer be available for new usage, but it can be restored later.",
@@ -244,7 +244,8 @@ export const translations = {
       CONFIRM_BULK_UPLOAD: "Confirm Bulk Upload",
       CONFIRM_UPLOAD: "Confirm Upload",
       CONFIRM_EXTRACTION: "Confirm Extraction",
-      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION: "The previous extraction data for this record will be overwritten, are you sure you want to proceed?",
+      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION:
+        "The previous extraction data for this record will be overwritten, are you sure you want to proceed?",
       CONNECT_STORAGE_MANUALLY_INSTEAD: "Connect storage manually instead",
       CONNECTION_STRING: "Connection String",
       CONNECTIONS: "Connections",
@@ -2597,7 +2598,8 @@ export const translations = {
       CONFIRM_BULK_UPLOAD: "Confirmar carga masiva",
       CONFIRM_UPLOAD: "Confirmar carga",
       CONFIRM_EXTRACTION: "Confirmar extracción",
-      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION: "Los datos de la extracción anterior para este registro serán sobrescritos, ¿estás seguro de que deseas continuar?",
+      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION:
+        "Los datos de la extracción anterior para este registro serán sobrescritos, ¿estás seguro de que deseas continuar?",
       CONNECT_STORAGE_MANUALLY_INSTEAD:
         "Conectar el almacenamiento manualmente en su lugar",
       CONNECTION_STRING: "Cadena de conexión",
@@ -2844,7 +2846,8 @@ export const translations = {
       EXPORT_AS_PNG: "Exportar como PNG",
       FAILED_TO_ADD_MEMBER: "No se pudo agregar al miembro",
       FAILED_TO_ARCHIVE_GROUPS: "No se pudo archivar el grupo",
-      FAILED_TO_UPDATE_GROUP_LABEL: "No se pudo actualizar la etiqueta del grupo",
+      FAILED_TO_UPDATE_GROUP_LABEL:
+        "No se pudo actualizar la etiqueta del grupo",
       FAILED_TO_SAVE_GROUP: "No se pudo guardar el grupo",
       FAILED_TO_ARCHIVE_LABEL: "No se pudo archivar la etiqueta.",
       FAILED_TO_ARCHIVE_LINK: "Error al archivar el enlace",
@@ -3302,8 +3305,7 @@ export const translations = {
       LAST_UPDATED_AT: "Última Actualización en",
       LATTICE_ANALYSIS_STARTED:
         "Análisis del registro iniciado. ID de extracción:",
-      LATTICE_ALREADY_IN_PROJECT:
-        "Ya en el proyecto",
+      LATTICE_ALREADY_IN_PROJECT: "Ya en el proyecto",
       LATTICE_FAILED_TO_START_ANALYSIS:
         "No se pudo iniciar el análisis del registro.",
       LATTICE_GO_TO_SLIDE: "Ir a la diapositiva",
@@ -4440,7 +4442,8 @@ export const translations = {
       NO_ASSIGNED_USERS: "Aún no hay usuarios asignados a esta etiqueta.",
       GRANTED_BY_ON: "Otorgado por {name} el {date}",
       VIA_GROUP_BADGE: "Vía grupo",
-      ALSO_GRANTED_VIA_GROUPS: "También otorgado a través de grupo(s): {groups}",
+      ALSO_GRANTED_VIA_GROUPS:
+        "También otorgado a través de grupo(s): {groups}",
       DIRECT_ACCESS: "Acceso directo",
       REMOVE_ACCESS: "Quitar acceso",
       REMOVE_DIRECT_ACCESS: "Quitar acceso directo",
@@ -4458,7 +4461,8 @@ export const translations = {
       GROUP_MEMBERSHIP_EXPANSION_NOTE:
         "La membresía del grupo se expande solo para esta asignación. Los cambios futuros en el grupo no modificarán el acceso a la etiqueta.",
       PREVIEW_USERS_COUNT: "Vista previa de {count} usuarios",
-      NEW_USERS_WILL_RECEIVE_LABEL: "{count} usuarios nuevos recibirán la etiqueta",
+      NEW_USERS_WILL_RECEIVE_LABEL:
+        "{count} usuarios nuevos recibirán la etiqueta",
       ALREADY_ASSIGNED_COUNT: "{count} ya asignados",
       DESELECTED_COUNT: "{count} deseleccionados",
       ASSIGN_LABEL_TO_N_USERS: "Asignar etiqueta a {count} usuarios",
