@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Azure.Storage.Blobs;
 using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
@@ -10,12 +11,38 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Testcontainers.Azurite;
 
 namespace deeplynx.tests;
 
-[Collection("Test Suite Collection")]
-public class ObjectStorageBusinessTests : IntegrationTestBase
+// Fixture for Azurite container, shared across this test class
+public class ObjectStorageAzuriteFixture : IAsyncLifetime
 {
+    private AzuriteContainer _azuriteContainer = null!;
+
+    public string AzuriteConnectionString { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        _azuriteContainer = new AzuriteBuilder()
+            .WithImage("mcr.microsoft.com/azure-storage/azurite:latest")
+            .Build();
+
+        await _azuriteContainer.StartAsync();
+        AzuriteConnectionString = _azuriteContainer.GetConnectionString();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _azuriteContainer.DisposeAsync();
+    }
+}
+
+[Collection("Test Suite Collection")]
+public class ObjectStorageBusinessTests : IntegrationTestBase, IClassFixture<ObjectStorageAzuriteFixture>
+{
+    private readonly ObjectStorageAzuriteFixture _azuriteFixture;
+
     private Mock<IBulkCopyUpsertExecutor> _bulkCopyUpsertExecutor = null!;
     private EventBusiness _eventBusiness = null!;
     private Mock<IClassBusiness> _mockClassBusiness = null!;
@@ -52,8 +79,9 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
     public long oid2;
     public long oid3;
 
-    public ObjectStorageBusinessTests(TestSuiteFixture fixture) : base(fixture)
+    public ObjectStorageBusinessTests(TestSuiteFixture fixture, ObjectStorageAzuriteFixture azuriteFixture) : base(fixture)
     {
+        _azuriteFixture = azuriteFixture;
     }
 
     public override async Task InitializeAsync()
@@ -598,6 +626,66 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
         Assert.Contains(
             $"Exactly one config must be provided, you provided {0}. Check for empty strings and/or objects.",
             exception.Message);
+    }
+
+    [Fact]
+    public async Task Create_Azure_Success_CreatesContainerInAzure()
+    {
+        // Arrange
+        var dto = new CreateObjectStorageRequestDto
+        {
+            Name = "Azure Test",
+            Config = new ObjectStorageConfigDto
+            {
+                AzureObjectConfig = new AzureObjectConfigDto
+                {
+                    AzureConnectionString = _azuriteFixture.AzuriteConnectionString,
+                    AzureContainerName = "azure-create-test"
+                }
+            }
+        };
+
+        // Act
+        var created = await _objectStorageBusiness.CreateObjectStorage(uid, organizationId, pid, dto);
+
+        // Assert
+        var decrypted = await _objectStorageBusiness.GetDecryptedObjectStorage(created.Id);
+        var containerName = decrypted.Config.AzureObjectConfig!.AzureContainerName;
+
+        var container = new BlobContainerClient(_azuriteFixture.AzuriteConnectionString, containerName);
+        Assert.True(await container.ExistsAsync());
+    }
+
+    [Fact]
+    public async Task Create_Azure_ProjectScoped_UniquifiesContainerName()
+    {
+        // Arrange
+        var requestedContainerName = "project-scoped-container";
+        var dto = new CreateObjectStorageRequestDto
+        {
+            Name = "Azure Project Test",
+            Config = new ObjectStorageConfigDto
+            {
+                AzureObjectConfig = new AzureObjectConfigDto
+                {
+                    AzureConnectionString = _azuriteFixture.AzuriteConnectionString,
+                    AzureContainerName = requestedContainerName
+                }
+            }
+        };
+
+        // Act
+        // Project-scoped Azure storages used to keep the requested container name as-is;
+        // they're now uniquified the same way org-scoped ones are, to avoid name collisions
+        // across projects sharing an Azure account.
+        var created = await _objectStorageBusiness.CreateObjectStorage(uid, organizationId, pid, dto);
+
+        // Assert
+        var decrypted = await _objectStorageBusiness.GetDecryptedObjectStorage(created.Id);
+        var actualContainerName = decrypted.Config.AzureObjectConfig!.AzureContainerName;
+
+        Assert.NotEqual(requestedContainerName, actualContainerName);
+        Assert.StartsWith(requestedContainerName, actualContainerName);
     }
 
     #endregion

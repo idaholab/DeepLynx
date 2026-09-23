@@ -194,6 +194,14 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
                 dto.Config.AzureObjectConfig.AzureContainerName = azureContainerName;
             }
 
+            // Creates predetermined, unique container name for all containers being created. Makes sure the name is 
+            // added to the config on the initial object storage creation
+            if (createContainer && !dto.Config.AzureObjectConfig.ExistingContainer)
+            {
+                dto.Config.AzureObjectConfig.AzureContainerName =
+                    ContainerName.UniqueContainerNameFromString(dto.Config.AzureObjectConfig.AzureContainerName);
+            }
+
             type = "azure_object";
         }
         else // hasAws
@@ -224,22 +232,10 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
 
             if (hasAzure && createContainer && !dto.Config.AzureObjectConfig.ExistingContainer)
             {
-                string containerName;
-                if (projectId == null)
-                {
-                    containerName = ContainerName.UniqueContainerNameFromString(dto.Config.AzureObjectConfig?.AzureContainerName ?? "container");
-                }
-                else
-                {
-                    containerName = dto.Config.AzureObjectConfig?.AzureContainerName ?? ContainerName.UniqueContainerNameFromString("container");
-                }
-
-                dto.Config.AzureObjectConfig?.AzureContainerName = containerName;
-
                 await _fileAzureBusiness.CreateContainer(
                     organizationId: organizationId,
-                    containerName: containerName,
-                    connectionString: dto.Config.AzureObjectConfig?.AzureConnectionString,
+                    containerName: dto.Config.AzureObjectConfig.AzureContainerName,
+                    connectionString: dto.Config.AzureObjectConfig.AzureConnectionString,
                     existingContainer: dto.Config.AzureObjectConfig.ExistingContainer);
             }
 
@@ -272,7 +268,7 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
             await transaction.CommitAsync();
 
             var status = newObjectStorage.IsArchived ? EntityStatus.Archived : EntityStatus.Active;
-            await SetObjectStorageStatusCache(newObjectStorage, status); 
+            await SetObjectStorageStatusCache(newObjectStorage, status);
 
             // Update cached default object storage
             if (dto.Default)

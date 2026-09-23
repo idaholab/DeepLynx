@@ -102,11 +102,7 @@ public class FileAzureBusiness : IFileBusiness
             ? $"organization_{organizationId}/project_{projectId}/datasource_{datasourceId}/{guid}_{file.FileName}"
             : $"{baseFilePath.TrimEnd('/')}/{guid}_{file.FileName}";
 
-
-
         var containerClient = new BlobContainerClient(azureConfig.AzureConnectionString, azureConfig.AzureContainerName);
-        // TODO(DL-2856): fix SAS fallback download URL by removing blob "exists" checks
-        await containerClient.CreateIfNotExistsAsync();
 
         var blobClient = containerClient.GetBlobClient(filePath);
 
