@@ -13,6 +13,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { ObjectStorageResponseDto } from "@/app/(home)/types/responseDTOs";
 import Tabs from "@/app/(home)/components/Tabs";
+import { useRBAC } from "@/app/(home)/rbac/useRBAC";
 
 type StorageTab = "default" | "manage";
 type StorageScope = "project" | "organization";
@@ -87,6 +88,12 @@ const StorageSettingsSection = ({
     scope === "organization" &&
     defaultStorage !== null &&
     defaultStorageOrgId === currentOrgId;
+
+  const { roles } = useRBAC();
+  const canDeleteStorage =
+    roles.includes("sysAdmin") ||
+    roles.includes("orgAdmin") ||
+    roles.includes("projectAdmin");
 
   const isCurrentDefaultStorage = (storage: ObjectStorageResponseDto) => {
     if (scope === "organization") {
@@ -265,13 +272,15 @@ const StorageSettingsSection = ({
                         <ArchiveBoxIcon className="w-4 h-4" />
                       )}
                     </button>
-                    <button
-                      className="btn btn-ghost btn-xs text-error"
-                      onClick={() => onDeleteStorage(storage.id as number)}
-                      title={t.translations.DELETE}
-                    >
-                      <TrashIcon className="w-4 h-4" />
-                    </button>
+                    {canDeleteStorage && (
+                      <button
+                        className="btn btn-ghost btn-xs text-error"
+                        onClick={() => onDeleteStorage(storage.id as number)}
+                        title={t.translations.DELETE}
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
