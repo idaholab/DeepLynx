@@ -34,6 +34,27 @@ export async function getAllPermissions(
 }
 
 /**
+ * Get all permissions for an organization (org-level, not project-scoped)
+ * @param organizationId - The ID of the organization
+ * @param hideArchived - Flag to hide archived permissions (default: true)
+ * @returns Promise with array of PermissionResponseDto
+ */
+export async function getAllOrgPermissions(
+  organizationId: number,
+  hideArchived: boolean = true
+): Promise<PermissionResponseDto[]> {
+  try {
+    const res = await api.get(`/organizations/${organizationId}/permissions`, {
+      params: { hideArchived },
+    });
+    return res.data;
+  } catch (error) {
+    console.error("Error getting all org permissions:", error);
+    throw error;
+  }
+}
+
+/**
  * Get a specific permission by ID
  * @param organizationId - The ID of the organization
  * @param projectId - The ID of the project

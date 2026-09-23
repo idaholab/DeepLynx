@@ -8,7 +8,7 @@ import {
   getAllKeysByUser,
 } from "@/app/lib/client_service/settings_services.client";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { useSession } from "next-auth/react";
+import { useAuthSession } from "@/app/lib/auth/authClient";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -19,7 +19,7 @@ import ToastInfoModal from "../components/ToastInfoModal";
 
 const SettingsPageClient = () => {
   const { lang, setLang, t } = useLanguage();
-  const { data: session } = useSession();
+  const { data: session } = useAuthSession();
   const [userKeys, setUserKeys] = useState<string[]>([]);
   const name = session?.user?.name ?? "";
   const email = session?.user?.email ?? "";

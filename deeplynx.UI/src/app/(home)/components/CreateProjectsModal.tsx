@@ -56,6 +56,8 @@ const CreateProject = ({
         setToastType(null);
         onClose();
       }, 1000);
+
+      router.push(`/project/${data?.id}`);
     } catch (error) {
       console.error("Failed to create project", error);
       setToastType("error");
@@ -67,7 +69,6 @@ const CreateProject = ({
       }, 2000);
     } finally {
       setIsLoading(false);
-      router.push(`/project/${data?.id}`);
     }
   };
 

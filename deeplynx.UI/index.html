@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="default">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var KEY = 'dlx-theme-mode';
+          var saved = localStorage.getItem(KEY);
+          var orgTheme = 'default';
+          var validOrgThemes = ['default', 'nric', 'nord', 'emerald', 'ron'];
+          var storedOrg = localStorage.getItem('organizationSession');
+
+          if (storedOrg) {
+            var parsedOrg = JSON.parse(storedOrg);
+            if (validOrgThemes.indexOf(parsedOrg.themeName) >= 0) {
+              orgTheme = parsedOrg.themeName;
+            }
+          }
+
+          document.documentElement.setAttribute('data-theme', saved === 'dark' ? orgTheme + '-dark' : orgTheme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>DeepLynx</title>
+  </head>
+  <body class="min-h-screen bg-base-100 text-base-content">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

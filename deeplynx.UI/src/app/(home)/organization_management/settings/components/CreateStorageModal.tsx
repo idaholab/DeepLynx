@@ -58,6 +58,12 @@ const CreateStorageModal = ({
 
   const isLocalEnv = process.env.NEXT_PUBLIC_API_URL?.includes("localhost")
 
+  const AZURE_CONTAINER_NAME_PATTERN = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/;
+
+  const containerNameIsInvalid =
+    storageType === "azure_blob" &&
+    azureBucketName.length > 0 &&
+    !AZURE_CONTAINER_NAME_PATTERN.test(azureBucketName);
 
   return (
     <>
@@ -158,10 +164,23 @@ const CreateStorageModal = ({
                 <input
                   type="text"
                   placeholder="my-container"
-                  className="input input-bordered w-full"
+                  className={`input input-bordered w-full ${
+                    containerNameIsInvalid ? "input-error" : ""
+                  }`}
                   value={azureBucketName}
+                  maxLength={63}
+                  aria-invalid={containerNameIsInvalid}
+                  aria-describedby={
+                    containerNameIsInvalid ? "container-name-error" : undefined
+                  }
                   onChange={(e) => setAzureBucketName(e.target.value)}
                 />
+
+                {containerNameIsInvalid && (
+                  <p id="container-name-error" className="mt-1 text-sm text-error">
+                    {t.translations.INVALID_AZURE_CONTAINER_NAME}
+                  </p>
+                )}
               </div>
 
               {/* Existing Container Checkbox */}
@@ -246,7 +265,15 @@ const CreateStorageModal = ({
             >
               {t.translations.CANCEL}
             </button>
-            <button className="btn btn-primary" onClick={onCreate}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={containerNameIsInvalid}
+              onClick={() => {
+                if (containerNameIsInvalid) return;
+                onCreate();
+              }}
+            >
               {t.translations.CREATE}
             </button>
           </div>

@@ -1,7 +1,9 @@
+// src/app/contexts/ToastProvider.tsx
+
 "use client";
 
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import React, { useCallback, useContext, useState } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 
 type ToastType = "success" | "error" | "info" | "warning";
 
@@ -32,24 +34,26 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
 
+  const idCounter = React.useRef(0);
+
   const showToast = useCallback(
     (type: ToastType, message: string, position = "toast-top toast-end") => {
-      const id = Date.now();
+      const id = ++idCounter.current;
       setToasts((current) => [...current, { id, type, message, position }]);
-
       window.setTimeout(() => dismissToast(id), 4000);
     },
     [dismissToast],
   );
 
+  const value = useMemo(() => ({ showToast }), [showToast]);
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
 
       {toasts.map((toast) => (
-        <div className={`toast z-50 pt-16 ${toast.position}`}>
+        <div key={toast.id} className={`toast z-50 pt-16 ${toast.position}`}>
           <div
-            key={toast.id}
             role={toast.type === "error" ? "alert" : "status"}
             className={`alert ${alertClassByType[toast.type]} shadow-lg`}
           >
