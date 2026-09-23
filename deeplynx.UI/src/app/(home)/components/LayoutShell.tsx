@@ -4,31 +4,24 @@
 import { useLanguage } from "@/app/contexts/Language";
 import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
 import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { useSafeSession } from "@/app/hooks/useSafeSession";
 import { getAllOrganizationsForUser } from "@/app/lib/client_service/organization_services.client";
 import { getNexusScalarUrl } from "@/app/lib/api-version";
 import {
   AdjustmentsHorizontalIcon,
-  ArrowRightStartOnRectangleIcon,
   Bars3Icon,
   ChevronDownIcon,
   ChevronUpIcon,
-  Cog6ToothIcon,
   CommandLineIcon,
   DocumentTextIcon,
   MagnifyingGlassIcon,
   UserGroupIcon,
-  WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
-import { signOutTo } from "@/app/lib/auth/authClient";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { OrgAdminRoute, SysAdminRoute } from "../rbac/RBACComponents";
-import { useRBAC } from "../rbac/useRBAC";
+import { OrgAdminRoute } from "../rbac/RBACComponents";
 import { OrganizationResponseDto } from "../types/responseDTOs";
-import AvatarCell from "./Avatar";
 import { Banner } from "./Banner";
 import OrganizationSwitcher from "./OrganizationSwitcher";
 import SideMenu from "./SideMenu";
@@ -39,11 +32,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const pathname = usePathname();
 
-  const isAuthDisabled =
-    process.env.NEXT_PUBLIC_DISABLE_FRONTEND_AUTHENTICATION === "true";
-
-  const { data: session } = useSafeSession();
-  const { user } = useRBAC();
   const { organization, setOrganization } = useOrganizationSession();
   const { project, clearProject } = useProjectSession();
 
@@ -56,12 +44,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
 
   // Handle menu toggle
   const [isMenuCollapsed, setIsMenuCollapsed] = useState(false);
-  const displayName = isAuthDisabled
-    ? (user?.name ?? "")
-    : (session?.user?.name ?? "");
-  const displayEmail = isAuthDisabled
-    ? (user?.email ?? "")
-    : (session?.user?.email ?? "");
 
   // Fetch organizations for the switcher
   useEffect(() => {
@@ -88,20 +70,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     setIsMenuCollapsed(isCollapsed);
   };
 
-  const handleLogout = useCallback(async () => {
-    try {
-      if (isAuthDisabled) {
-        // If auth is disabled, just redirect to home
-        router.push("/");
-        return;
-      }
-
-      await signOutTo("/login/signin");
-    } catch (error) {
-      console.error("Logout error:", error);
-    }
-  }, [isAuthDisabled, router]);
-
   const handleOrganizationSwitch = useCallback(
     (org: OrganizationResponseDto) => {
       clearProject();
@@ -127,17 +95,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
     });
   }, [organization, setOrganization]);
 
-  const formatUserName = (fullName?: string | null): string => {
-    if (!fullName) return "";
-
-    const parts = fullName.trim().split(/\s+/);
-    const firstName = parts[0] ?? "";
-    const lastName = parts[parts.length - 1] ?? "";
-    return [firstName, lastName].filter(Boolean).join(" ");
-  };
-
-  const displayImage = session?.user?.image;
-
   // Highlight the primary nav item matching the current route. Mirrors
   // SideMenu's getItemClass so both panels read the same way.
   const primaryNavClass = (targetPath: string) => {
@@ -145,7 +102,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
       targetPath === "/" ? pathname === "/" : pathname?.startsWith(targetPath);
 
     return [
-      "flex items-center py-1.5 px-2 rounded text-[12px] transition",
+      "flex items-center py-1.5 px-2 text-[12px] transition",
       isSelected ? "bg-info/30" : "hover:bg-info/30",
     ].join(" ");
   };
@@ -224,74 +181,6 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                   }
                 />
               </li> */}
-            </ul>
-          </div>
-          {/* Profile */}
-          <div className="dropdown dropdown-end shrink-0">
-            <div
-              tabIndex={0}
-              role="button"
-              className="cursor-pointer"
-              aria-label={formatUserName(displayName) || t.translations.USER}
-            >
-              <AvatarCell
-                image={displayImage ?? undefined}
-                name={displayName}
-                size={10}
-                containerClassName="space-x-0"
-              />
-            </div>
-            <ul
-              tabIndex={0}
-              className="dropdown-content menu bg-base-100 text-base-content rounded-box w-auto min-w-64 max-w-[90vw] p-2 shadow-xl border border-base-300 mt-2 z-[100]"
-            >
-              <li>
-                <div className="flex bg-base-100">
-                  <AvatarCell
-                    image={displayImage ?? undefined}
-                    name={displayName}
-                    size={20}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <h1 className="font-bold text-lg text-base-content">
-                      {formatUserName(displayName)}
-                    </h1>
-                    <p className="text-base-content/70 text-sm break-all">
-                      {displayEmail}
-                    </p>
-                  </div>
-                </div>
-              </li>
-              <li className="mt-2">
-                <Link
-                  href="/settings"
-                  className="text-base-content hover:bg-base-200"
-                >
-                  <Cog6ToothIcon className="size-6" />
-                  {t.translations.SETTINGS}
-                </Link>
-              </li>
-              <SysAdminRoute>
-                <li>
-                  <Link
-                    href="/site_management"
-                    prefetch={false}
-                    className="text-base-content hover:bg-base-200"
-                  >
-                    <WrenchScrewdriverIcon className="size-6" />
-                    {t.translations.SITE_MANAGEMENT}
-                  </Link>
-                </li>
-              </SysAdminRoute>
-              <li>
-                <button
-                  className="text-base-content hover:bg-base-200"
-                  onClick={handleLogout}
-                >
-                  <ArrowRightStartOnRectangleIcon className="size-6" />
-                  {t.translations.LOGOUT}
-                </button>
-              </li>
             </ul>
           </div>
           <div className="shrink-0">
@@ -374,7 +263,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             {/* Bottom section */}
             <div className="mt-auto">
               <div className="mb-3 border-t border-white/10" />
-              <ul className="flex gap-1">
+              <ul className="flex">
                 <li className="id-tooltip group relative flex-1">
                   <Link
                     target="_blank"
