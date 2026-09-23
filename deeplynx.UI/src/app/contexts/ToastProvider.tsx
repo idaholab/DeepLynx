@@ -1,7 +1,7 @@
 "use client";
 
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import React, { useCallback, useContext, useState } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 
 type ToastType = "success" | "error" | "info" | "warning";
 
@@ -42,8 +42,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [dismissToast],
   );
 
+  const value = useMemo(() => ({ showToast }), [showToast]);
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
 
       {toasts.map((toast) => (
