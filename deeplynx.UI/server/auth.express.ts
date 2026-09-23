@@ -1,0 +1,313 @@
+// server/auth.express.ts
+//
+// Express port of the root auth.ts. Same Auth.js engine (@auth/core, via
+// @auth/express instead of next-auth), same Okta provider, same JWT
+// encode/decode, same refresh logic, same callbacks — this is a host change,
+// not a reimplementation. The only substantive edit: `next/headers` cookies()
+// is replaced by the request-scoped reader in ./authContext.ts, since Auth.js
+// callbacks don't receive the current request directly.
+import { getSession } from "@auth/express";
+import type { ExpressAuthConfig } from "@auth/express";
+import type { Request } from "express";
+import Okta from "@auth/core/providers/okta";
+import jsonWebToken from "jsonwebtoken";
+import type { JWT } from "@auth/core/jwt";
+import { getRequestCookie } from "./authContext";
+
+async function refreshAccessToken(token: JWT): Promise<JWT> {
+  try {
+    if (!token.refresh_token) {
+      throw new Error("No refresh token available");
+    }
+
+    // Determine the correct auth server from the access token
+    let authServerPath = "/oauth2"; // default for org-level auth server
+
+    if (token.access_token) {
+      try {
+        const decoded = jsonWebToken.decode(token.access_token as string) as any;
+        const issuer = decoded?.iss;
+
+        if (issuer) {
+          // Extract auth server path from issuer
+          const match = issuer.match(/\/oauth2\/[^\/]+/);
+          if (match) {
+            authServerPath = match[0];
+          } else if (issuer.includes("/oauth2/")) {
+            authServerPath = "/oauth2/default";
+          } else {
+            // Root issuer - use org authorization server
+            authServerPath = "/oauth2";
+          }
+        }
+      } catch (e) {
+        // If we can't decode, use default path
+      }
+    }
+
+    // Build the token endpoint URL
+    let baseUrl = process.env.OKTA_ISSUER!;
+    baseUrl = baseUrl.replace(/\/oauth2\/[^\/]*\/?$/, "").replace(/\/$/, "");
+    const url = `${baseUrl}${authServerPath}/v1/token`;
+
+    const credentials = Buffer.from(
+      `${process.env.OKTA_CLIENT_ID}:${process.env.OKTA_CLIENT_SECRET}`,
+    ).toString("base64");
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+        Authorization: `Basic ${credentials}`,
+      },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: token.refresh_token as string,
+        scope: "openid profile email offline_access",
+      }),
+    });
+
+    const refreshedTokens = await response.json();
+
+    if (!response.ok) {
+      throw refreshedTokens;
+    }
+
+    const newExpiresAt = Math.floor(Date.now() / 1000 + refreshedTokens.expires_in);
+
+    return {
+      ...token,
+      access_token: refreshedTokens.access_token,
+      id_token: refreshedTokens.id_token ?? token.id_token,
+      expires_at: newExpiresAt,
+      refresh_token: refreshedTokens.refresh_token ?? token.refresh_token,
+      error: undefined, // Clear any previous errors
+    };
+  } catch (error) {
+    return {
+      ...token,
+      error: "RefreshAccessTokenError",
+    };
+  }
+}
+
+export const authConfig: ExpressAuthConfig = {
+  providers: [
+    Okta({
+      clientId: process.env.OKTA_CLIENT_ID!,
+      clientSecret: process.env.OKTA_CLIENT_SECRET!,
+      issuer: process.env.OKTA_ISSUER,
+      authorization: {
+        params: {
+          scope: "openid profile email offline_access",
+          redirect_uri: process.env.REDIRECT_LINK!,
+        },
+      },
+    }),
+  ],
+  callbacks: {
+    async jwt({ token, account, profile }): Promise<JWT> {
+      // Initial sign in
+      if (account && profile) {
+        // Read organization from cookie during sign in
+        const orgSessionCookieValue = getRequestCookie("organizationSession");
+        let organizationId: number | undefined;
+
+        if (orgSessionCookieValue) {
+          try {
+            const orgSession = JSON.parse(orgSessionCookieValue);
+            organizationId = orgSession.organizationId;
+          } catch (e) {
+            console.error("Failed to parse org cookie:", e);
+          }
+        }
+
+        return {
+          ...token,
+          access_token: account.access_token,
+          id_token: account.id_token,
+          expires_at: account.expires_at,
+          refresh_token: account.refresh_token,
+          oktaId: profile.sub || undefined,
+          username: (profile as any).preferred_username || undefined,
+          groups: (profile as any).groups || [],
+          name: profile.name || undefined,
+          email: profile.email || undefined,
+          sub: profile.sub || undefined,
+          organizationId: organizationId,
+        };
+      }
+
+      // Check if token needs refresh
+      const now = Date.now();
+      const expiresAt = (token.expires_at as number) * 1000;
+      const timeUntilExpiry = (expiresAt - now) / 1000; // in seconds
+
+      // Proactive refresh: refresh 5 minutes before expiry
+      const BUFFER_TIME_SECONDS = 5 * 60;
+
+      // Check if token is still valid but will expire soon
+      if (now < expiresAt && timeUntilExpiry < BUFFER_TIME_SECONDS) {
+        if (!token.refresh_token) {
+          return {
+            ...token,
+            error: "NoRefreshToken",
+          };
+        }
+        return await refreshAccessToken(token);
+      }
+
+      // Return current token if still valid
+      if (now < expiresAt) {
+        return token;
+      }
+
+      // Token has expired, attempt refresh
+      if (!token.refresh_token) {
+        return {
+          ...token,
+          error: "NoRefreshToken",
+        };
+      }
+
+      return await refreshAccessToken(token);
+    },
+
+    async session({ session, token }) {
+      // Handle errors
+      if (token.error) {
+        (session as any).error = token.error;
+      }
+
+      // Add user information to session
+      if (session.user) {
+        (session.user as any).oktaId = (token.oktaId || undefined) as string | undefined;
+        (session.user as any).username = (token.username || undefined) as string | undefined;
+        (session.user as any).groups = token.groups as string[] | undefined;
+        (session.user as any).organizationId = token.organizationId as number | undefined;
+      }
+
+      // Add tokens to session
+      (session as any).tokens = {
+        access_token: token.access_token as string | undefined,
+        id_token: token.id_token as string | undefined,
+        expires_at: token.expires_at as number | undefined,
+      };
+
+      return session;
+    },
+
+    // Ported from auth.ts
+    async redirect({ url, baseUrl }) {
+      // Check if authentication is disabled
+      const isAuthDisabled =
+        process.env.NEXT_PUBLIC_DISABLE_FRONTEND_AUTHENTICATION === "true";
+
+      // If auth is disabled, always redirect to home or the requested URL
+      if (isAuthDisabled) {
+        // If redirecting to a specific URL within the app, allow it
+        if (url.startsWith(baseUrl)) {
+          return url;
+        }
+        // Otherwise go to home
+        return `${baseUrl}`;
+      }
+
+      // CRITICAL: Check if this is an OAuth flow redirect
+      // OAuth flows will have /api/oauth/authorize in the URL
+      if (url.includes("/api/oauth/authorize")) {
+        return url;
+      }
+
+      // If url starts with baseUrl, it's a relative URL on our site
+      if (url.startsWith(baseUrl)) {
+        return url;
+      }
+
+      // If url starts with /, it's a relative path
+      if (url.startsWith("/")) {
+        const fullUrl = `${baseUrl}${url}`;
+        return fullUrl;
+      }
+
+      // For default redirect after login, check if user has an organization selected
+      try {
+        const orgSessionCookieValue = getRequestCookie("organizationSession");
+
+        if (orgSessionCookieValue) {
+          // User has an org selected, redirect to dashboard
+          return `${baseUrl}`;
+        }
+      } catch (e) {
+        console.error("Failed to check organization cookie:", e);
+      }
+
+      // No org selected, redirect to selection page
+      return `${baseUrl}/select-org`;
+    },
+  },
+  pages: {
+    signIn: "/login/signin",
+    error: "/login/error",
+  },
+  session: {
+    strategy: "jwt",
+    maxAge: 8 * 60 * 60, // 8 hours - requires login once per work day
+  },
+  jwt: {
+    encode: async (params) => {
+      const { secret, token, maxAge } = params;
+      if (!token) throw new Error("Token is undefined");
+      const signingSecret = typeof secret === "string" ? secret : secret[0];
+      const { exp, ...tokenWithoutExp } = token as JWT & { exp?: number };
+      return jsonWebToken.sign(tokenWithoutExp, signingSecret, {
+        expiresIn: maxAge ?? 8 * 60 * 60,
+      });
+    },
+    decode: async (params) => {
+      const { secret, token } = params;
+      if (!token) {
+        throw new Error("Token is undefined");
+      }
+      const verifyingSecret = typeof secret === "string" ? secret : secret[0];
+      return jsonWebToken.verify(token, verifyingSecret) as unknown as JWT;
+    },
+  },
+  secret: process.env.NEXTAUTH_SECRET!,
+};
+
+// Request-scoped memoized session getter — the Express equivalent of
+// api.server.ts's `cache(() => auth())`. A single request can trigger several
+// getServerSession() calls; without memoization each would independently
+// re-validate/refresh against the same single-use Okta refresh token (the
+// rotation race described in client_service/api.ts). A WeakMap keyed by the
+// request object scopes the memoized promise to that request only, so it
+// can't leak across concurrent requests/users the way a module singleton
+// would.
+const sessionByRequest = new WeakMap<Request, ReturnType<typeof getSession>>();
+
+export function getServerSession(req: Request) {
+  let pending = sessionByRequest.get(req);
+  if (!pending) {
+    pending = getSession(req, authConfig);
+    sessionByRequest.set(req, pending);
+  }
+  return pending;
+}
+
+// Helper functions ported verbatim from auth.ts, for parity with any future
+// port of their call sites.
+export function isTokenExpired(expiresAt: number | undefined): boolean {
+  if (!expiresAt) return true;
+  return Date.now() >= expiresAt * 1000;
+}
+
+export function isTokenAboutToExpire(
+  expiresAt: number | undefined,
+  bufferMinutes: number = 5,
+): boolean {
+  if (!expiresAt) return true;
+  const bufferMs = bufferMinutes * 60 * 1000;
+  return Date.now() >= expiresAt * 1000 - bufferMs;
+}

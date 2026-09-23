@@ -100,7 +100,7 @@ export const translations = {
       ARCHIVE_THIS_ROLE: "Archive this role (it can be restored later)",
       ARCHIVE_USER: "Archive User?",
       ARCHIVE_USER_ACTION: "Archive user",
-      ARCHIVED: "archived",
+      ARCHIVED: "Archived",
       ARCHIVED_BADGE: "Archived",
       ARCHIVED_LABEL_RESTORED_LATER:
         "This label will no longer be available for new usage, but it can be restored later.",
@@ -245,7 +245,8 @@ export const translations = {
       CONFIRM_BULK_UPLOAD: "Confirm Bulk Upload",
       CONFIRM_UPLOAD: "Confirm Upload",
       CONFIRM_EXTRACTION: "Confirm Extraction",
-      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION: "The previous extraction data for this record will be overwritten, are you sure you want to proceed?",
+      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION:
+        "The previous extraction data for this record will be overwritten, are you sure you want to proceed?",
       CONNECT_STORAGE_MANUALLY_INSTEAD: "Connect storage manually instead",
       CONNECTION_STRING: "Connection String",
       CONNECTIONS: "Connections",
@@ -254,6 +255,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "View contact details for {name}",
       COPIED: "Copied",
       CONTAINER_NAME: "Container Name",
+      INVALID_AZURE_CONTAINER_NAME:
+        "The container name must be 3–63 characters, use only lowercase letters, numbers, and hyphens, begin and end with a letter or number, and cannot contain consecutive hyphens.",
       COPY: "Copy",
       COPY_EMAIL: "Copy email",
       COPY_EMAIL_FOR: "Copy {name}'s email",
@@ -1915,6 +1918,7 @@ export const translations = {
       SECURITY_LABELS_LOCKED_BY_ORGANIZATION:
         "Sensitivity labels are locked by the organization",
       SEE_MORE: "See more",
+      APPLY_PERMISSIONS_TO_ALL: "Apply permissions to all selected users",
       SELECT_A_DATA_SOURCE: "Select a data source...",
       SELECT_A_GROUP: "Select a group",
       SEARCH_USERS: "Search users...",
@@ -2597,7 +2601,8 @@ export const translations = {
       CONFIRM_BULK_UPLOAD: "Confirmar carga masiva",
       CONFIRM_UPLOAD: "Confirmar carga",
       CONFIRM_EXTRACTION: "Confirmar extracción",
-      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION: "Los datos de la extracción anterior para este registro serán sobrescritos, ¿estás seguro de que deseas continuar?",
+      CONFIRM_OVERWRITE_PREVIOUS_EXTRACTION:
+        "Los datos de la extracción anterior para este registro serán sobrescritos, ¿estás seguro de que deseas continuar?",
       CONNECT_STORAGE_MANUALLY_INSTEAD:
         "Conectar el almacenamiento manualmente en su lugar",
       CONNECTION_STRING: "Cadena de conexión",
@@ -2607,6 +2612,8 @@ export const translations = {
       VIEW_CONTACT_DETAILS_FOR: "Ver detalles de contacto de {name}",
       COPIED: "Copiado",
       CONTAINER_NAME: "Nombre del contenedor",
+      INVALID_AZURE_CONTAINER_NAME:
+        "El nombre del contenedor debe tener entre 3 y 63 caracteres, usar solo letras minúsculas, números y guiones, comenzar y terminar con una letra o un número, y no puede contener guiones consecutivos.",
       COPY: "Copiar",
       COPY_EMAIL: "Copiar correo",
       COPY_EMAIL_FOR: "Copiar el correo de {name}",
@@ -2842,7 +2849,8 @@ export const translations = {
       EXPORT_AS_PNG: "Exportar como PNG",
       FAILED_TO_ADD_MEMBER: "No se pudo agregar al miembro",
       FAILED_TO_ARCHIVE_GROUPS: "No se pudo archivar el grupo",
-      FAILED_TO_UPDATE_GROUP_LABEL: "No se pudo actualizar la etiqueta del grupo",
+      FAILED_TO_UPDATE_GROUP_LABEL:
+        "No se pudo actualizar la etiqueta del grupo",
       FAILED_TO_SAVE_GROUP: "No se pudo guardar el grupo",
       FAILED_TO_ARCHIVE_LABEL: "No se pudo archivar la etiqueta.",
       FAILED_TO_ARCHIVE_LINK: "Error al archivar el enlace",
@@ -3300,8 +3308,7 @@ export const translations = {
       LAST_UPDATED_AT: "Última Actualización en",
       LATTICE_ANALYSIS_STARTED:
         "Análisis del registro iniciado. ID de extracción:",
-      LATTICE_ALREADY_IN_PROJECT:
-        "Ya en el proyecto",
+      LATTICE_ALREADY_IN_PROJECT: "Ya en el proyecto",
       LATTICE_FAILED_TO_START_ANALYSIS:
         "No se pudo iniciar el análisis del registro.",
       LATTICE_GO_TO_SLIDE: "Ir a la diapositiva",
@@ -4376,6 +4383,7 @@ export const translations = {
         "Las etiquetas de sensitividad están bloqueadas por la organización",
       SEE_MORE: "Ver más",
       SELECT_A_DATA_SOURCE: "Selecciona una fuente de datos...",
+      APPLY_PERMISSIONS_TO_ALL: "Aplicar permisos a todos los usuarios seleccionados",
       SELECT_A_GROUP: "Selecciona un grupo",
       SELECT_A_MEMBER: "Seleccione un miembro",
       SELECT_A_PROJECT_AND_AT_LEAST_ONE_FILE:
@@ -4437,7 +4445,8 @@ export const translations = {
       NO_ASSIGNED_USERS: "Aún no hay usuarios asignados a esta etiqueta.",
       GRANTED_BY_ON: "Otorgado por {name} el {date}",
       VIA_GROUP_BADGE: "Vía grupo",
-      ALSO_GRANTED_VIA_GROUPS: "También otorgado a través de grupo(s): {groups}",
+      ALSO_GRANTED_VIA_GROUPS:
+        "También otorgado a través de grupo(s): {groups}",
       DIRECT_ACCESS: "Acceso directo",
       REMOVE_ACCESS: "Quitar acceso",
       REMOVE_DIRECT_ACCESS: "Quitar acceso directo",
@@ -4455,7 +4464,8 @@ export const translations = {
       GROUP_MEMBERSHIP_EXPANSION_NOTE:
         "La membresía del grupo se expande solo para esta asignación. Los cambios futuros en el grupo no modificarán el acceso a la etiqueta.",
       PREVIEW_USERS_COUNT: "Vista previa de {count} usuarios",
-      NEW_USERS_WILL_RECEIVE_LABEL: "{count} usuarios nuevos recibirán la etiqueta",
+      NEW_USERS_WILL_RECEIVE_LABEL:
+        "{count} usuarios nuevos recibirán la etiqueta",
       ALREADY_ASSIGNED_COUNT: "{count} ya asignados",
       DESELECTED_COUNT: "{count} deseleccionados",
       ASSIGN_LABEL_TO_N_USERS: "Asignar etiqueta a {count} usuarios",
