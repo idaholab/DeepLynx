@@ -145,7 +145,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
       targetPath === "/" ? pathname === "/" : pathname?.startsWith(targetPath);
 
     return [
-      "flex items-center py-1.5 px-2 rounded text-sm transition",
+      "flex items-center py-1.5 px-2 rounded text-[12px] transition",
       isSelected ? "bg-info/30" : "hover:bg-info/30",
     ].join(" ");
   };
@@ -320,15 +320,15 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         <div className="fixed top-20 bottom-0 hidden lg:flex z-[55]">
           <aside
             className={
-              "h-full border-r border-white/10 w-40 app-header-inverted text-primary-content px-3 py-4 transition-all duration-300 flex flex-col overflow-y-auto"
+              "h-full border-r border-white/10 w-40 app-header-inverted text-primary-content py-4 transition-all duration-300 flex flex-col overflow-y-auto"
             }
           >
             <nav className="flex-grow">
               {/* Organization */}
-              <h2 className="px-2 text-xs font-semibold uppercase tracking-wide text-primary-content/60">
+              <h2 className="px-2 pt-4 text-[11px] uppercase text-primary-content/60">
                 {t.translations.ORGANIZATION}
               </h2>
-              <ul className="mt-1.5 space-y-1">
+              <ul className="mt-1 space-y-1">
                 <li>
                   <Link
                     href={"/"}
@@ -336,7 +336,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                     className={primaryNavClass("/")}
                   >
                     <UserGroupIcon className="size-4" />
-                    <p className="ml-2">{t.translations.DASHBOARD}</p>
+                    <p className="ml-1.5">{t.translations.DASHBOARD}</p>
                   </Link>
                 </li>
                 <OrgAdminRoute>
@@ -346,7 +346,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                       className={primaryNavClass("/organization_management")}
                     >
                       <AdjustmentsHorizontalIcon className="size-4" />
-                      <p className="ml-2">{t.translations.MANAGEMENT}</p>
+                      <p className="ml-1.5">{t.translations.MANAGEMENT}</p>
                     </Link>
                   </li>
                 </OrgAdminRoute>
@@ -355,17 +355,17 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
               <div className="my-3 border-t border-white/10" />
 
               {/* Data */}
-              <h2 className="px-2 text-xs font-semibold uppercase tracking-wide text-primary-content/60">
+              <h2 className="px-2 text-[11px] uppercase text-primary-content/60">
                 {t.translations.DATA}
               </h2>
-              <ul className="mt-1.5 space-y-1">
+              <ul className="mt-1 space-y-1">
                 <li>
                   <Link
                     href="/data_catalog/all_records"
                     className={primaryNavClass("/data_catalog/all_records")}
                   >
                     <MagnifyingGlassIcon className="size-4" />
-                    <p className="ml-2">{t.translations.SEARCH}</p>
+                    <p className="ml-1.5">{t.translations.SEARCH}</p>
                   </Link>
                 </li>
               </ul>
@@ -382,9 +382,9 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                       process.env.NEXT_PUBLIC_API_URL ?? "",
                     )}
                     prefetch={false}
-                    className="flex flex-col items-center gap-1 py-1.5 px-1 rounded text-xs transition hover:bg-info/30"
+                    className="flex items-center justify-center w-full gap-1 py-1.5 px-1 rounded text-[13px] transition hover:bg-info/30"
                   >
-                    <CommandLineIcon className="size-4" />
+                    <CommandLineIcon className="size-5" />
                     <p>{t.translations.API}</p>
                   </Link>
                   <div
@@ -418,22 +418,22 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                 <li className="flex-1">
                   <Link
                     href={process.env.NEXT_PUBLIC_DOCS_PATH ?? "/docs"}
-                    className="flex flex-col items-center gap-1 py-1.5 px-1 rounded text-xs transition hover:bg-info/30"
+                    className="flex items-center justify-center w-full gap-1 py-1.5 px-1 rounded text-[13px] transition hover:bg-info/30"
                   >
-                    <DocumentTextIcon className="size-4" />
+                    <DocumentTextIcon className="size-5" />
                     <p>{t.translations.WIKI}</p>
                   </Link>
                 </li>
               </ul>
 
               {/* Branding */}
-              <div className="mt-4 flex flex-col items-center gap-1">
+              <div className="mt-4 mb-4 flex flex-col items-center gap-1">
                 <Image
                   src="/assets/nexusWhite.png"
                   alt="DeepLynx Nexus"
                   height={20}
                   width={150}
-                  className="w-full max-w-[5.5rem] h-auto"
+                  className="w-full max-w-[7rem] h-auto"
                 />
                 <span className="text-xs font-bold text-base-200/50">
                   v0.8.0
