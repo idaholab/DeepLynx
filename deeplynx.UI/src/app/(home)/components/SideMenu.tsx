@@ -15,16 +15,15 @@ import { OrgAdminRoute, ProjectAdminRoute } from "../rbac/RBACComponents";
 import {
   AdjustmentsHorizontalIcon,
   ArrowUpTrayIcon,
-  ChatBubbleLeftRightIcon,
+  ChatBubbleLeftEllipsisIcon,
   CommandLineIcon,
+  CubeTransparentIcon,
+  DocumentDuplicateIcon,
   DocumentTextIcon,
-  FolderIcon,
   HomeIcon,
   MagnifyingGlassIcon,
-  PresentationChartLineIcon,
   ShareIcon,
-  ShieldCheckIcon,
-  Squares2X2Icon,
+  SquaresPlusIcon,
   UserGroupIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
@@ -189,7 +188,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
                     className={getItemClass("/upload_center")}
                   >
                     <ArrowUpTrayIcon className="size-4" />
-                    <p className="ml-1.5">Upload</p>
+                    <p className="ml-1.5">{t.translations.UPLOAD}</p>
                   </Link>
                 </li>
 
@@ -199,8 +198,8 @@ const SideMenu: React.FC<SideMenuProps> = ({
                     onClick={(e) => handleItemClick("/record_collections", e)}
                     className={getItemClass("/record_collections")}
                   >
-                    <FolderIcon className="size-4" />
-                    <p className="ml-1.5">Records Collections</p>
+                    <DocumentDuplicateIcon className="size-4" />
+                    <p className="ml-1.5">{t.translations.RECORD_COLLECTIONS}</p>
                   </Link>
                 </li>
 
@@ -212,8 +211,8 @@ const SideMenu: React.FC<SideMenuProps> = ({
                         onClick={(e) => handleItemClick("/project_insight", e)}
                         className={getItemClass("/project_insight")}
                       >
-                        <ChatBubbleLeftRightIcon className="size-4" />
-                        <p className="ml-1.5">AI Chat</p>
+                        <ChatBubbleLeftEllipsisIcon className="size-4" />
+                        <p className="ml-1.5">{t.translations.AI_CHAT}</p>
                       </Link>
                     </li>
 
@@ -224,7 +223,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
                         className={getItemClass("/lattice/decisions")}
                       >
                         <ShareIcon className="size-4" />
-                        <p className="ml-1.5">Knowledge Graph</p>
+                        <p className="ml-1.5">{t.translations.KNOWLEDGE_GRAPH}</p>
                       </Link>
                     </li>
                   </>
@@ -267,7 +266,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
                         `/project_management/${projectSettingsId}`,
                       )}
                     >
-                      <Squares2X2Icon className="size-4" />
+                      <SquaresPlusIcon className="size-4" />
                       <p className="ml-1.5">{t.translations.MANAGEMENT}</p>
                     </Link>
                   </li>
@@ -283,19 +282,8 @@ const SideMenu: React.FC<SideMenuProps> = ({
                     onClick={(e) => handleItemClick("/timeseries_viewer", e)}
                     className={getItemClass("/timeseries_viewer")}
                   >
-                    <PresentationChartLineIcon className="size-4" />
-                    <p className="ml-1.5">Visualize</p>
-                  </Link>
-                </li>
-
-                <li>
-                  <Link
-                    href="/data_schema/"
-                    onClick={(e) => handleItemClick("/data_schema/", e)}
-                    className={getItemClass("/data_schema/")}
-                  >
-                    <ShieldCheckIcon className="size-4" />
-                    <p className="ml-1.5">Data Governance</p>
+                    <CubeTransparentIcon className="size-4" />
+                    <p className="ml-1.5">{t.translations.VISUALIZE}</p>
                   </Link>
                 </li>
               </ul>
