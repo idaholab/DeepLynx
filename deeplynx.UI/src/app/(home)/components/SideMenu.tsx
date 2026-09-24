@@ -277,14 +277,15 @@ const SideMenu: React.FC<SideMenuProps> = ({
               <SectionHeader label="TOOLS" />
               <ul className="mt-1 space-y-1">
                 <li>
-                  <Link
-                    href="/timeseries_viewer"
-                    onClick={(e) => handleItemClick("/timeseries_viewer", e)}
-                    className={getItemClass("/timeseries_viewer")}
+                  <a
+                    href={process.env.NEXT_PUBLIC_VISUALIZE_URL ?? "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center py-1.5 px-2 text-[12px] rounded transition hover:bg-info/30"
                   >
                     <CubeTransparentIcon className="size-4" />
                     <p className="ml-1.5">{t.translations.VISUALIZE}</p>
-                  </Link>
+                  </a>
                 </li>
               </ul>
             </>

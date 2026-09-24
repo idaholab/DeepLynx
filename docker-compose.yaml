@@ -38,6 +38,7 @@ services:
         NEXTAUTH_URL: "http://localhost:3000"
         REDIRECT_LINK: "http://localhost:3000/api/auth/callback/okta"
         NEXT_PUBLIC_DOCS_PATH: "http://localhost:3001/docs"
+        NEXT_PUBLIC_VISUALIZE_URL: "https://digitaltwin.dev.inl.gov/"
         NEXT_PUBLIC_API_URL: "http://localhost:5000/api"
         NEXT_PUBLIC_API_VERSION: ${NEXT_PUBLIC_API_VERSION:-v2}
         OKTA_CLIENT_ID: ""
@@ -52,6 +53,7 @@ services:
       NEXTAUTH_URL: "http://localhost:3000"
       REDIRECT_LINK: "http://localhost:3000/api/auth/callback/okta"
       NEXT_PUBLIC_DOCS_PATH: "http://localhost:3001/docs"
+      NEXT_PUBLIC_VISUALIZE_URL: "https://digitaltwin.dev.inl.gov/"
       NEXT_PUBLIC_API_URL: "http://localhost:5000/api"
       NEXT_PUBLIC_API_VERSION: ${NEXT_PUBLIC_API_VERSION:-v2}
       OKTA_CLIENT_ID: ""
