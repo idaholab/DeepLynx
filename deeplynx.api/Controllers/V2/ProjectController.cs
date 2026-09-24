@@ -390,7 +390,7 @@ public class ProjectController : ControllerBase
 
 
     /// <summary>
-    /// Permanently delete a service account
+    /// Delete a service account
     /// </summary>
     /// <param name="organizationId"></param>
     /// <param name="projectId"></param>
