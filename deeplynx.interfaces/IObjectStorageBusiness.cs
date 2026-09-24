@@ -19,7 +19,7 @@ public interface IObjectStorageBusiness
         long objectStorageId, UpdateObjectStorageRequestDto dto);
 
     Task<bool> DeleteObjectStorage(
-        long currentUserId, long organizationId, long? projectId, long objectStorageId);
+        long currentUserId, long organizationId, long? projectId, long objectStorageId, bool? deleteAssociatedRecords = false);
 
     Task<bool> ArchiveObjectStorage(
         long currentUserId, long organizationId, long? projectId, long objectStorageId);

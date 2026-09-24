@@ -61,6 +61,7 @@ import AdditionalPropertiesEditor from "./components/AdditionalPropertiesEditor"
 import ClassSelectorModal from "./components/ClassSelectorModal";
 import RecordHistoryTab from "./components/RecordHistoryTab";
 import RecordCollectionsTab from "./components/RecordCollectionsTab";
+import PlotTab from "./components/PlotTab";
 import RecordInsightChat from "./components/RecordInsightChat";
 import RecordTagsPanel from "./components/RecordTagsPanel";
 import {
@@ -926,6 +927,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
 
   useEffect(() => {
     if (!organization?.organizationId || !projectId || !recordId) return;
+    if (recordClass?.name?.includes("Timeseries")) return;
 
     const POLL_INTERVAL_MS = 5000;
     let cancelled = false;
@@ -1356,6 +1358,21 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         />
       ),
     },
+
+    ...(recordClass?.name?.includes("Timeseries")
+  ? [
+      {
+        label: t.translations.PLOT,
+        content: (
+          <PlotTab
+            recordId={recordId}
+            organizationId={organization.organizationId as number}
+            projectId={projectId}
+          />
+        ),
+      },
+    ]
+  : []),
     // conditionally include lattice tab
     ...(!isInsightHidden()
       ? [

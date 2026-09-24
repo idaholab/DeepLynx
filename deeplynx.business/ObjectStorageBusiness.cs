@@ -57,6 +57,16 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
             query = query.Where(os => !os.IsArchived);
 
         var objectStorages = await query.ToListAsync();
+
+        var storageIds = objectStorages.Select(s => s.Id).ToList();
+
+        var storageIdsWithRecords = (await _context.Records
+            .Where(r => r.ObjectStorageId.HasValue && storageIds.Contains(r.ObjectStorageId.Value))
+            .Select(r => r.ObjectStorageId!.Value)
+            .Distinct()
+            .ToListAsync())
+            .ToHashSet();
+
         return objectStorages
             .Select(os => new ObjectStorageResponseDto
             {
@@ -68,7 +78,8 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
                 LastUpdatedAt = os.LastUpdatedAt,
                 LastUpdatedBy = os.LastUpdatedBy,
                 FilesDeletable = os.FilesDeletable,
-                IsArchived = os.IsArchived
+                IsArchived = os.IsArchived,
+                HasAssociatedRecords = storageIdsWithRecords.Contains(os.Id)
             }).ToList();
     }
 
@@ -183,6 +194,14 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
                 dto.Config.AzureObjectConfig.AzureContainerName = azureContainerName;
             }
 
+            // Creates predetermined, unique container name for all containers being created. Makes sure the name is 
+            // added to the config on the initial object storage creation
+            if (createContainer && !dto.Config.AzureObjectConfig.ExistingContainer)
+            {
+                dto.Config.AzureObjectConfig.AzureContainerName =
+                    ContainerName.UniqueContainerNameFromString(dto.Config.AzureObjectConfig.AzureContainerName);
+            }
+
             type = "azure_object";
         }
         else // hasAws
@@ -213,22 +232,10 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
 
             if (hasAzure && createContainer && !dto.Config.AzureObjectConfig.ExistingContainer)
             {
-                string containerName;
-                if (projectId == null)
-                {
-                    containerName = ContainerName.UniqueContainerNameFromString(dto.Config.AzureObjectConfig?.AzureContainerName ?? "container");
-                }
-                else
-                {
-                    containerName = dto.Config.AzureObjectConfig?.AzureContainerName ?? ContainerName.UniqueContainerNameFromString("container");
-                }
-
-                dto.Config.AzureObjectConfig?.AzureContainerName = containerName;
-
                 await _fileAzureBusiness.CreateContainer(
                     organizationId: organizationId,
-                    containerName: containerName,
-                    connectionString: dto.Config.AzureObjectConfig?.AzureConnectionString,
+                    containerName: dto.Config.AzureObjectConfig.AzureContainerName,
+                    connectionString: dto.Config.AzureObjectConfig.AzureConnectionString,
                     existingContainer: dto.Config.AzureObjectConfig.ExistingContainer);
             }
 
@@ -261,7 +268,7 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
             await transaction.CommitAsync();
 
             var status = newObjectStorage.IsArchived ? EntityStatus.Archived : EntityStatus.Active;
-            await SetObjectStorageStatusCache(newObjectStorage, status); 
+            await SetObjectStorageStatusCache(newObjectStorage, status);
 
             // Update cached default object storage
             if (dto.Default)
@@ -407,12 +414,14 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
     /// <param name="organizationId">The ID of the organization to which the object storage belongs</param>
     /// <param name="projectId">The ID of the project to which the object storage belongs</param>
     /// <param name="objectStorageId">ID of object storage</param>
+    /// <param name="deleteAssociatedRecords">Determines whether records associated with this OS should be deleted</param>
     /// <exception cref="KeyNotFoundException"></exception>
     public async Task<bool> DeleteObjectStorage(
         long currentUserId,
         long organizationId,
         long? projectId,
-        long objectStorageId)
+        long objectStorageId,
+        bool? deleteAssociatedRecords = false)
     {
         var query = _context.ObjectStorages
             .Where(os => os.Id == objectStorageId && os.OrganizationId == organizationId);
@@ -442,6 +451,35 @@ public class ObjectStorageBusiness : IObjectStorageBusiness
         if (projectId.HasValue && returnedObjectStorage.ProjectId == null)
             throw new InvalidOperationException(
                 "Organization object storages cannot be updated from the child projects.");
+
+        // Records associated with this object storage must be handled before deletion
+        var associatedRecords = await _context.Records
+            .Where(r => r.ObjectStorageId == objectStorageId && !r.IsArchived)
+            .ToListAsync();
+
+        if (associatedRecords.Count > 0)
+        {
+            if (deleteAssociatedRecords != true)
+                throw new InvalidOperationException(
+                    "This object storage has associated records that must be deleted. Set deleteAssociatedRecords to allow these to be deleted");
+
+            // Resolved lazily via IServiceProvider to avoid circular dependency with RecordBusiness
+            var recordBusiness = _serviceProvider.GetRequiredService<IRecordBusiness>();
+
+            foreach (var record in associatedRecords)
+            {
+                await recordBusiness.DeleteRecord(currentUserId, record.OrganizationId, record.ProjectId, record.Id);
+            }
+
+            // Clear to avoid concurrency exception
+            _context.ChangeTracker.Clear();
+
+            returnedObjectStorage = await _context.ObjectStorages
+                .FirstOrDefaultAsync(os => os.Id == objectStorageId);
+
+            if (returnedObjectStorage is null)
+                throw new KeyNotFoundException($"Object storage with id {objectStorageId} not found");
+        }
 
         _context.ObjectStorages.Remove(returnedObjectStorage);
         await _context.SaveChangesAsync();

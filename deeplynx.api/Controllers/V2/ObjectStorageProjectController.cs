@@ -146,18 +146,20 @@ public class ObjectStorageProjectController : ControllerBase
     /// <param name="organizationId">The ID of the organization to which the project belongs</param>
     /// <param name="projectId">The ID of the project to which the object storage belongs</param>
     /// <param name="objectStorageId">The ID of the object storage to delete</param>
+    /// <param name="deleteAssociatedRecords">Determines whether records associated with this OS should be deleted</param>
     /// <returns>True if the object storage was successfully deleted.</returns>
     [HttpDelete("{objectStorageId:long}", Name = "api_delete_object_storage_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
-    [Auth("write", "object_storage")]
+    [ProjectAdmin]
     public async Task<ActionResult> DeleteObjectStorage(
         long organizationId,
         long projectId,
-        long objectStorageId)
+        long objectStorageId,
+        bool? deleteAssociatedRecords = false)
     {
         var currentUserId = UserContextStorage.UserId;
         var response = await _objectStorageBusiness.DeleteObjectStorage(
-            currentUserId, organizationId, projectId, objectStorageId);
+            currentUserId, organizationId, projectId, objectStorageId, deleteAssociatedRecords);
         return Ok(response);
     }
 

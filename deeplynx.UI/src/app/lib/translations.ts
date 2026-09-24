@@ -17,6 +17,7 @@ export const translations = {
       AFTER: "After",
       APPLY: "Apply",
       ACROSS_ALL_SOURCES: "Across all sources",
+      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX: "I understand this will permanently delete these records.",
       AVG_HEALTH: "Avg Health",
       ACTIVE_LAST_24_HOURS: "Active 24h",
       ACTIVE_LAST_7_DAYS: "Active 7d",
@@ -77,6 +78,7 @@ export const translations = {
         "Any record using this class will have the class removed from it.",
       ANY_RELATIONSHIP_CLASS_UNABLE_TO_EDIT:
         "Any relationship using this class will not be able to be edited while the class is archived.",
+      API: "API",
       API_ID_TOOLTIP_DESCRIPTION:
         "Use these IDs when using the API scoped to your current organization and project.",
       API_KEYPAIRS: "API Keys",
@@ -307,6 +309,7 @@ export const translations = {
       CUSTOMIZE: "Customize",
       DARK_MODE: "Dark Mode",
       DARK_MODE_DESCRIPTION: "Toggle between light and dark themes",
+      DATA: "Data",
       DATA_CATALOG: "Data Catalog",
       DATA_CATALOG_ID: "ID",
       DATA_CATALOG_OVERVIEW: "Data Catalog Overview",
@@ -320,6 +323,7 @@ export const translations = {
       DATA_SOURCE_NAME: "Data Source Name",
       DATA_SOURCES: "Data Sources",
       DATA_TYPE: "Data Type",
+      DASHBOARD: "Dashboard",
       DASHBOARD_TOUR_ADD_RECORD_TEXT:
         "Click here to add new records to your existing projects. This helps you track progress and updates.",
       DASHBOARD_TOUR_ADD_RECORD_TITLE: "Add Records",
@@ -1060,6 +1064,7 @@ export const translations = {
       MAIN_PROJECT_SETTINGS: "Main Project Settings",
       MANAGE_STORAGES_TAB: "Manage Storages",
       MANAGE: "Manage",
+      MANAGEMENT: "Management",
       MANAGE_USERS_AND_GROUPS_ASSIGNED_TO_THIS_PROJECT_A_ROLE_IS_REQUIRED_FOR_EACH_MEMBER:
         "Manage users and groups assigned to this project. A role is required for each member.",
       MANAGE_USERS_AND_GROUPS_WITH_ACCESS_TO_THIS_PROJECT:
@@ -1452,6 +1457,7 @@ export const translations = {
         "Please upload a valid image file (PNG recommended).",
       PLEASE_WAIT_DO_NOT_CLOSE_WINDOW:
         "Please wait, do not close this window...",
+      PLOT: "Plot",
       PLOT_OPTIONS: "Plot Options",
       PREFERENCES: "Preferences",
       PREPARING_UPLOAD: "Preparing upload...",
@@ -2080,6 +2086,7 @@ export const translations = {
       STORAGE_CREATED_SUCCESSFULLY: "Storage created successfully",
       STORAGE_DELETE_SUCCESSFULLY: "Storage deleted successfully",
       STORAGE_DESTINATION: "Storage Destination",
+      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING: "This storage has associated records that will also be permanently deleted.",
       STORAGE_NAME: "Storage Name",
       STORAGE_NAME_IS_REQUIRED: "Storage name is required",
       STORAGE_SETTINGS: "Storage Settings",
@@ -2434,6 +2441,7 @@ export const translations = {
         "Cualquier registro que use esta clase tendrá la clase eliminada.",
       ANY_RELATIONSHIP_CLASS_UNABLE_TO_EDIT:
         "Cualquier relación que use esta clase no se podrá editar mientras la clase esté archivada.",
+      API: "API",
       API_ID_TOOLTIP_DESCRIPTION:
         "Usa estos identificadores al usar la API en el ámbito de tu organización y proyecto actuales.",
       API_KEYPAIRS: "Claves API",
@@ -2467,6 +2475,7 @@ export const translations = {
       ARCHIVED: "archivada",
       ARCHIVED_BADGE: "Archivado",
       ACROSS_ALL_SOURCES: "En todas las fuentes",
+      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX: "Entiendo que esto eliminará estos registros de forma permanente.",
       AVG_HEALTH: "Salud promedio",
       ARCHIVED_LABEL_RESTORED_LATER:
         "Esta etiqueta ya no estará disponible para usos nuevos, pero se puede restaurar después.",
@@ -2677,6 +2686,7 @@ export const translations = {
       CUSTOMIZE: "Personalizar",
       DARK_MODE: "Modo oscuro",
       DARK_MODE_DESCRIPTION: "Cambiar entre temas claros y oscuros",
+      DATA: "Datos",
       DATA_CATALOG: "Catálogo de datos",
       DATA_CATALOG_ID: "ID",
       DATA_CATALOG_OVERVIEW: "Resumen del catálogo de datos",
@@ -2703,6 +2713,7 @@ export const translations = {
         "Define qué clases pueden conectarse y cómo debe interpretarse esa relación.",
       DESTINATION: "Destino",
       DESTINATION_CLASS: "Clase de destino",
+      DASHBOARD: "Panel",
       DASHBOARD_TOUR_ADD_RECORD_TEXT:
         "Haz clic aquí para agregar nuevos registros a tus proyectos existentes. Esto te ayuda a realizar un seguimiento del progreso y las actualizaciones.",
       DASHBOARD_TOUR_ADD_RECORD_TITLE: "Agregar registros",
@@ -3478,6 +3489,7 @@ export const translations = {
       MAIN_PROJECT_SETTINGS: "Configuración principal del proyecto",
       MANAGE_STORAGES_TAB: "Gestionar almacenamientos",
       MANAGE: "Gestionar",
+      MANAGEMENT: "Gestión",
       MIRROR_ADD_EDGE_WORKFLOW:
         "Replica el flujo de creación de aristas definiendo qué clases puede conectar la relación.",
       MANAGE_USERS_AND_GROUPS_ASSIGNED_TO_THIS_PROJECT_A_ROLE_IS_REQUIRED_FOR_EACH_MEMBER:
@@ -3891,6 +3903,7 @@ export const translations = {
       PLEASE_UPLOAD_VALID_IMAGE:
         "Por favor, sube un archivo de imagen válido (se recomienda PNG).",
       PLEASE_WAIT_DO_NOT_CLOSE_WINDOW: "Espere, no cierre esta ventana...",
+      PLOT: "Gráfico",
       PLOT_OPTIONS: "Opciones de Gráfico",
       PREFERENCES: "Preferencias",
       PREPARING_UPLOAD: "Preparando carga...",
@@ -4542,6 +4555,7 @@ export const translations = {
       STORAGE_CREATED_SUCCESSFULLY: "El almacenamiento se creó correctamente",
       STORAGE_DELETE_SUCCESSFULLY: "El almacenamiento se eliminó correctamente",
       STORAGE_DESTINATION: "Destino de almacenamiento",
+      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING: "Este almacenamiento tiene registros asociados que también se eliminarán permanentemente.",
       STORAGE_NAME: "Nombre del almacenamiento",
       STORAGE_NAME_IS_REQUIRED: "El nombre del almacenamiento es obligatorio",
       STORAGE_SETTINGS: "Configuración de almacenamiento",

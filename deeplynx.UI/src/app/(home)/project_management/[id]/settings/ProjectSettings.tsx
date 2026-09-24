@@ -740,6 +740,8 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
     }
   };
 
+  const deletingStorage = availableStorages.find(s => s.id === deleteStorageId) ?? null;
+
   const handleDeleteStorage = async () => {
     if (!organization?.organizationId || !project?.id || !deleteStorageId) return;
 
@@ -753,6 +755,7 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
         organization.organizationId as number,
         project.id as number,
         deleteStorageId,
+        deletingStorage?.hasAssociatedRecords ?? false,
       );
 
       toast.success(t.translations.STORAGE_DELETE_SUCCESSFULLY);
@@ -967,6 +970,7 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
         isOpen={deleteStorageId !== null}
         onToggle={(value) => setDeleteStorageId(value ? deleteStorageId : null)}
         onDelete={handleDeleteStorage}
+        hasAssociatedRecords={deletingStorage?.hasAssociatedRecords ?? false}
       />
       <ArchiveStorageModal
         isOpen={archiveStorageId !== null}

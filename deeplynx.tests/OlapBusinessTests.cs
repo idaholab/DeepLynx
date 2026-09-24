@@ -183,6 +183,11 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
             _mockTimeseriesLogger.Object);
         _connectionString = _azuriteFixture.AzuriteConnectionString;
 
+        // DisposeAsync wipes every container after each test,
+        // and UploadFile no longer auto-creates a missing container, so the shared
+        // container tests rely on must be recreated here before each test.
+        await new BlobContainerClient(_connectionString, _containerName).CreateIfNotExistsAsync();
+
         _fileBusiness = new FileBusiness(
             Context,
             _fileBusinessFactory.Object,

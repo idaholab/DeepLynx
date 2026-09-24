@@ -13,4 +13,5 @@ public class ObjectStorageResponseDto
     public long? LastUpdatedBy { get; set; }
     public bool IsArchived { get; set; } = false;
     public string? AzureFilePath { get; set; } = null;
+    public bool HasAssociatedRecords { get; set; }
 }
