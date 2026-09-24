@@ -1,27 +1,7 @@
 // src/app/(home)/components/SideMenu.tsx
 "use client";
 
-/**
- * Per the mockup: single persistent sidebar, no flyout, no icon-only
- * collapsed state, no in-sidebar project switcher/expander (project
- * switching now happens via the header dropdown in LayoutShell.tsx).
- *
- * Sections: ORGANIZATION (Dashboard, Management) - always visible.
- * DATA - Search always visible; Upload / Records Collections / AI Chat /
- * Knowledge Graph appear once a project is selected. PROJECT and TOOLS
- * sections also only appear once a project is selected, matching the old
- * flyout only existing once a project was chosen.
- *
- * No BETA badges - mockup doesn't show any, so they're dropped (resolves
- * the open question from the ticket).
- *
- * Icon choices for the new items were picked to visually match the
- * mockup; flag with design if any read wrong: AI Chat = chat bubble,
- * Knowledge Graph = share/nodes, Project Dashboard = home, Project
- * Management = grid, Data Governance = shield.
- */
-
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -84,30 +64,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
   const isOrgPortalRoute = pathname?.startsWith("/organization_management");
   const hasActiveProject = !!project?.projectId;
 
-  /* --------------------------------- State -------------------------------- */
-
-  const [selectedItem, setSelectedItem] = useState<string>("");
-
-  /* -------------------------------- Effects ------------------------------- */
-
-  // Keep selectedItem in sync with pathname
-  useEffect(() => {
-    setSelectedItem(pathname);
-  }, [pathname]);
-
-  // Load selectedItem from localStorage on mount
-  useEffect(() => {
-    const savedItem = localStorage.getItem("selectedItem");
-    if (savedItem) setSelectedItem(savedItem);
-  }, []);
-
-  // Persist selectedItem to localStorage
-  useEffect(() => {
-    localStorage.setItem("selectedItem", selectedItem);
-  }, [selectedItem]);
-
-  /* ------------------------------- Handlers ------------------------------- */
-
+  /* -------------------------- Derived / Helpers --------------------------- */
   const handleItemClick = (
     item: string,
     event: React.MouseEvent<HTMLElement>,
@@ -118,12 +75,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
     }
 
     event.preventDefault();
-    setSelectedItem(item);
     router.push(item);
     onMobileClose?.();
   };
-
-  /* -------------------------- Derived / Helpers --------------------------- */
 
   const isDisabled = (targetPath: string) => {
     // On org portal, disable anything not explicitly allowed
@@ -138,7 +92,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
 
   const getItemClass = (targetPath: string) => {
     const isSelected =
-      targetPath === "/" ? pathname === "/" : selectedItem === targetPath;
+      targetPath === "/" ? pathname === "/" : pathname === targetPath;
 
     return [
       "flex items-center py-1.5 px-2 text-[12px] rounded transition",

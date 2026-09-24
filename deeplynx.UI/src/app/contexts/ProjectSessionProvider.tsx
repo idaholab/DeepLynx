@@ -11,6 +11,7 @@ import React, {
   useRef,
 } from "react";
 import type { ReactNode, Context } from "react";
+import { usePathname } from "next/navigation";
 
 export interface ProjectSession {
   projectId: string | number;
@@ -38,38 +39,42 @@ export const useProjectSession = (): ProjectSessionContextType => {
   return context;
 };
 
+const PROJECT_SCOPED_PREFIXES = [
+  "/project/",
+  "/project_management/",
+  "/upload_center",
+  "/record_collections",
+  "/project_insight",
+  "/lattice/",
+  "/timeseries_viewer",
+  "/data_schema",
+];
+
+const isProjectScopedPath = (pathname: string): boolean =>
+  PROJECT_SCOPED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix),
+  );
+
+const extractProjectIdFromPath = (pathname: string): string | null => {
+  const projectMatch = pathname.match(/^\/project\/([^/]+)/);
+  if (projectMatch) return projectMatch[1];
+
+  const managementMatch = pathname.match(/^\/project_management\/([^/]+)/);
+  if (managementMatch) return managementMatch[1];
+
+  return null;
+};
+
 export const ProjectSessionProvider = ({
   children,
 }: {
   children: ReactNode;
 }): React.JSX.Element => {
+  const pathname = usePathname();
   const [project, setProjectState] = useState<ProjectSession | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
   const isClearingProjectRef = useRef(false);
-
-  useEffect(() => {
-    const storedLocal = localStorage.getItem("projectSession");
-    const storedCookie = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("projectSession="))
-      ?.split("=")[1];
-
-    const stored =
-      storedLocal || (storedCookie ? decodeURIComponent(storedCookie) : null);
-
-    if (stored) {
-      try {
-        const parsed: ProjectSession | null = JSON.parse(stored);
-        if (parsed && parsed.projectId) {
-          setProjectState(parsed);
-        }
-      } catch {
-        console.warn("Failed to parse stored project session.");
-      }
-    }
-
-    setHasLoaded(true);
-  }, []);
+  const prevPathnameRef = useRef<string | null>(null);
 
   const setProject = useCallback((proj: ProjectSession) => {
     if (isClearingProjectRef.current) return;
@@ -93,6 +98,67 @@ export const ProjectSessionProvider = ({
       isClearingProjectRef.current = false;
     }, 250);
   }, []);
+
+  // Initial hydration
+  useEffect(() => {
+    const storedLocal = localStorage.getItem("projectSession");
+    const storedCookie = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("projectSession="))
+      ?.split("=")[1];
+
+    const stored =
+      storedLocal || (storedCookie ? decodeURIComponent(storedCookie) : null);
+
+    if (stored) {
+      try {
+        const parsed: ProjectSession | null = JSON.parse(stored);
+        const currentPath = pathname ?? "";
+
+        if (parsed && parsed.projectId) {
+          const scoped = isProjectScopedPath(currentPath);
+          const urlProjectId = extractProjectIdFromPath(currentPath);
+          const mismatched =
+            urlProjectId !== null &&
+            String(urlProjectId) !== String(parsed.projectId);
+
+          if (scoped && !mismatched) {
+            setProjectState(parsed);
+          } else {
+            localStorage.removeItem("projectSession");
+            document.cookie = "projectSession=; path=/; max-age=0";
+          }
+        }
+      } catch {
+        console.warn("Failed to parse stored project session.");
+      }
+    }
+
+    prevPathnameRef.current = pathname ?? null;
+    setHasLoaded(true);
+  }, []);
+
+  // Navigation listener. Handles browser back/forward (and any other pathname change) 
+  useEffect(() => {
+    if (!hasLoaded) return;
+    if (!pathname) return;
+    if (prevPathnameRef.current === pathname) return;
+    prevPathnameRef.current = pathname;
+
+    if (!isProjectScopedPath(pathname)) {
+      if (project) clearProject();
+      return;
+    }
+
+    const urlProjectId = extractProjectIdFromPath(pathname);
+    if (
+      urlProjectId !== null &&
+      project &&
+      String(project.projectId) !== String(urlProjectId)
+    ) {
+      clearProject();
+    }
+  }, [pathname, hasLoaded]);
 
   const value = useMemo(
     () => ({ project, setProject, clearProject, hasLoaded }),
