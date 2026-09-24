@@ -147,14 +147,6 @@ export const router = createBrowserRouter([
           })),
       },
       {
-        path: "timeseries_viewer",
-        lazy: () =>
-          import("./router/adapters/TimeseriesViewerAdapter").then((m) => ({
-            Component: m.default,
-            loader: m.timeseriesViewerLoader,
-          })),
-      },
-      {
         path: "upload_center",
         lazy: () =>
           import("./router/adapters/UploadCenterAdapter").then((m) => ({

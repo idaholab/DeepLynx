@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   ExclamationCircleIcon,
 } from "@heroicons/react/24/outline";
+import { useEffect } from "react";
 
 interface ProjectResourceSelectorsProps {
   // Projects
@@ -91,6 +92,15 @@ export default function ProjectResourceSelectors({
 
     return <ExclamationCircleIcon className="size-6 text-error stroke-3" />;
   };
+
+  useEffect(() => {
+  if (!dataSourceId && dataSources.length > 0) {
+    const defaultSource = dataSources.find((d) => d.default === true);
+    if (defaultSource) {
+      setDataSourceId(String(defaultSource.id));
+    }
+  }
+}, [dataSources, dataSourceId, setDataSourceId]);
 
   return (
     <fieldset className="grid gap-3 md:grid-cols-3">
