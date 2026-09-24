@@ -146,6 +146,8 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
 
   const handleOrganizationSwitch = useCallback(
     (org: OrganizationResponseDto) => {
+      if (org.id === organization?.organizationId) return; // already selected — no-op
+
       clearProject();
 
       setOrganization({
@@ -158,7 +160,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
 
       router.push("/");
     },
-    [clearProject, setOrganization, router],
+    [organization?.organizationId, clearProject, setOrganization, router],
   );
 
   const handleProjectSwitch = useCallback(
@@ -185,7 +187,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
       {/* Top Banner */}
       <TopBanner />
       {/* Header */}
-      <header className="app-header text-neutral-content flex justify-between items-center gap-2 px-3 sm:px-4 py-1.5 z-50 fixed w-full top-6">
+      <header className="app-header text-neutral-content flex justify-between items-center gap-2 px-3 sm:px-4 py-1.5 z-50 fixed w-full top-6 h-14">
         {/* Logo + Context Switcher */}
         <div className="flex items-center gap-2 min-w-0">
           <button
