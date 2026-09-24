@@ -39,12 +39,6 @@ interface SideMenuProps {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                               Helper Constants                             */
-/* -------------------------------------------------------------------------- */
-
-const orgAllowedPaths = ["/organization_management"];
-
-/* -------------------------------------------------------------------------- */
 /*                               SideMenu Component                           */
 /* -------------------------------------------------------------------------- */
 
@@ -80,9 +74,6 @@ const SideMenu: React.FC<SideMenuProps> = ({
   };
 
   const isDisabled = (targetPath: string) => {
-    // On org portal, disable anything not explicitly allowed
-    if (isOrgPortalRoute && !orgAllowedPaths.includes(targetPath)) return true;
-
     // Upload is disabled when the organization has file transfer disabled
     if (targetPath === "/upload_center" && organization?.disableFileTransfer)
       return true;
