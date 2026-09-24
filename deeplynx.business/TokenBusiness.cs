@@ -319,6 +319,37 @@ public class TokenBusiness : ITokenBusiness
     }
 
     /// <summary>
+    /// Admin only: Delete an api key belonging to a service account, so it can no longer be used.
+    /// Accessible by Project, Org, or SysAdmin.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">Returned if the service account or key is not found</exception>
+    public async Task<bool> DeleteServiceAccountApiKey(
+        long currentUserId, long organizationId, long projectId, long serviceAccountId, string key)
+    {
+        // Middleware ensures the requesting user is an admin and a member of the provided org and project.
+        // Now ensure the service account in question belongs to that same org and project.
+        var isValidServiceAccount = await _context.Users
+            .AnyAsync(u => u.Id == serviceAccountId
+                && u.AccountType == AccountType.Service
+                && u.ProjectMembers.Any(pm => pm.ProjectId == projectId)
+                && u.OrganizationUsers.Any(om => om.OrganizationId == organizationId));
+
+        if (!isValidServiceAccount)
+            throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
+
+        var keyToRemove = await _context.ApiKeys
+            .SingleOrDefaultAsync(k => k.Key == key && k.UserId == serviceAccountId);
+
+        if (keyToRemove == null)
+            throw new KeyNotFoundException($"Key {key} not found.");
+
+        _context.ApiKeys.Remove(keyToRemove);
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
+
+    /// <summary>
     /// Hash an api secret before storage
     /// </summary>
     /// <param name="rawSecret">The un-hashed API secret</param>

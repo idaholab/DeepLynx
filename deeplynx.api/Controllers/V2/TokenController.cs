@@ -100,6 +100,37 @@ public class TokenController : ControllerBase
 
 
     /// <summary>
+    ///     Delete API Key for a Service Account
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service account belongs to</param>
+    /// <param name="projectId">ID of the project the service account belongs to</param>
+    /// <param name="serviceAccountId">ID of the service account the key belongs to</param>
+    /// <param name="key">API key to be deleted</param>
+    /// <returns>A boolean indicating whether the API key was deleted.</returns>
+    [Tags("Service Accounts")]
+    [HttpDelete("organizations/{organizationId}/projects/{projectId}/keys/service/{serviceAccountId}/{key}",
+        Name = "api_delete_service_account_api_key")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [ProjectAdmin]
+    public async Task<IActionResult> DeleteServiceAccountApiKey(
+        long organizationId,
+        long projectId,
+        long serviceAccountId,
+        string key)
+    {
+        var currentUserId = UserContextStorage.UserId;
+        var response = await _tokenBusiness.DeleteServiceAccountApiKey(
+            currentUserId,
+            organizationId,
+            projectId,
+            serviceAccountId,
+            key);
+        return Ok(response);
+    }
+
+
+
+    /// <summary>
     ///     Generate API Key for a Test Account
     /// </summary>
     /// <param name="testAccountId">ID of the test account to generate a key for</param>
