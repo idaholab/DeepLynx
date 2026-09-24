@@ -11,7 +11,7 @@ import React, {
   useRef,
 } from "react";
 import type { ReactNode, Context } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 export interface ProjectSession {
   projectId: string | number;
@@ -47,7 +47,7 @@ const PROJECT_SCOPED_PREFIXES = [
   "/project_insight",
   "/lattice/",
   "/data_schema/",
-  "/record?recordId=",
+  "/record",
 ];
 
 const isProjectScopedPath = (pathname: string): boolean =>
@@ -55,12 +55,20 @@ const isProjectScopedPath = (pathname: string): boolean =>
     (prefix) => pathname === prefix || pathname.startsWith(prefix),
   );
 
-const extractProjectIdFromPath = (pathname: string): string | null => {
+const extractProjectIdFromPath = (
+  pathname: string,
+  searchParams?: URLSearchParams | ReturnType<typeof useSearchParams> | null,
+): string | null => {
   const projectMatch = pathname.match(/^\/project\/([^/]+)/);
   if (projectMatch) return projectMatch[1];
 
   const managementMatch = pathname.match(/^\/project_management\/([^/]+)/);
   if (managementMatch) return managementMatch[1];
+
+  if (pathname === "/record") {
+    const fromQuery = searchParams?.get("projectId");
+    if (fromQuery) return fromQuery;
+  }
 
   return null;
 };
@@ -71,6 +79,7 @@ export const ProjectSessionProvider = ({
   children: ReactNode;
 }): React.JSX.Element => {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [project, setProjectState] = useState<ProjectSession | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
   const isClearingProjectRef = useRef(false);
@@ -117,7 +126,7 @@ export const ProjectSessionProvider = ({
 
         if (parsed && parsed.projectId) {
           const scoped = isProjectScopedPath(currentPath);
-          const urlProjectId = extractProjectIdFromPath(currentPath);
+          const urlProjectId = extractProjectIdFromPath(currentPath, searchParams);
           const mismatched =
             urlProjectId !== null &&
             String(urlProjectId) !== String(parsed.projectId);
@@ -150,7 +159,7 @@ export const ProjectSessionProvider = ({
       return;
     }
 
-    const urlProjectId = extractProjectIdFromPath(pathname);
+    const urlProjectId = extractProjectIdFromPath(pathname, searchParams);
     if (
       urlProjectId !== null &&
       project &&
@@ -158,7 +167,7 @@ export const ProjectSessionProvider = ({
     ) {
       clearProject();
     }
-  }, [pathname, hasLoaded]);
+  }, [pathname, searchParams, hasLoaded]);
 
   const value = useMemo(
     () => ({ project, setProject, clearProject, hasLoaded }),
