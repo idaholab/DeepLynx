@@ -1,28 +1,23 @@
 "use client";
 import React, { useEffect, useState, useCallback } from "react";
-import Tabs from "../components/Tabs";
+import Tabs from "../../components/Tabs";
 import { useLanguage } from "@/app/contexts/Language";
 import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import EChartsLineChart from "./LineChart";
-import Heatmap from "./HeatMap";
+import EChartsLineChart from "../../timeseries_viewer/LineChart";
+import Heatmap from "../../timeseries_viewer/HeatMap";
 import { ArrowDownTrayIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import * as echarts from "echarts";
 import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { HistoricalRecordResponseDto } from "../types/responseDTOs";
-import {
-  getPlotData,
-  getTimeseriesFiles,
-} from "@/app/lib/client_service/olap_services.client";
-import { CustomQueryRequestDto } from "../types/requestDTOs";
+import { getPlotData } from "@/app/lib/client_service/olap_services.client";
 
 type Props = {
-  timeseriesFiles: HistoricalRecordResponseDto[];
+  recordId: number;
   organizationId: number;
   projectId: number;
 };
 
-export default function TimeseriesViewerClient({
-  timeseriesFiles,
+function PlotTab({
+  recordId,
   organizationId,
   projectId,
 }: Props) {
@@ -30,8 +25,6 @@ export default function TimeseriesViewerClient({
   const { organization } = useOrganizationSession();
   const { project } = useProjectSession();
   const [activeTab, setActiveTab] = useState("");
-  const [activeFile, setActiveFile] =
-    useState<HistoricalRecordResponseDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [visibleSeries, setVisibleSeries] = useState<Record<string, boolean>>(
     {},
@@ -42,10 +35,7 @@ export default function TimeseriesViewerClient({
   const [selectedXAxis, setSelectedXAxis] = useState<string>("");
   const [selectedYAxes, setSelectedYAxes] = useState<string[]>([]);
   const [chartType, setChartType] = useState<"2d-line" | "heatmap">("2d-line");
-  const isReadyToLoad =
-    activeFile !== null && selectedXAxis !== "" && selectedYAxes.length > 0;
-  const [availableTimeseriesFiles, setAvailableTimeseriesFiles] =
-    useState<HistoricalRecordResponseDto[]>(timeseriesFiles);
+  const isReadyToLoad = selectedXAxis !== "" && selectedYAxes.length > 0;
 
   const [timeseriesData, setTimeseriesData] = useState<
     Array<{
@@ -54,25 +44,9 @@ export default function TimeseriesViewerClient({
     }>
   >([]);
 
-  const dto: CustomQueryRequestDto = {
-    filter: "class_name",
-    operator: "=",
-    value: "Timeseries",
-  };
-
-  const fetchTimeseriesFiles = async () => {
-    try {
-      const result = await getTimeseriesFiles(organizationId, projectId, undefined, -1);
-      setAvailableTimeseriesFiles(result.items);
-    } catch (err) {
-      console.error("Failed to grab timeseries files:", err);
-    }
-  };
-
   const loadTimeseriesData = useCallback(
     async (
-      datasourceId: number,
-      recordId: number,
+      recordIdValue: number,
       limitValue: number,
       rowStrideValue: number,
     ) => {
@@ -80,9 +54,9 @@ export default function TimeseriesViewerClient({
         setLoading(true);
 
         const plotData = await getPlotData(
-          Number(organization?.organizationId),
-          Number(project?.projectId),
-          recordId,
+          Number(organization?.organizationId ?? organizationId),
+          Number(project?.projectId ?? projectId),
+          recordIdValue,
           limitValue,
           rowStrideValue,
         );
@@ -117,7 +91,7 @@ export default function TimeseriesViewerClient({
         setLoading(false);
       }
     },
-    [organization?.organizationId, project?.projectId],
+    [organization?.organizationId, project?.projectId, organizationId, projectId],
   );
 
   const filteredTimeseriesData = React.useMemo(() => {
@@ -132,32 +106,18 @@ export default function TimeseriesViewerClient({
     return [xAxisData, ...yAxisData];
   }, [timeseriesData, selectedXAxis, selectedYAxes]);
 
-  // Load data when activeFile changes
-  const refreshActiveFile = useCallback(() => {
-    if (activeFile?.dataSourceId && activeFile?.id) {
-      loadTimeseriesData(
-        activeFile.dataSourceId,
-        activeFile.id,
-        limit,
-        rowStride,
-      );
-    }
-  }, [
-    activeFile?.dataSourceId,
-    activeFile?.id,
-    limit,
-    rowStride,
-    loadTimeseriesData,
-  ]);
+  const refreshData = useCallback(() => {
+    loadTimeseriesData(recordId, limit, rowStride);
+  }, [recordId, limit, rowStride, loadTimeseriesData]);
 
   useEffect(() => {
-    refreshActiveFile();
-  }, [refreshActiveFile]);
+    refreshData();
+  }, [refreshData]);
 
   // ============================================
   // CHART CONFIGURATION
   // ============================================
-  const chartTitle = activeFile?.name || "Chart";
+  const chartTitle = "Chart";
   const xAxisName = selectedXAxis || "X Axis";
 
   const yAxisConfigs = [
@@ -179,7 +139,6 @@ export default function TimeseriesViewerClient({
   const [dataZoom, setDataZoom] = useState({ start: 0, end: 100, show: true });
   const [showMarkPoints, setShowMarkPoints] = useState(true);
 
-  // Also update seriesYAxisMapping dynamically
   useEffect(() => {
     if (timeseriesData.length > 0) {
       const newMapping: Record<string, number> = {};
@@ -247,56 +206,7 @@ export default function TimeseriesViewerClient({
   // Tab content components
   const SetUpTab = () => (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
-      {/* Available Data Files - Row 1, Col 1 */}
-      <div className="lg:col-span-1">
-        <div className="card border border-base-300/50 bg-base-100 shadow-sm">
-          <div className="card-body">
-            <div className="flex justify-between">
-              <h3 className="font-semibold mb-4">
-                {t.translations.AVAILABLE_TIMESERIES_FILES}
-              </h3>
-              <button
-                className="btn btn-primary btn-sm mr-2"
-                onClick={() => fetchTimeseriesFiles()}
-              >
-                <ArrowPathIcon className="size-6" />
-              </button>
-            </div>
-            <div className="space-y-2 max-h-[300px] overflow-y-auto">
-              {availableTimeseriesFiles.map((file, index) => (
-                <div
-                  key={index}
-                  className={`p-3 rounded-lg border cursor-pointer transition-all ${activeFile?.id === file.id
-                    ? "border-primary bg-primary/10"
-                    : "border-base-300/50 hover:border-primary/50 hover:bg-base-200"
-                    }`}
-                  onClick={() => setActiveFile(file)}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <p
-                        className={`text-sm font-medium truncate ${activeFile?.id === file.id ? "text-primary" : ""
-                          }`}
-                        role='link'
-                        aria-label={file.name ?? "Unnamed file"}
-                      >
-                        {file.name}
-                      </p>
-                      <div className="flex items-center gap-3 mt-1">
-                        <span className="text-xs text-base-content/60">
-                          {file.lastUpdatedAt}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Chart Type Selector - Row 2, Col 1 */}
+      {/* Chart Type Selector */}
       <div className="lg:col-span-1">
         <div className="card border border-base-300/50 bg-base-100 shadow-sm">
           <div className="card-body">
@@ -400,22 +310,17 @@ export default function TimeseriesViewerClient({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">
-                {t.translations.TIMESERIES}
+                {t.translations.PLOT}
               </p>
               <h1 className="text-2xl font-bold text-base-content sm:text-3xl">
-                {t.translations.TIMESERIES_VIEWER}
+                {t.translations.TIMESERIES}
               </h1>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {activeFile && (
-                <span className="badge badge-outline max-w-full truncate">
-                  {activeFile.name}
-                </span>
-              )}
               <button
                 className="btn btn-primary btn-sm"
-                onClick={() => refreshActiveFile()}
+                onClick={() => refreshData()}
               >
                 <ArrowPathIcon className="size-6" />
               </button>
@@ -447,19 +352,7 @@ export default function TimeseriesViewerClient({
           <div className="lg:col-span-3">
             <div className="card border border-base-300/50 bg-base-100 shadow-sm">
               <div className="card-body p-4">
-                {!activeFile ? (
-                  <div className="flex items-center justify-center min-h-96">
-                    <div className="text-center">
-                      <h3 className="text-xl font-semibold mb-2">
-                        {t.translations.NO_FILE_SELECTED}
-                      </h3>
-
-                      <p className="text-base-content/60">
-                        {t.translations.SELECT_FILE_TO_BEGIN}
-                      </p>
-                    </div>
-                  </div>
-                ) : loading ? (
+                {loading ? (
                   <div className="flex items-center justify-center h-96">
                     <span className="loading loading-spinner loading-lg"></span>
                   </div>
@@ -741,3 +634,5 @@ export default function TimeseriesViewerClient({
     </main>
   );
 }
+
+export default React.memo(PlotTab);
