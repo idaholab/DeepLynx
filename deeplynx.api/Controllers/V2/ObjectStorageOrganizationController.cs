@@ -93,7 +93,7 @@ public class ObjectStorageOrganizationController : ControllerBase
     /// <returns>The created object storage</returns>
     [HttpPost(Name = "api_create_object_storage_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
-    [OrgAdmin]
+    [Auth("write", "object_storage")]
     public async Task<ActionResult<ObjectStorageResponseDto>> CreateObjectStorage(
         long organizationId,
         [FromBody] CreateObjectStorageRequestDto dto)
@@ -138,7 +138,7 @@ public class ObjectStorageOrganizationController : ControllerBase
     /// <returns>True if the object storage was successfully deleted.</returns>
     [HttpDelete("{objectStorageId:long}", Name = "api_delete_object_storage_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
-    [Auth("write", "object_storage")]
+    [OrgAdmin]
     public async Task<ActionResult> DeleteObjectStorage(
         long organizationId,
         long objectStorageId,
