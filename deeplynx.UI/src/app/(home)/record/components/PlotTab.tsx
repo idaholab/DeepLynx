@@ -304,14 +304,11 @@ function PlotTab({
   ];
 
   return (
-    <main className="min-h-screen bg-base-200/30">
-      <section className="border-b border-base-300/50 bg-base-100">
+    <main>
+      <section className="card mt-4 border border-base-300/50 bg-base-100 shadow-sm">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">
-                {t.translations.PLOT}
-              </p>
               <h1 className="text-2xl font-bold text-base-content sm:text-3xl">
                 {t.translations.TIMESERIES}
               </h1>
@@ -346,7 +343,7 @@ function PlotTab({
       </section>
 
       {/* Chart Viewer with Series Controls */}
-      <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-3 py-5 sm:px-6 lg:px-8">
+      <section className="flex w-full flex-col gap-6 py-5">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           {/* Chart */}
           <div className="lg:col-span-3">
@@ -623,7 +620,7 @@ function PlotTab({
       </section>
 
       {/* Controls in Tabs */}
-      <section className="mx-auto w-full max-w-7xl px-3 pb-5 sm:px-6 lg:px-8">
+      <section className="w-full pb-5">
         <Tabs
           tabs={tabData}
           className="mx-0"
