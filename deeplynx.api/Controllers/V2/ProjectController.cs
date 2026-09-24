@@ -25,6 +25,7 @@ public class ProjectController : ControllerBase
     ///     Initializes a new instance of the <see cref="ProjectController" /> class
     /// </summary>
     /// <param name="projectBusiness">The business logic interface for handling project operations.</param>
+    /// <param name="invitationBusiness">The business logic interface for handling invitations.</param>
     /// <param name="logger">Error/Info logging interface for database log table.</param>
     public ProjectController(
         IProjectBusiness projectBusiness,
@@ -383,6 +384,29 @@ public class ProjectController : ControllerBase
     {
 
         var response = await _invitationBusiness.CreateAndAddServiceAccountToProject(organizationId, projectId, name, roleId, makeProjectAdmin);
+        return Ok(response);
+    }
+
+
+
+    /// <summary>
+    /// Delete a service account
+    /// </summary>
+    /// <param name="organizationId"></param>
+    /// <param name="projectId"></param>
+    /// <param name="serviceAccountId"></param>
+    /// <returns>True if the service account was successfully deleted</returns>
+    [HttpDelete("{projectId:long}/serviceAccount/{serviceAccountId:long}", Name = "api_delete_service_account")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [Tags("Service Accounts")]
+    [ForbidServiceAccounts]
+    [ProjectAdmin]
+    public async Task<ActionResult> DeleteServiceAccount(
+        long organizationId,
+        long projectId,
+        long serviceAccountId)
+    {
+        var response = await _projectBusiness.DeleteServiceAccount(organizationId, projectId, serviceAccountId);
         return Ok(response);
     }
 
