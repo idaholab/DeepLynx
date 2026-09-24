@@ -86,7 +86,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
       targetPath === "/" ? pathname === "/" : pathname === targetPath;
 
     return [
-      "flex items-center py-1.5 px-2 text-[12px] rounded transition",
+      "flex items-center py-1.5 px-2 text-[13px] rounded transition",
       isSelected ? "bg-info/30" : "hover:bg-info/30",
       isDisabled(targetPath)
         ? "pointer-events-none opacity-50 cursor-not-allowed"
@@ -101,7 +101,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
   const projectSettingsId = pathProjectId || project?.projectId || "";
 
   const SectionHeader = ({ label }: { label: string }) => (
-    <h2 className="px-2 mt-4 text-[11px] uppercase text-primary-content/60">
+    <h2 className="px-2 mt-4 text-[12px] uppercase text-primary-content/60">
       {label}
     </h2>
   );
@@ -114,7 +114,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       }`}
     >
-      <aside className="h-full border-r border-white/10 w-64 lg:w-40 app-header-inverted text-primary-content py-4 transition-all duration-300 flex flex-col overflow-y-auto">
+      <aside className="h-full border-r border-white/10 w-[281px] lg:w-[185px] app-header-inverted text-primary-content py-4 transition-all duration-300 flex flex-col overflow-y-auto">
         <div className="flex justify-end px-2 lg:hidden">
           <button
             type="button"
