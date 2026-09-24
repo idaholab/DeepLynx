@@ -228,6 +228,7 @@ export const translations = {
       CLASS_NAME_UPDATED: "Class name updated",
       CLASS_UPDATED_SUCCESSFULLY: "Class updated successfully!",
       CLASSES: "Classes",
+      CLASSES_AND_RELATIONSHIPS: "Classes and Relationships",
       CLEAR: "Clear",
       CLEAR_ALL: "Clear All",
       CLEAR_SEARCH: "Clear search",
@@ -2590,6 +2591,7 @@ export const translations = {
       CLASS_NAME_UPDATED: "Nombre de la clase actualizado",
       CLASS_UPDATED_SUCCESSFULLY: "Clase actualizada correctamente!",
       CLASSES: "Clases",
+      CLASSES_AND_RELATIONSHIPS: "Clases y Relaciones",
       CLEAR: "Borrar",
       CREATE_AND_MANAGE_USER_GROUPS_FOR_YOUR_ORGANIZATION:
         "Crea y administra grupos de usuarios para tu organización",

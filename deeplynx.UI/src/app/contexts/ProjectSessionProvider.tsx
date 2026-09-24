@@ -46,8 +46,8 @@ const PROJECT_SCOPED_PREFIXES = [
   "/record_collections",
   "/project_insight",
   "/lattice/",
-  "/timeseries_viewer",
-  "/data_schema",
+  "/data_schema/",
+  "/record?recordId=",
 ];
 
 const isProjectScopedPath = (pathname: string): boolean =>

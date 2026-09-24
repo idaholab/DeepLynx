@@ -24,6 +24,7 @@ import {
   MagnifyingGlassIcon,
   ShareIcon,
   SquaresPlusIcon,
+  TableCellsIcon,
   UserGroupIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
@@ -228,6 +229,17 @@ const SideMenu: React.FC<SideMenuProps> = ({
                     </li>
                   </>
                 )}
+
+                <li>
+                  <Link
+                    href="/data_schema/"
+                    onClick={(e) => handleItemClick("/data_schema/", e)}
+                    className={getItemClass("/data_schema/")}
+                  >
+                    <TableCellsIcon className="size-4" />
+                    <p className="ml-1.5">{t.translations.CLASSES_AND_RELATIONSHIPS}</p>
+                  </Link>
+                </li>
               </>
             )}
           </ul>
