@@ -15,6 +15,8 @@ public interface ITokenBusiness
     Task<TokenResponseDto> GenerateTestAccountApiKey(long currentUserId, long testAccountId);
     Task<ApiKey> GetApiKey(string apiKey);
     Task<bool> DeleteApiKey(long currentUserId, string key);
+    Task<bool> DeleteServiceAccountApiKey(
+        long currentUserId, long organizationId, long projectId, long serviceAccountId, string key);
     [Obsolete("V1-only. Used by deprecated v1 token endpoints. Superseded by GetAllUserKeysPaginated. " +
               "Remove once v1 token endpoints are sunset.", error: false)]
     Task<List<string>> GetAllUserKeys(long currentUserId);
