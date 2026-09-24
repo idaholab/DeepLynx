@@ -576,6 +576,142 @@ namespace deeplynx.tests
 
         #endregion
 
+        #region DeleteServiceAccountApiKey Tests
+
+        [Fact]
+        public async Task DeleteServiceAccountApiKey_RemovesRow_And_ReturnsTrue()
+        {
+            // Arrange
+            var key = "delete-service-key";
+            Context.ApiKeys.Add(new ApiKey
+            {
+                Key = key,
+                Secret = "sec",
+                UserId = serviceAccountId
+            });
+            await Context.SaveChangesAsync();
+
+            // Act
+            var ok = await _tokenBusiness.DeleteServiceAccountApiKey(
+                uid1, orgId, projectId, serviceAccountId, key);
+
+            // Assert
+            Assert.True(ok);
+            Assert.False(await Context.ApiKeys.AnyAsync(k => k.Key == key && k.UserId == serviceAccountId));
+        }
+
+        [Fact]
+        public async Task DeleteServiceAccountApiKey_DoesNotRemove_KeyBelongingToDifferentUser()
+        {
+            // Arrange - a key with the same value scoped to a different user should not be deletable here
+            var key = "shared-key-name";
+            Context.ApiKeys.Add(new ApiKey
+            {
+                Key = key,
+                Secret = "sec",
+                UserId = uid1
+            });
+            await Context.SaveChangesAsync();
+
+            // Act & Assert - the key exists, but not on the service account, so it's "not found" from this method's view
+            var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                _tokenBusiness.DeleteServiceAccountApiKey(uid1, orgId, projectId, serviceAccountId, key));
+            Assert.Contains("not found", ex.Message, StringComparison.OrdinalIgnoreCase);
+
+            Assert.True(await Context.ApiKeys.AnyAsync(k => k.Key == key && k.UserId == uid1));
+        }
+
+        [Fact]
+        public async Task DeleteServiceAccountApiKey_Throws_WhenKeyNotFound()
+        {
+            // Act & Assert
+            var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                _tokenBusiness.DeleteServiceAccountApiKey(uid1, orgId, projectId, serviceAccountId, "nope"));
+            Assert.Contains("not found", ex.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public async Task DeleteServiceAccountApiKey_Throws_WhenAccountNotInProject()
+        {
+            // Arrange - a project the service account is NOT a member of
+            var otherProject = new Project { Name = "Other Project", OrganizationId = orgId };
+            Context.Projects.Add(otherProject);
+            await Context.SaveChangesAsync();
+
+            var key = "orphan-project-key";
+            Context.ApiKeys.Add(new ApiKey { Key = key, Secret = "sec", UserId = serviceAccountId });
+            await Context.SaveChangesAsync();
+
+            // Act & Assert
+            var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                _tokenBusiness.DeleteServiceAccountApiKey(
+                    uid1, orgId, otherProject.Id, serviceAccountId, key));
+            Assert.Contains("not found", ex.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public async Task DeleteServiceAccountApiKey_Throws_WhenAccountNotInOrganization()
+        {
+            // Arrange - an org the service account is NOT a member of
+            var otherOrg = new Organization { Name = "Other Org" };
+            Context.Organizations.Add(otherOrg);
+            await Context.SaveChangesAsync();
+
+            var key = "orphan-org-key";
+            Context.ApiKeys.Add(new ApiKey { Key = key, Secret = "sec", UserId = serviceAccountId });
+            await Context.SaveChangesAsync();
+
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                _tokenBusiness.DeleteServiceAccountApiKey(
+                    uid1, otherOrg.Id, projectId, serviceAccountId, key));
+        }
+
+        [Fact]
+        public async Task DeleteServiceAccountApiKey_Throws_WhenAccountIsNotServiceType()
+        {
+            // Arrange - a regular user with valid org/project memberships
+            var regularUser = new User
+            {
+                Email = "regular-delete@example.com",
+                Name = "Regular User",
+                AccountType = AccountType.Standard
+            };
+            Context.Users.Add(regularUser);
+            await Context.SaveChangesAsync();
+
+            Context.OrganizationUsers.Add(new OrganizationUser
+            {
+                OrganizationId = orgId,
+                UserId = regularUser.Id
+            });
+            Context.ProjectMembers.Add(new ProjectMember
+            {
+                ProjectId = projectId,
+                UserId = regularUser.Id
+            });
+
+            var key = "regular-user-key";
+            Context.ApiKeys.Add(new ApiKey { Key = key, Secret = "sec", UserId = regularUser.Id });
+            await Context.SaveChangesAsync();
+
+            // Act & Assert - memberships are valid, but it's not a service account
+            await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                _tokenBusiness.DeleteServiceAccountApiKey(
+                    uid1, orgId, projectId, regularUser.Id, key));
+        }
+
+        [Fact]
+        public async Task DeleteServiceAccountApiKey_Throws_WhenAccountDoesNotExist()
+        {
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                _tokenBusiness.DeleteServiceAccountApiKey(
+                    uid1, orgId, projectId, serviceAccountId: 99999, key: "whatever"));
+        }
+
+        #endregion
+
         #region Hash/Verify Tests
 
         [Fact]
