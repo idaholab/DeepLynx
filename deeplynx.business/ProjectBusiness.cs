@@ -38,6 +38,7 @@ public class ProjectBusiness : IProjectBusiness
     private readonly INotificationBusiness _notificationBusiness;
     private readonly IOrganizationBusiness _organizationBusiness;
     private readonly IRoleBusiness _roleBusiness;
+    private readonly IUserBusiness _userBusiness;
     private readonly TimeSpan _projectStatsCacheTtl = TimeSpan.FromHours(1);
 
     /// <summary>
@@ -59,7 +60,8 @@ public class ProjectBusiness : IProjectBusiness
         IObjectStorageBusiness objectStorageBusiness, IEventBusiness eventBusiness,
         IOrganizationBusiness organizationBusiness, INotificationBusiness notificationBusiness,
         IFileBusiness fileAzureBusiness,
-        IFileBusinessFactory fileBusinessFactory)
+        IFileBusinessFactory fileBusinessFactory,
+        IUserBusiness userBusiness)
     {
         _context = context;
         _logger = logger;
@@ -72,6 +74,7 @@ public class ProjectBusiness : IProjectBusiness
         _organizationBusiness = organizationBusiness;
         _fileAzureBusiness = fileAzureBusiness;
         _fileBusinessFactory = fileBusinessFactory;
+        _userBusiness = userBusiness;
     }
 
     /// <summary>
@@ -1296,6 +1299,31 @@ public class ProjectBusiness : IProjectBusiness
         await PermissionCachingHelper.InvalidateProjectPermissionsCache(_context, projectId, userId, groupId, _logger);
 
         return true;
+    }
+
+    /// <summary>
+    ///     Admin only: Permanently delete a service account.
+    ///     Accessible by Project, Org, or SysAdmin.
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service account belongs to.</param>
+    /// <param name="projectId">ID of the project the service account belongs to.</param>
+    /// <param name="serviceAccountId">ID of the service account to delete.</param>
+    /// <returns>Boolean true on successful deletion.</returns>
+    /// <exception cref="KeyNotFoundException">Thrown if the service account is not found in the given org/project.</exception>
+    public async Task<bool> DeleteServiceAccount(long organizationId, long projectId, long serviceAccountId)
+    {
+        // Middleware ensures the requesting user is an admin and a member of the provided org and project.
+        // Now ensure the service account in question belongs to that same org and project.
+        var isValidServiceAccount = await _context.Users
+            .AnyAsync(u => u.Id == serviceAccountId
+                && u.AccountType == AccountType.Service
+                && u.ProjectMembers.Any(pm => pm.ProjectId == projectId)
+                && u.OrganizationUsers.Any(ou => ou.OrganizationId == organizationId));
+
+        if (!isValidServiceAccount)
+            throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
+
+        return await _userBusiness.DeleteUser(serviceAccountId);
     }
 
     /// <summary>
