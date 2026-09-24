@@ -337,16 +337,7 @@ public class TokenBusiness : ITokenBusiness
         if (!isValidServiceAccount)
             throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
 
-        var keyToRemove = await _context.ApiKeys
-            .SingleOrDefaultAsync(k => k.Key == key && k.UserId == serviceAccountId);
-
-        if (keyToRemove == null)
-            throw new KeyNotFoundException($"Key {key} not found.");
-
-        _context.ApiKeys.Remove(keyToRemove);
-        await _context.SaveChangesAsync();
-
-        return true;
+        return await DeleteApiKey(serviceAccountId, key);
     }
 
     /// <summary>
