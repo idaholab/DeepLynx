@@ -65,6 +65,7 @@ export const translations = {
       ADDITIONAL_SETTINGS_COMING_SOON: "Additional Settings Coming Soon",
       ADMIN: "Admin",
       ADMIN_OVERVIEW: "Admin Overview",
+      AI_CHAT: "AI Chat",
       ALIAS: "Alias:",
       ALL: "All",
       ALL_AZURE_BLOB_FIELDS_ARE_REQUIRED: "All Azure Blob fields are required",
@@ -229,6 +230,7 @@ export const translations = {
       CLASS_NAME_UPDATED: "Class name updated",
       CLASS_UPDATED_SUCCESSFULLY: "Class updated successfully!",
       CLASSES: "Classes",
+      CLASSES_AND_RELATIONSHIPS: "Classes and Relationships",
       CLEAR: "Clear",
       CLEAR_ALL: "Clear All",
       CLEAR_SEARCH: "Clear search",
@@ -870,6 +872,7 @@ export const translations = {
       KEY: "Key",
       KEY_VALUE: "Key / Value",
       KEEP_SIGNED_IN: "Keep me signed in",
+      KNOWLEDGE_GRAPH: "Knowledge Graph",
       L_RECORDS: "records",
       LABEL: "Label",
       LAST_SYNC: "Last Sync",
@@ -2303,6 +2306,7 @@ export const translations = {
       VIEW_PROJECT_LEVEL_ROLES_AND_PERMISSIONS:
         "View project roles and inherited organization roles. New project roles start with permissions from the organization's seeded User role. Organization roles are read-only at the project level; create a project role for project-specific permissions.",
       VISIT: "Visit",
+      VISUALIZE: "Visualize",
       VULNERABILITY_DISCLOSURE: "Click here for the Vulnerability Disclosure",
       WARNING:
         "All data contained within DOE computer systems is owned by DOE and may be audited, intercepted, recorded, read, copied, or captured in any manner and disclosed in any manner by authorized personnel. " +
@@ -2450,6 +2454,7 @@ export const translations = {
         "Configuraciones adicionales próximamente",
       ADMIN: "Admin",
       ADMIN_OVERVIEW: "Resumen de administración",
+      AI_CHAT: "Chat de AI",
       ADMINISTRATOR_ROLE_WITH_FULL_PERMISSIONS:
         "Rol de administrador con permisos completos",
       ALIAS: "Alias:",
@@ -2615,6 +2620,7 @@ export const translations = {
       CLASS_NAME_UPDATED: "Nombre de la clase actualizado",
       CLASS_UPDATED_SUCCESSFULLY: "Clase actualizada correctamente!",
       CLASSES: "Clases",
+      CLASSES_AND_RELATIONSHIPS: "Clases y Relaciones",
       CLEAR: "Borrar",
       CREATE_AND_MANAGE_USER_GROUPS_FOR_YOUR_ORGANIZATION:
         "Crea y administra grupos de usuarios para tu organización",
@@ -3309,6 +3315,7 @@ export const translations = {
       KEY: "Clave",
       KEY_VALUE: "Clave / Valor",
       KEEP_SIGNED_IN: "Mantenerme conectado",
+      KNOWLEDGE_GRAPH: "Grafo de Conocimiento",
       L_RECORDS: "registros",
       LOADING_CLASSES: "Cargando clases...",
       LOADING_DATASOURCES: "Cargando fuentes de datos...",
@@ -4816,6 +4823,7 @@ export const translations = {
       VIEW_PROJECT_LEVEL_ROLES_AND_PERMISSIONS:
         "Consulta los roles del proyecto y los roles heredados de la organización. Los roles de proyecto nuevos comienzan con los permisos del rol Usuario inicial de la organización. Los roles de organización son de solo lectura a nivel de proyecto; crea un rol de proyecto para permisos específicos del proyecto.",
       VISIT: "Visitar",
+      VISUALIZE: "Visualizar",
       VULNERABILITY_DISCLOSURE:
         "Haz clic aquí para la Divulgación de Vulnerabilidades",
       WARNING:
