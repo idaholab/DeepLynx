@@ -14,21 +14,13 @@ import {
   ProjectMemberResponseDto,
   UserResponseDto,
 } from "@/app/(home)/types/responseDTOs";
-
-// Reuses the existing paginated users endpoint (UserBusiness.GetAllUsersPaginated)
-// with includeServiceAccounts=true, then we filter to accountType === "service"
-// on this side. No new backend endpoint required.
 import { getAllUsers } from "@/app/lib/client_service/user_services.client";
-
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
 /* -------------------------------------------------------------------------- */
 
 interface Props {
   project: ProjectResponseDto | null;
-  // Passed down from ProjectManagementClient, which already fetches this for
-  // ProjectUsersTable — service accounts are ProjectMembers too (Type: "user"),
-  // so we join on MemberId here instead of firing a second members request.
   projectMembers: ProjectMemberResponseDto[];
 }
 
@@ -74,8 +66,6 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
 
   const [searchTerm, setSearchTerm] = useState("");
 
-  /* ---------------------------- Load on mount ---------------------------- */
-
   useEffect(() => {
     if (!organizationId || !projectId) return;
 
@@ -84,20 +74,14 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
     const loadServiceAccounts = async () => {
       setLoading(true);
       try {
-        // getAllUsers(organizationId, projectId, includeArchived, includeServiceAccounts,
-        // includeTestAccounts, pageNumber, pageSize) — pageSize defaults to -1 (all results).
         const { items } = await getAllUsers(
           organizationId,
           projectId,
-          false, // includeArchived
-          true, // includeServiceAccounts
-          false, // includeTestAccounts
+          false,
+          true,
+          false,
         );
 
-        // accountType is present on the wire ("standard" | "service", lowercase)
-        // even though it's missing from the current UserResponseDto type in
-        // responseDTOs.ts. Add it there: accountType: "standard" | "service" | "test";
-        // Cast locally until that type is updated.
         const onlyServiceAccounts = items.filter(
           (u) => (u as UserResponseDto & { accountType?: string }).accountType === "service",
         );
@@ -121,15 +105,9 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId, projectId]);
 
   /* ------------------- Join service accounts <-> members ------------------- */
-  // ProjectMemberResponseDto has no accountType, so it can't identify service
-  // accounts on its own — but every service account IS a ProjectMember (added
-  // via AddMemberToProject(allowServiceAccount: true)), so we can look up each
-  // service account's Role / IsProjectAdmin by matching MemberId === user.id.
-
   const serviceAccounts: ServiceAccountRow[] = useMemo(() => {
     const memberById = new Map(
       projectMembers
@@ -176,17 +154,6 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
   useEffect(() => {
     resetPagination();
   }, [filteredAccounts, resetPagination]);
-
-  /* -------------------------------- Actions -------------------------------- */
-  // Both actions are disabled for now — routing to the create/manage forms
-  // (separate tasks) will be wired up once those pages exist.
-  //
-  // Add Service Account will route to a create form that ultimately calls
-  // InvitationBusiness.CreateAndAddServiceAccountToProject(organizationId, projectId, name, roleId, makeProjectAdmin).
-  //
-  // Manage will route to a management form that supports at minimum calling
-  // ProjectBusiness.DeleteServiceAccount(organizationId, projectId, accountId)
-  // and UpdateProjectMemberRole for role changes.
 
   /* --------------------------------- Render -------------------------------- */
 
