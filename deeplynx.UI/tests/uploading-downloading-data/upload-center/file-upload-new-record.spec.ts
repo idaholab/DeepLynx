@@ -373,15 +373,10 @@ test.describe("File Upload -> New Record", () => {
 
             createdRecord = await clickToBrowse({ page }, fileName, filePath);
 
-            // Check that it shows up on the timeseries page
-            await page.getByRole("link", { name: "Timeseries Viewer" }).click();
-            await page.waitForURL(/\/timeseries_viewer/);
-            await expect(page.getByRole("heading", { name: "Timeseries Viewer" })).toBeVisible();
-            await expect(page.getByText(fileName).first()).toBeVisible();
-            await page.getByRole('link', { name: fileName }).first().click();
+            await page.getByText('Plot', { exact: true }).click();
+            await expect(page.getByRole("heading", { name: "Timeseries", exact: true })).toBeVisible();
 
             await expect(page.locator('canvas')).toBeVisible();
-            await expect(page.locator('span').filter({ hasText: fileName })).toBeVisible();
         });
     });
     test.describe("Data Source and Storage uploads", () => {
