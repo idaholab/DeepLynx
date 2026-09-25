@@ -3,7 +3,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 import { useLanguage } from "@/app/contexts/Language";
@@ -63,7 +62,6 @@ const formatRelativeLastUsed = (value: string | Date | null | undefined): string
 
 const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
   const { t } = useLanguage();
-  const router = useRouter();
   const { organization } = useOrganizationSession();
 
   const organizationId = organization?.organizationId
@@ -180,21 +178,15 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
   }, [filteredAccounts, resetPagination]);
 
   /* -------------------------------- Actions -------------------------------- */
-
-  const handleAddServiceAccount = () => {
-    if (!projectId) return;
-    // Create form (separate task) should ultimately call
-    // InvitationBusiness.CreateAndAddServiceAccountToProject(organizationId, projectId, name, roleId, makeProjectAdmin).
-    router.push(`/project_management/${projectId}/service_accounts/new`);
-  };
-
-  const handleManage = (accountId: number) => {
-    if (!projectId) return;
-    // Management form (separate task) should support at minimum calling
-    // ProjectBusiness.DeleteServiceAccount(organizationId, projectId, accountId)
-    // and UpdateProjectMemberRole for role changes.
-    router.push(`/project_management/${projectId}/service_accounts/${accountId}`);
-  };
+  // Both actions are disabled for now — routing to the create/manage forms
+  // (separate tasks) will be wired up once those pages exist.
+  //
+  // Add Service Account will route to a create form that ultimately calls
+  // InvitationBusiness.CreateAndAddServiceAccountToProject(organizationId, projectId, name, roleId, makeProjectAdmin).
+  //
+  // Manage will route to a management form that supports at minimum calling
+  // ProjectBusiness.DeleteServiceAccount(organizationId, projectId, accountId)
+  // and UpdateProjectMemberRole for role changes.
 
   /* --------------------------------- Render -------------------------------- */
 
@@ -218,8 +210,7 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
 
             <button
               className="btn btn-primary btn-sm sm:btn-md"
-              onClick={handleAddServiceAccount}
-              disabled={!projectId}
+              disabled
             >
               {t.translations.ADD_SERVICE_ACCOUNT}
             </button>
@@ -277,7 +268,7 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
                       <td className="text-right">
                         <button
                           className="btn btn-outline btn-xs sm:btn-sm"
-                          onClick={() => handleManage(account.id)}
+                          disabled
                         >
                           Manage
                         </button>
