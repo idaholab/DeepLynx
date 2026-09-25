@@ -15,6 +15,7 @@ import {
   UserResponseDto,
 } from "@/app/(home)/types/responseDTOs";
 import { getAllUsers } from "@/app/lib/client_service/user_services.client";
+
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
 /* -------------------------------------------------------------------------- */
@@ -27,26 +28,6 @@ interface Props {
 interface ServiceAccountRow extends UserResponseDto {
   isProjectAdmin: boolean;
 }
-
-/* -------------------------------------------------------------------------- */
-/*                                  Helpers                                   */
-/* -------------------------------------------------------------------------- */
-
-const formatRelativeLastUsed = (value: string | Date | null | undefined): string => {
-  if (!value) return "Never";
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "Never";
-
-  const diffMs = Date.now() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMins / 60);
-  const diffDays = Math.floor(diffHours / 24);
-
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins} min${diffMins === 1 ? "" : "s"} ago`;
-  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
-  return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
-};
 
 /* -------------------------------------------------------------------------- */
 /*                        ProjectServiceAccountsTable                        */
@@ -90,10 +71,7 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
       } catch (error) {
         console.error("Failed to load service accounts:", error);
         if (!cancelled) {
-          toast.error(
-            t.translations.UNABLE_TO_LOAD_SERVICE_ACCOUNTS ??
-              "Unable to load service accounts",
-          );
+          toast.error(t.translations.UNABLE_TO_LOAD_SERVICE_ACCOUNTS);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -162,7 +140,7 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
       <div className="card bg-base-100 border border-primary">
         <div className="card-body">
           <h2 className="text-2xl font-bold">
-            Service Accounts
+            {t.translations.SERVICE_ACCOUNTS}
           </h2>
 
           {/* Header */}
@@ -188,10 +166,9 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Service Account</th>
-                  <th>Assigned Project Roles</th>
-                  <th>Last Modified</th>
-                  <th className="text-right">Actions</th>
+                  <th>{t.translations.SERVICE_ACCOUNTS}</th>
+                  <th>{t.translations.ASSIGNED_PROJECT_ROLES}</th>
+                  <th className="text-right">{t.translations.ACTIONS}</th>
                 </tr>
               </thead>
               <tbody>
@@ -215,7 +192,7 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
                           <span className="font-semibold">{account.name}</span>
                           {account.isProjectAdmin && (
                             <span className="badge badge-sm badge-warning">
-                              Admin
+                              {t.translations.ADMIN}
                             </span>
                           )}
                         </span>
@@ -229,15 +206,12 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
                           <span className="text-sm text-base-content/50">—</span>
                         )}
                       </td>
-                      {/* NOTE: still sourced from lastLogin — flagged previously as
-                          the only timestamp available on UserResponseDto. */}
-                      <td>{formatRelativeLastUsed(account.lastLogin)}</td>
                       <td className="text-right">
                         <button
                           className="btn btn-outline btn-xs sm:btn-sm"
                           disabled
                         >
-                          Manage
+                          {t.translations.MANAGE}
                         </button>
                       </td>
                     </tr>

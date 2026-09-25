@@ -129,6 +129,7 @@ export const translations = {
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_LOGO_FROM_PROJECT:
         "Are you sure you want to remove the logo from this project?",
       ARRAY_VALUE_EXAMPLE: '["value1", "value2"]',
+      ASSIGNED_PROJECT_ROLES: "Assigned Project Roles",
       AVAILABLE: "Available",
       AVAILABLE_TIMESERIES_FILES: "Available Timeseries Files",
       AWAITING_ACCEPTANCE: "Awaiting acceptance",
@@ -1975,6 +1976,7 @@ export const translations = {
       SENSITIVITY_LABEL_REMOVED: "Sensitivity label removed",
       SENSITIVITY_LABELS: "Sensitivity Labels",
       SENSITIVITY_LABEL: "Sensitivity Label",
+      SERVICE_ACCOUNT: "Service Account",
       SERVICE_ACCOUNTS: "Service Accounts",
       ASSIGNED_USERS: "Assigned Users",
       ASSIGN_USERS: "Assign Users",
@@ -2504,6 +2506,7 @@ export const translations = {
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_LOGO_FROM_PROJECT:
         "¿Estás seguro de que deseas eliminar el logotipo de este proyecto?",
       ARRAY_VALUE_EXAMPLE: '["valor1", "valor2"]',
+      ASSIGNED_PROJECT_ROLES: "Roles de Proyecto Asignados",
       AVAILABLE: "Disponible",
       AVAILABLE_TIMESERIES_FILES: "Archivos de Series Temporales Disponibles",
       AWAITING_ACCEPTANCE: "En espera de aceptación",
@@ -4444,6 +4447,7 @@ export const translations = {
       SEND_INVITATIONS: "Enviar invitación(es)",
       SENSITIVITY_LABEL_REMOVED: "Etiqueta de sensibilidad eliminada",
       SENSITIVITY_LABELS: "Etiquetas de sensibilidad",
+      SERVICE_ACCOUNT: "Cuentas de Servicio",
       SERVICE_ACCOUNTS: "Cuentas de Servicio",
       ASSIGNED_USERS: "Usuarios asignados",
       ASSIGN_USERS: "Asignar usuarios",
