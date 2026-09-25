@@ -33,8 +33,6 @@ interface Props {
   projectMembers: ProjectMemberResponseDto[];
 }
 
-type StatusFilter = "all" | "active" | "inactive";
-
 interface ServiceAccountRow extends UserResponseDto {
   isProjectAdmin: boolean;
 }
@@ -42,8 +40,6 @@ interface ServiceAccountRow extends UserResponseDto {
 /* -------------------------------------------------------------------------- */
 /*                                  Helpers                                   */
 /* -------------------------------------------------------------------------- */
-
-const isActive = (row: UserResponseDto): boolean => row.isActive && !row.isArchived;
 
 const formatRelativeLastUsed = (value: string | Date | null | undefined): string => {
   if (!value) return "Never";
@@ -79,7 +75,6 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
   const [loading, setLoading] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
 
   /* ---------------------------- Load on mount ---------------------------- */
 
@@ -154,25 +149,16 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
     });
   }, [rawServiceAccounts, projectMembers]);
 
-  /* --------------------------- Search / filter --------------------------- */
+  /* -------------------------------- Search --------------------------------- */
 
   const filteredAccounts = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
+    if (!term) return serviceAccounts;
 
-    return serviceAccounts.filter((account) => {
-      const matchesSearch =
-        !term ||
-        account.name.toLowerCase().includes(term) ||
-        (account.email ?? "").toLowerCase().includes(term);
-
-      const matchesStatus =
-        statusFilter === "all" ||
-        (statusFilter === "active" && isActive(account)) ||
-        (statusFilter === "inactive" && !isActive(account));
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [serviceAccounts, searchTerm, statusFilter]);
+    return serviceAccounts.filter((account) =>
+      account.name.toLowerCase().includes(term),
+    );
+  }, [serviceAccounts, searchTerm]);
 
   /* ------------------------------ Pagination ------------------------------ */
 
@@ -216,27 +202,19 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
     <div className="p-6">
       <div className="card bg-base-100 border border-primary">
         <div className="card-body">
-          {/* Header */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <input
-                type="text"
-                placeholder="Search service accounts..."
-                className="input input-bordered input-sm w-full sm:max-w-xs"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+          <h2 className="text-2xl font-bold">
+            Service Accounts
+          </h2>
 
-              <select
-                className="select select-bordered select-sm w-full sm:w-48"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              >
-                <option value="all">Status: All</option>
-                <option value="active">Status: Active</option>
-                <option value="inactive">Status: Inactive</option>
-              </select>
-            </div>
+          {/* Header */}
+          <div className="mt-4 flex flex-col gap-3 border-b border-base-300/50 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <input
+              type="text"
+              placeholder="Search service accounts..."
+              className="input input-bordered input-sm w-full sm:max-w-xs"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
 
             <button
               className="btn btn-primary btn-sm sm:btn-md"
@@ -253,73 +231,59 @@ const ProjectServiceAccountsTable = ({ project, projectMembers }: Props) => {
               <thead>
                 <tr>
                   <th>Service Account</th>
-                  <th>Status</th>
                   <th>Assigned Project Roles</th>
-                  <th>Last Used</th>
+                  <th>Last Modified</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center">
+                    <td colSpan={4} className="py-8 text-center">
                       <span className="loading loading-spinner loading-md" />
                     </td>
                   </tr>
                 ) : paginatedItems.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-base-content/60">
+                    <td colSpan={4} className="py-8 text-center text-base-content/60">
                       {t.translations.NO_SERVICE_ACCOUNTS_FOUND}
                     </td>
                   </tr>
                 ) : (
-                  paginatedItems.map((account) => {
-                    const active = isActive(account);
-                    return (
-                      <tr key={account.id}>
-                        <td>
-                          <p className="font-semibold">{account.name}</p>
-                          <p className="text-sm text-base-content/60">{account.email}</p>
-                        </td>
-                        <td>
-                          <span
-                            className={`badge ${
-                              active ? "badge-success" : "badge-warning"
-                            } badge-sm font-medium`}
-                          >
-                            {active ? "Active" : "Inactive"}
+                  paginatedItems.map((account) => (
+                    <tr key={account.id}>
+                      <td>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="font-semibold">{account.name}</span>
+                          {account.isProjectAdmin && (
+                            <span className="badge badge-sm badge-warning">
+                              Admin
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td>
+                        {account.role ? (
+                          <span className="badge badge-outline badge-sm">
+                            {account.role}
                           </span>
-                        </td>
-                        <td>
-                          <div className="flex flex-wrap gap-1">
-                            {account.isProjectAdmin && (
-                              <span className="badge badge-outline badge-sm">
-                                Project Admin
-                              </span>
-                            )}
-                            {account.role ? (
-                              <span className="badge badge-outline badge-sm">
-                                {account.role}
-                              </span>
-                            ) : (
-                              !account.isProjectAdmin && (
-                                <span className="text-sm text-base-content/50">—</span>
-                              )
-                            )}
-                          </div>
-                        </td>
-                        <td>{formatRelativeLastUsed(account.lastLogin)}</td>
-                        <td className="text-right">
-                          <button
-                            className="btn btn-outline btn-xs sm:btn-sm"
-                            onClick={() => handleManage(account.id)}
-                          >
-                            Manage
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
+                        ) : (
+                          <span className="text-sm text-base-content/50">—</span>
+                        )}
+                      </td>
+                      {/* NOTE: still sourced from lastLogin — flagged previously as
+                          the only timestamp available on UserResponseDto. */}
+                      <td>{formatRelativeLastUsed(account.lastLogin)}</td>
+                      <td className="text-right">
+                        <button
+                          className="btn btn-outline btn-xs sm:btn-sm"
+                          onClick={() => handleManage(account.id)}
+                        >
+                          Manage
+                        </button>
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
