@@ -305,15 +305,8 @@ function PlotTab({
 
   return (
     <main>
-      <section className="card mt-4 border border-base-300/50 bg-base-100 shadow-sm">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-base-content sm:text-3xl">
-                {t.translations.TIMESERIES}
-              </h1>
-            </div>
-
+      
+          <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-end">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 className="btn btn-primary btn-sm"
@@ -339,8 +332,7 @@ function PlotTab({
               </div>
             </div>
           </div>
-        </div>
-      </section>
+          
 
       {/* Chart Viewer with Series Controls */}
       <section className="flex w-full flex-col gap-6 py-5">
