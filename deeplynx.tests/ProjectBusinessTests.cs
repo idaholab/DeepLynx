@@ -141,7 +141,8 @@ public class ProjectBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,
             _classBusiness, _roleBusiness, _dataSourceBusiness,
-            _objectStorageBusiness, _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _fileAzureBusiness, _fileBusinessFactory.Object);
+            _objectStorageBusiness, _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _fileAzureBusiness, _fileBusinessFactory.Object,
+            _userBusiness);
 
         _relationshipBusiness = new Mock<IRelationshipBusiness>();
 
@@ -3000,6 +3001,114 @@ public class ProjectBusinessTests : IntegrationTestBase
         // Assert
         Assert.Null(await CacheService.Instance
             .GetAsync<ProjectStatResponseDto?>(cacheKey));
+    }
+
+    #endregion
+
+    #region DeleteServiceAccount Tests
+
+    private async Task<User> CreateServiceAccountFixture(long organizationId, long projectId, string name)
+    {
+        var serviceAccount = new User
+        {
+            Name = name,
+            Email = $"service_{Guid.NewGuid()}",
+            Username = $"service_{Guid.NewGuid()}",
+            AccountType = AccountType.Service
+        };
+        Context.Users.Add(serviceAccount);
+        await Context.SaveChangesAsync();
+
+        Context.OrganizationUsers.Add(new OrganizationUser
+        {
+            OrganizationId = organizationId,
+            UserId = serviceAccount.Id
+        });
+        Context.ProjectMembers.Add(new ProjectMember
+        {
+            ProjectId = projectId,
+            UserId = serviceAccount.Id
+        });
+        await Context.SaveChangesAsync();
+
+        return serviceAccount;
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_Succeeds_AndCascadesRelatedRows()
+    {
+        // Arrange
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Doomed Service Account");
+
+        Context.ApiKeys.Add(new ApiKey
+        {
+            UserId = serviceAccount.Id,
+            Key = "test_key",
+            Secret = "test_secret"
+        });
+        await Context.SaveChangesAsync();
+
+        // Act
+        var result = await _projectBusiness.DeleteServiceAccount(oid, pid, serviceAccount.Id);
+
+        // Assert
+        Assert.True(result);
+        Assert.False(await Context.Users.AnyAsync(u => u.Id == serviceAccount.Id));
+        Assert.False(await Context.ApiKeys.AnyAsync(k => k.UserId == serviceAccount.Id));
+        Assert.False(await Context.ProjectMembers.AnyAsync(pm => pm.UserId == serviceAccount.Id));
+        Assert.False(await Context.OrganizationUsers.AnyAsync(ou => ou.UserId == serviceAccount.Id));
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_Fails_WhenAccountNotInGivenProject()
+    {
+        // Arrange - service account belongs to pid, not pid2
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Scoped Service Account");
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.DeleteServiceAccount(oid, pid2, serviceAccount.Id));
+
+        Assert.True(await Context.Users.AnyAsync(u => u.Id == serviceAccount.Id));
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_Fails_WhenAccountNotInGivenOrg()
+    {
+        // Arrange - service account belongs to oid, not oid2
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Org Scoped Service Account");
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.DeleteServiceAccount(oid2, pid, serviceAccount.Id));
+
+        Assert.True(await Context.Users.AnyAsync(u => u.Id == serviceAccount.Id));
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_Fails_WhenTargetIsNotAServiceAccount()
+    {
+        // Arrange - uid is a standard user, add them to the org/project directly
+        Context.OrganizationUsers.Add(new OrganizationUser { OrganizationId = oid, UserId = uid });
+        Context.ProjectMembers.Add(new ProjectMember { ProjectId = pid, UserId = uid });
+        await Context.SaveChangesAsync();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.DeleteServiceAccount(oid, pid, uid));
+
+        Assert.True(await Context.Users.AnyAsync(u => u.Id == uid));
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_Fails_WhenAccountDoesNotExist()
+    {
+        // Arrange
+        var nonExistentServiceAccountId = 99999L;
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.DeleteServiceAccount(oid, pid, nonExistentServiceAccountId));
     }
 
     #endregion

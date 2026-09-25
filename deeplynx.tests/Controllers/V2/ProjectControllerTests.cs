@@ -33,6 +33,7 @@ public class ProjectControllerTests : IDisposable
     private const long OtherUserId = 11L;
     private const long RoleId = 20L;
     private const long GroupId = 30L;
+    private const long ServiceAccountId = 40L;
 
     public ProjectControllerTests()
     {
@@ -899,6 +900,52 @@ public class ProjectControllerTests : IDisposable
     #endregion
 
     // =========================================================================
+    // DeleteServiceAccount Tests
+    // =========================================================================
+
+    #region DeleteServiceAccount Tests
+
+    [Fact]
+    public async Task DeleteServiceAccount_Returns200_OnSuccess()
+    {
+        _mockBusiness.Setup(b => b.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId))
+                     .ReturnsAsync(true);
+
+        var result = await _controller.DeleteServiceAccount(
+            OrgId, ProjectId, ServiceAccountId) as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+        Assert.Equal(true, result.Value);
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_Throws_WhenServiceAccountNotFound()
+    {
+        _mockBusiness.Setup(b => b.DeleteServiceAccount(
+                          It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()))
+                     .ThrowsAsync(new KeyNotFoundException("Service account not found."));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _controller.DeleteServiceAccount(
+            OrgId, ProjectId, ServiceAccountId));
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_PassesParametersToProjectBusinessLayer()
+    {
+        _mockBusiness.Setup(b => b.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId))
+                     .ReturnsAsync(true);
+
+        await _controller.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId);
+
+        _mockBusiness.Verify(
+            b => b.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId),
+            Times.Once);
+    }
+
+    #endregion
+
+    // =========================================================================
     // Auth / Middleware Metadata Tests
     // =========================================================================
 
@@ -1112,6 +1159,21 @@ public class ProjectControllerTests : IDisposable
             "roleId");
 
         AssertHasHttpAttribute(method, "HttpPostAttribute");
+        AssertHasProjectAdminAttribute(method);
+        AssertDoesNotHaveSensitivityEnabledAuthAttribute(method);
+    }
+
+    [Fact]
+    public void DeleteServiceAccount_HasRequiredAuthAttributes()
+    {
+        var method = GetControllerMethod(
+            nameof(ProjectController.DeleteServiceAccount),
+            "organizationId",
+            "projectId",
+            "serviceAccountId");
+
+        AssertHasHttpAttribute(method, "HttpDeleteAttribute");
+        AssertHasAttribute(method, "ForbidServiceAccountsAttribute");
         AssertHasProjectAdminAttribute(method);
         AssertDoesNotHaveSensitivityEnabledAuthAttribute(method);
     }

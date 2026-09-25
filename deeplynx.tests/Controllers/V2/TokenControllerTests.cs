@@ -153,6 +153,59 @@ public class TokenControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task DeleteServiceAccountApiKey_ReturnsBooleanAndForwardsContext()
+    {
+        _mockTokenBusiness
+            .Setup(business => business.DeleteServiceAccountApiKey(
+                UserId,
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey))
+            .ReturnsAsync(true);
+
+        var result = await _controller.DeleteServiceAccountApiKey(
+            OrganizationId,
+            ProjectId,
+            ServiceAccountId,
+            ApiKey);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(true, ok.Value);
+        _mockTokenBusiness.Verify(
+            business => business.DeleteServiceAccountApiKey(
+                UserId,
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccountApiKey_DoesNotConvertBusinessExceptionToLegacyResponse()
+    {
+        var expected = new KeyNotFoundException("missing key");
+        _mockTokenBusiness
+            .Setup(business => business.DeleteServiceAccountApiKey(
+                UserId,
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey))
+            .ThrowsAsync(expected);
+
+        var actual = await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _controller.DeleteServiceAccountApiKey(
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey));
+
+        Assert.Same(expected, actual);
+    }
+
+    [Fact]
     public async Task GetAllUserKeys_ReturnsKeysAndUsesCurrentUser()
     {
         var expected = new PaginatedResponse<string>
@@ -352,6 +405,7 @@ public class TokenControllerTests : IDisposable
         { nameof(TokenController.GenerateServiceAccountApiKey) },
         { nameof(TokenController.GenerateTestAccountApiKey) },
         { nameof(TokenController.DeleteApiKey) },
+        { nameof(TokenController.DeleteServiceAccountApiKey) },
         { nameof(TokenController.GetAllUserKeys) },
         { nameof(TokenController.RevokeAllUserTokens) }
     };

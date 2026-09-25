@@ -122,7 +122,8 @@ public class ObjectStorageBusinessTests : IntegrationTestBase, IClassFixture<Obj
             _mockRoleBusiness.Object,
             _mockDataSourceBusiness.Object,
             _objectStorageBusiness,
-            _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object);
+            _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            new UserBusiness(Context));
     }
 
     #region ObjectStorageResponseDto Tests
