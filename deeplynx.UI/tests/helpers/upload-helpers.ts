@@ -398,6 +398,15 @@ export async function verifyInProject(page: Page, fileName: string) {
   console.warn(`Could not find "${fileName}" in the project overview.`);
 }
 
+export async function navigateToDataCatalog(page: Page) {
+  const dataCatalogLink = page.getByRole("link", {
+    name: "Search",
+    exact: true,
+  });
+  await expect(dataCatalogLink).toBeVisible({ timeout: 15_000 });
+  await dataCatalogLink.click();
+}
+
 export async function dragAndDrop(
   { page }: { page: Page },
   baseFileName: string,
@@ -447,9 +456,7 @@ export async function dragAndDrop(
   ).toBeVisible();
   await verifyInProject(page, fileName);
 
-  const sideBar = page.getByRole("list").filter({ hasText: /^$/ });
-  const dataCatalogButton = sideBar.getByRole("link").nth(1);
-  await dataCatalogButton.click();
+  await navigateToDataCatalog(page);
 
   const recordLink = page
     .getByRole("link", { name: baseFileName, exact: true })
@@ -569,9 +576,7 @@ export async function clickToBrowse(
     })
   }
 
-  const sideBar = page.getByRole("list").filter({ hasText: /^$/ });
-  const dataCatalogButton = sideBar.getByRole("link").nth(1);
-  await dataCatalogButton.click();
+  await navigateToDataCatalog(page);
 
   const recordLink = page
     .getByRole("link", { name: resolvedName, exact: true })

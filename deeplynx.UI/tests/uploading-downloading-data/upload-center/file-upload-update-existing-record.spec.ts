@@ -6,7 +6,7 @@ import * as os from 'os';
 import {
     extractProjectIdFromURL, getOrgIdByName, navigateToUploadCenter,
     deleteRecordIfExists, checkDataSourcesAndStorageDestinations, clickToBrowse, FileTypeConfig,
-    setUp, verifyInProject, parseRecordFromUrl
+    setUp, verifyInProject, parseRecordFromUrl, navigateToDataCatalog
 } from "../../helpers/upload-helpers";
 
 let projectId: string;
@@ -119,9 +119,7 @@ test.describe("File Upload -> Update Existing Record", () => {
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             await verifyInProject(page, fileName);
 
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             const recordLink = page.getByRole('link', { name: fileName, exact: true }).first();
             for (let attempt = 1; attempt <= 2; attempt++) {
@@ -289,9 +287,7 @@ test.describe("File Upload -> Update Existing Record", () => {
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             await verifyInProject(page, replacementFileName);
 
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             const recordLink = page.getByRole('link', { name: replacementFileName, exact: true }).first();
             for (let attempt = 1; attempt <= 2; attempt++) {

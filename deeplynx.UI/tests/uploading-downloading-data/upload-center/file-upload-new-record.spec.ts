@@ -9,7 +9,8 @@ import {
     extractProjectIdFromURL, getOrgIdByName, navigateToUploadCenter,
     deleteRecordIfExists, checkDataSourcesAndStorageDestinations, clickToBrowse, FileTypeConfig, createFakeHdf5, createFakeTdms,
     createMinimalDocx, createMinimalXlsx, createZip, setUp, dragAndDrop, verifyInProject, parseRecordFromUrl, getNonDefaultProject,
-    getNonDefault, checkDataSources, checkStorageDestinations, CreatedMetadata, toSafeFileName, getClass, buildMetadata
+    getNonDefault, checkDataSources, checkStorageDestinations, CreatedMetadata, toSafeFileName, getClass, buildMetadata,
+    navigateToDataCatalog
 } from "../../helpers/upload-helpers";
 
 const TEN_GB = 10 * 1024 * 1024 * 1024;
@@ -261,9 +262,7 @@ test.describe("File Upload -> New Record", () => {
 
             // Visit the data catalog and resolve each uploaded file to its
             // recordId/projectId so we can clean them up afterward.
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             for (const baseName of fileBaseNames) {
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
