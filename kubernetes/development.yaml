@@ -1796,6 +1796,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: deeplynx-service
+                name: deeplynxv3-service
                 port:
                   number: 80
