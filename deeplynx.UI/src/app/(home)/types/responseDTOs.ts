@@ -354,6 +354,7 @@ export type UserResponseDto = {
   name: string;
   email: string;
   username: string;
+  accountType: "standard" | "service" | "test";
   isSysAdmin: boolean;
   isOrgAdmin?: boolean | null;
   isArchived: boolean;
