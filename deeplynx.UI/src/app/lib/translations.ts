@@ -29,6 +29,7 @@ export const translations = {
       ADD_A_LABEL: "Add A Label",
       ADD_MEMBERS: "Add Members",
       ADD_SELECTED: "Add Selected",
+      ADD_SERVICE_ACCOUNT: "Add Service Account",
       MEMBERS_ADDED: "Members added",
       ALL_USERS_ALREADY_IN_THIS_GROUP: "All users are already in this group",
       ADD_DATA_SOURCE: "Add Data Source",
@@ -128,6 +129,7 @@ export const translations = {
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_LOGO_FROM_PROJECT:
         "Are you sure you want to remove the logo from this project?",
       ARRAY_VALUE_EXAMPLE: '["value1", "value2"]',
+      ASSIGNED_PROJECT_ROLES: "Assigned Project Roles",
       AVAILABLE: "Available",
       AVAILABLE_TIMESERIES_FILES: "Available Timeseries Files",
       AWAITING_ACCEPTANCE: "Awaiting acceptance",
@@ -1202,6 +1204,7 @@ export const translations = {
       NO_PERMISSIONS_AVAILABLE: "No Permissions Available",
       NO_PROJECT: "No Project",
       NO_SAVED_SEARCHES_FOUND: "No saved searches found",
+      NO_SERVICE_ACCOUNTS_FOUND: "No service accounts found",
       NO_PROJECT_FOUND: "No Project Found ...",
       NEW: "New",
       NO_CLASSES_FOUND_IN_DATABASE: "No classes were found in the database.",
@@ -1973,6 +1976,8 @@ export const translations = {
       SENSITIVITY_LABEL_REMOVED: "Sensitivity label removed",
       SENSITIVITY_LABELS: "Sensitivity Labels",
       SENSITIVITY_LABEL: "Sensitivity Label",
+      SERVICE_ACCOUNT: "Service Account",
+      SERVICE_ACCOUNTS: "Service Accounts",
       ASSIGNED_USERS: "Assigned Users",
       ASSIGN_USERS: "Assign Users",
       LABEL_ACCESS_BEHAVIOR: "Access behavior",
@@ -2171,6 +2176,7 @@ export const translations = {
       UNABLE_TO_LOAD_USERS: "Unable to load users",
       UNABLE_TO_LOAD_USERS_OR_GROUPS: "Unable to load users or groups",
       UNABLE_TO_LOAD_USERS_TO_GROUPS: "Unable to load users or groups",
+      UNABLE_TO_LOAD_SERVICE_ACCOUNTS: "Unable to load service accounts",
       UNARCHIVE: "Unarchive",
       UNEXPECTED_ERROR_WHILE_PARSING_CSV_FILE:
         "Unexpected error while parsing CSV file",
@@ -2393,6 +2399,7 @@ export const translations = {
       ADD_GROUP: "Agregar grupo",
       ADD_MEMBERS: "Agregar miembros",
       ADD_SELECTED: "Agregar seleccionados",
+      ADD_SERVICE_ACCOUNT: "Agregar Cuenta de Servicio",
       MEMBERS_ADDED: "Miembros agregados",
       ALL_USERS_ALREADY_IN_THIS_GROUP:
         "Todos los usuarios ya están en este grupo",
@@ -2499,6 +2506,7 @@ export const translations = {
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_LOGO_FROM_PROJECT:
         "¿Estás seguro de que deseas eliminar el logotipo de este proyecto?",
       ARRAY_VALUE_EXAMPLE: '["valor1", "valor2"]',
+      ASSIGNED_PROJECT_ROLES: "Roles de Proyecto Asignados",
       AVAILABLE: "Disponible",
       AVAILABLE_TIMESERIES_FILES: "Archivos de Series Temporales Disponibles",
       AWAITING_ACCEPTANCE: "En espera de aceptación",
@@ -3620,6 +3628,7 @@ export const translations = {
       NO_OPTIONS: "Sin opciones",
       NO_ORG_SELECTED: "Ninguna organización seleccionada",
       NO_SAVED_SEARCHES_FOUND: "No se encontraron búsquedas guardadas",
+      NO_SERVICE_ACCOUNTS_FOUND: "No se encontraron cuentas de servicio",
       NO_ORGANIZATION_SELECTED_UNABLE_TO_SAVE_LABEL:
         "No hay una organización seleccionada. No se puede guardar la etiqueta.",
       NO_ORGANIZATION_SELECTED_UNABLE_TO_SAVE_TAG:
@@ -4438,6 +4447,8 @@ export const translations = {
       SEND_INVITATIONS: "Enviar invitación(es)",
       SENSITIVITY_LABEL_REMOVED: "Etiqueta de sensibilidad eliminada",
       SENSITIVITY_LABELS: "Etiquetas de sensibilidad",
+      SERVICE_ACCOUNT: "Cuentas de Servicio",
+      SERVICE_ACCOUNTS: "Cuentas de Servicio",
       ASSIGNED_USERS: "Usuarios asignados",
       ASSIGN_USERS: "Asignar usuarios",
       LABEL_ACCESS_BEHAVIOR: "Comportamiento de acceso",
@@ -4651,6 +4662,8 @@ export const translations = {
         "No se pudieron cargar los usuarios o los grupos",
       UNABLE_TO_LOAD_USERS_TO_GROUPS:
         "No se pudieron cargar los usuarios o los grupos",
+      UNABLE_TO_LOAD_SERVICE_ACCOUNTS: 
+        "No se pudieron cargar las cuentas de servicio",
       UNARCHIVE: "Desarchivar",
       UNEXPECTED_ERROR_WHILE_PARSING_CSV_FILE:
         "Error inesperado al analizar el archivo CSV",

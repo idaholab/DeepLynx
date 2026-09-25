@@ -20,6 +20,7 @@ import DataSources from "./data_source/DataSourcesClient";
 import ProjectTagAndLabelManagementClient from "./tag_management/ProjectTagAndLabelManagementClient";
 import ProjectSensitivityLabelsClient from "./sensitivity_labels/ProjectSensitivityLabelsClient";
 import ProjectSettings from "./settings/ProjectSettings";
+import ProjectServiceAccountsTable from "./service_accounts/ProjectServiceAccountsTable";
 import { getAllPermissions } from "@/app/lib/client_service/permission_services.client";
 import { getAllSensitivityLabelsProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
 
@@ -136,6 +137,15 @@ const ProjectManagementClient = ({
     {
       label: t.translations.SETTINGS,
       content: <ProjectSettings project={editingProject} setProject={setEditingProject} />,
+    },
+    {
+      label: t.translations.SERVICE_ACCOUNTS,
+      content: (
+        <ProjectServiceAccountsTable
+          project={editingProject}
+          projectMembers={projectMembers}
+        />
+      ),
     },
   ];
 
