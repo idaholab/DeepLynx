@@ -6,7 +6,8 @@ import * as os from 'os';
 import {
     parseRecordFromUrl, navigateToUploadCenter,
     deleteRecordIfExists, checkDataSourcesAndStorageDestinations, verifyInProject,
-    getOrgIdByName, getProjectIdByName, createClass, deleteClassIfExists
+    getOrgIdByName, getProjectIdByName, createClass, deleteClassIfExists,
+    navigateToDataCatalog
 } from "../../helpers/upload-helpers";
 
 let orgId: string;
@@ -107,9 +108,7 @@ test.describe("Bulk Metadata", () => {
 
             // Visit the data catalog and resolve each created record's
             // recordId/projectId so we can clean them up afterward.
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             for (const name of bulkFileNames) {
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
@@ -119,9 +118,10 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
@@ -436,9 +436,7 @@ test.describe("Bulk Metadata", () => {
 
                 // Visit the data catalog and resolve each created record's
                 // recordId/projectId so we can clean them up afterward.
-                const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-                const dataCatalogButton = sideBar.getByRole('link').nth(1);
-                await dataCatalogButton.click();
+                await navigateToDataCatalog(page);
 
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
 
@@ -447,9 +445,10 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
@@ -738,9 +737,7 @@ test.describe("Bulk Metadata", () => {
                         const elapsedMs = Date.now() - start;
                         expect(elapsedMs).toBeLessThan(120_000);
 
-                        const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-                        const dataCatalogButton = sideBar.getByRole('link').nth(1);
-                        await dataCatalogButton.click();
+                        await navigateToDataCatalog(page);
 
                         const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
 
@@ -749,9 +746,10 @@ test.describe("Bulk Metadata", () => {
                             if (await clearTermsButton.isVisible()) {
                                 await clearTermsButton.click();
                             }
-                            await page.getByRole('textbox', { name: 'Search' }).click();
-                            await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                            await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                            const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                            await searchBox.click();
+                            await searchBox.fill(name);
+                            await searchBox.press('Enter');
                             await expect(recordLink).toBeVisible({ timeout: 3_000 });
                         }).toPass({ timeout: 30_000 });
 
@@ -846,9 +844,7 @@ test.describe("Bulk Metadata", () => {
                 const elapsedMs = Date.now() - start;
                 expect(elapsedMs).toBeLessThan(120_000);
 
-                const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-                const dataCatalogButton = sideBar.getByRole('link').nth(1);
-                await dataCatalogButton.click();
+                await navigateToDataCatalog(page);
 
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
 
@@ -857,9 +853,10 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 

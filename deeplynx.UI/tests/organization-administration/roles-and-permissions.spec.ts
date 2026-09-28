@@ -5,7 +5,7 @@ import { testApiUrl } from "../api-url";
 // Adjust this base URL to match whichever environment the test config points at.
 
 async function navigateToOrgLevelSensitivityLabelPermissions(page: Page) {
-    await page.getByRole('link', { name: 'Organization Settings' }).click();
+    await page.locator('a[href="/organization_management"]').click();
     await page.getByText('Roles & Permissions').click();
     await page.getByRole('button', { name: 'User User role with limited' }).click();
     await page.getByText('Sensitivity Labels', { exact: true }).click();
