@@ -22,7 +22,7 @@ public interface ITokenBusiness
     Task<List<string>> GetAllUserKeys(long currentUserId);
     Task<PaginatedResponse<string>> GetAllUserKeysPaginated(long currentUserId, PaginatedRequestDto paginatedRequestDto);
     Task<PaginatedResponse<string>> GetAllServiceAccountKeysPaginated(
-        long organizationId, long projectId, PaginatedRequestDto paginatedRequestDto);
+        long organizationId, long projectId, long serviceAccountId, PaginatedRequestDto paginatedRequestDto);
     string HashApiSecret(string rawSecret);
     bool VerifyApiSecret(string providedKey, string storedHash);
     Task<bool> RevokeToken(string jti);

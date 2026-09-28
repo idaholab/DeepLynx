@@ -924,9 +924,9 @@ namespace deeplynx.tests
         #region GetAllServiceAccountKeysPaginated Tests
 
         [Fact]
-        public async Task GetAllServiceAccountKeysPaginated_ReturnsOnlyKeys_ForServiceAccountsInOrgAndProject()
+        public async Task GetAllServiceAccountKeysPaginated_ReturnsOnlyKeys_ForThatServiceAccount()
         {
-            // Arrange - a key on the seeded service account, and a key on a regular user (uid1), both in scope
+            // Arrange - keys on the target service account, plus a key on a different user, both in the DB
             Context.ApiKeys.AddRange(
                 new ApiKey { Key = "SA1", Secret = "s1", UserId = serviceAccountId },
                 new ApiKey { Key = "SA2", Secret = "s2", UserId = serviceAccountId }
@@ -935,13 +935,42 @@ namespace deeplynx.tests
 
             // Act
             var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, serviceAccountId, DefaultPagination());
 
-            // Assert - only the service account's keys come back; uid1's baseline "api-key-123" is excluded
+            // Assert - only the target service account's keys come back; uid1's baseline "api-key-123" is excluded
             Assert.Equal(2, result.TotalCount);
             Assert.Contains("SA1", result.Items);
             Assert.Contains("SA2", result.Items);
             Assert.DoesNotContain("api-key-123", result.Items);
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_ExcludesKeys_BelongingToOtherServiceAccounts()
+        {
+            // Arrange - a second service account in the same org/project, with its own key
+            var otherServiceAccount = new User
+            {
+                Email = "svc2@example.com",
+                Name = "Other Service Account",
+                AccountType = AccountType.Service
+            };
+            Context.Users.Add(otherServiceAccount);
+            await Context.SaveChangesAsync();
+
+            Context.OrganizationUsers.Add(new OrganizationUser { OrganizationId = orgId, UserId = otherServiceAccount.Id });
+            Context.ProjectMembers.Add(new ProjectMember { ProjectId = projectId, UserId = otherServiceAccount.Id });
+            Context.ApiKeys.Add(new ApiKey { Key = "OTHER-SA", Secret = "s1", UserId = otherServiceAccount.Id });
+            Context.ApiKeys.Add(new ApiKey { Key = "SA1", Secret = "s2", UserId = serviceAccountId });
+            await Context.SaveChangesAsync();
+
+            // Act
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, serviceAccountId, DefaultPagination());
+
+            // Assert - only the requested service account's key, not the sibling account's
+            Assert.Equal(1, result.TotalCount);
+            Assert.Contains("SA1", result.Items);
+            Assert.DoesNotContain("OTHER-SA", result.Items);
         }
 
         [Fact]
@@ -954,56 +983,45 @@ namespace deeplynx.tests
 
             // Act
             var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, serviceAccountId, DefaultPagination());
 
             // Assert - Items is List<string> of keys only; secret values must never surface
             Assert.All(result.Items, key => Assert.DoesNotContain("secret", key, StringComparison.OrdinalIgnoreCase));
         }
 
         [Fact]
-        public async Task GetAllServiceAccountKeysPaginated_ExcludesKeys_WhenAccountNotInProject()
+        public async Task GetAllServiceAccountKeysPaginated_Throws_WhenAccountNotInProject()
         {
             // Arrange - a project the service account is NOT a member of
             var otherProject = new Project { Name = "Other Project", OrganizationId = orgId };
             Context.Projects.Add(otherProject);
             await Context.SaveChangesAsync();
 
-            Context.ApiKeys.Add(new ApiKey { Key = "SA1", Secret = "s1", UserId = serviceAccountId });
-            await Context.SaveChangesAsync();
-
-            // Act
-            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, otherProject.Id, DefaultPagination());
-
-            // Assert
-            Assert.Empty(result.Items);
-            Assert.Equal(0, result.TotalCount);
+            // Act & Assert
+            var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                ((interfaces.ITokenBusiness)_tokenBusiness).GetAllServiceAccountKeysPaginated(
+                    orgId, otherProject.Id, serviceAccountId, DefaultPagination()));
+            Assert.Contains("not found", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
-        public async Task GetAllServiceAccountKeysPaginated_ExcludesKeys_WhenAccountNotInOrganization()
+        public async Task GetAllServiceAccountKeysPaginated_Throws_WhenAccountNotInOrganization()
         {
             // Arrange - an org the service account is NOT a member of
             var otherOrg = new Organization { Name = "Other Org" };
             Context.Organizations.Add(otherOrg);
             await Context.SaveChangesAsync();
 
-            Context.ApiKeys.Add(new ApiKey { Key = "SA1", Secret = "s1", UserId = serviceAccountId });
-            await Context.SaveChangesAsync();
-
-            // Act
-            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(otherOrg.Id, projectId, DefaultPagination());
-
-            // Assert
-            Assert.Empty(result.Items);
-            Assert.Equal(0, result.TotalCount);
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                ((interfaces.ITokenBusiness)_tokenBusiness).GetAllServiceAccountKeysPaginated(
+                    otherOrg.Id, projectId, serviceAccountId, DefaultPagination()));
         }
 
         [Fact]
-        public async Task GetAllServiceAccountKeysPaginated_ExcludesKeys_WhenAccountIsNotServiceType()
+        public async Task GetAllServiceAccountKeysPaginated_Throws_WhenAccountIsNotServiceType()
         {
-            // Arrange - a regular user with valid org/project memberships and a key
+            // Arrange - a regular user with valid org/project memberships
             var regularUser = new User
             {
                 Email = "regular-getall@example.com",
@@ -1023,15 +1041,21 @@ namespace deeplynx.tests
                 ProjectId = projectId,
                 UserId = regularUser.Id
             });
-            Context.ApiKeys.Add(new ApiKey { Key = "REG1", Secret = "s1", UserId = regularUser.Id });
             await Context.SaveChangesAsync();
 
-            // Act - memberships are valid, but it's not a service account
-            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+            // Act & Assert - memberships are valid, but it's not a service account
+            await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                ((interfaces.ITokenBusiness)_tokenBusiness).GetAllServiceAccountKeysPaginated(
+                    orgId, projectId, regularUser.Id, DefaultPagination()));
+        }
 
-            // Assert
-            Assert.DoesNotContain("REG1", result.Items);
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_Throws_WhenAccountDoesNotExist()
+        {
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                ((interfaces.ITokenBusiness)_tokenBusiness).GetAllServiceAccountKeysPaginated(
+                    orgId, projectId, serviceAccountId: 99999, paginatedRequestDto: DefaultPagination()));
         }
 
         [Fact]
@@ -1039,7 +1063,7 @@ namespace deeplynx.tests
         {
             // Act - the seeded service account has no keys in this test's arrange
             var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, serviceAccountId, DefaultPagination());
 
             // Assert
             Assert.NotNull(result);
@@ -1066,9 +1090,9 @@ namespace deeplynx.tests
 
             // Act
             var firstPage = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, projectId, pageOne);
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, serviceAccountId, pageOne);
             var secondPage = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, projectId, pageTwo);
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, serviceAccountId, pageTwo);
 
             // Assert
             Assert.Equal(4, firstPage.TotalCount);
@@ -1099,7 +1123,7 @@ namespace deeplynx.tests
 
             // Act
             var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
-                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, serviceAccountId, DefaultPagination());
 
             // Assert - ordered by Id ascending (insertion order), not by key string
             var expectedOrder = new[] { third.Key, first.Key, second.Key };
