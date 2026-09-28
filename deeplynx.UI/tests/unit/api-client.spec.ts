@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { AxiosError, type AxiosAdapter } from "axios";
-import api from "../../src/core/api/api";
+import api from "@/core/api/api";
 
 const originalAuthDisabled =
   process.env.NEXT_PUBLIC_DISABLE_FRONTEND_AUTHENTICATION;

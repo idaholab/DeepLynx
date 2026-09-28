@@ -1,5 +1,5 @@
 import { loadEnvConfig } from "@next/env";
-import { withNexusApiVersion } from "../src/shared/lib/apiVersion";
+import { withNexusApiVersion } from "@/shared/lib/apiVersion";
 
 loadEnvConfig(process.cwd());
 

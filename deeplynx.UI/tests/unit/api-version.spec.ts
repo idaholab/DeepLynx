@@ -7,7 +7,7 @@ import {
   getNexusApiBaseUrl,
   getNexusScalarUrl,
   withNexusApiVersion,
-} from "../../src/shared/lib/apiVersion";
+} from "@/shared/lib/apiVersion";
 
 const originalVersion = process.env.NEXT_PUBLIC_API_VERSION;
 
