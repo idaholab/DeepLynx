@@ -33,7 +33,7 @@ let inflightSession: Promise<Session | null> | null = null;
 
 async function getSessionOnce(): Promise<Session | null> {
   if (!inflightSession) {
-    inflightSession = getSession().finally(() => {
+    inflightSession = getSession({ broadcast: false }).finally(() => {
       inflightSession = null;
     });
   }
