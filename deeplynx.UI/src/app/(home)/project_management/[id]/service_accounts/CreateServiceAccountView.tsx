@@ -160,7 +160,7 @@ const CreateServiceAccountView: React.FC<CreateServiceAccountViewProps> = ({
                       disabled={createLoading}
                     />
                   </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
+                  <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] space-y-2">
                     {rolesLoading ? (
                       <div className="flex justify-center py-8">
                         <span className="loading loading-spinner loading-md" />
