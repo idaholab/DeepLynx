@@ -9,7 +9,8 @@ import {
     extractProjectIdFromURL, getOrgIdByName, navigateToUploadCenter,
     deleteRecordIfExists, checkDataSourcesAndStorageDestinations, clickToBrowse, FileTypeConfig, createFakeHdf5, createFakeTdms,
     createMinimalDocx, createMinimalXlsx, createZip, setUp, dragAndDrop, verifyInProject, parseRecordFromUrl, getNonDefaultProject,
-    getNonDefault, checkDataSources, checkStorageDestinations, CreatedMetadata, toSafeFileName, getClass, buildMetadata
+    getNonDefault, checkDataSources, checkStorageDestinations, CreatedMetadata, toSafeFileName, getClass, buildMetadata,
+    navigateToDataCatalog
 } from "../../helpers/upload-helpers";
 
 const TEN_GB = 10 * 1024 * 1024 * 1024;
@@ -261,9 +262,7 @@ test.describe("File Upload -> New Record", () => {
 
             // Visit the data catalog and resolve each uploaded file to its
             // recordId/projectId so we can clean them up afterward.
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             for (const baseName of fileBaseNames) {
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
@@ -273,9 +272,10 @@ test.describe("File Upload -> New Record", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(baseName);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(baseName);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
@@ -331,9 +331,10 @@ test.describe("File Upload -> New Record", () => {
             ).not.toBeVisible();
 
             await page.getByRole('link', { name: 'Visit' }).first().click();
-            await page.getByRole('textbox', { name: 'Search' }).click();
-            await page.getByRole('textbox', { name: 'Search' }).fill(emptyFileName);
-            await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+            const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+            await searchBox.click();
+            await searchBox.fill(emptyFileName);
+            await searchBox.press('Enter');
 
             await expect(
                 page.getByRole('link', { name: emptyFileName, exact: true }).first()
@@ -372,15 +373,10 @@ test.describe("File Upload -> New Record", () => {
 
             createdRecord = await clickToBrowse({ page }, fileName, filePath);
 
-            // Check that it shows up on the timeseries page
-            await page.getByRole("link", { name: "Timeseries Viewer" }).click();
-            await page.waitForURL(/\/timeseries_viewer/);
-            await expect(page.getByRole("heading", { name: "Timeseries Viewer" })).toBeVisible();
-            await expect(page.getByText(fileName).first()).toBeVisible();
-            await page.getByRole('link', { name: fileName }).first().click();
+            await page.getByText('Plot', { exact: true }).click();
+            await expect(page.getByRole("heading", { name: "Timeseries", exact: true })).toBeVisible();
 
             await expect(page.locator('canvas')).toBeVisible();
-            await expect(page.locator('span').filter({ hasText: fileName })).toBeVisible();
         });
     });
     test.describe("Data Source and Storage uploads", () => {

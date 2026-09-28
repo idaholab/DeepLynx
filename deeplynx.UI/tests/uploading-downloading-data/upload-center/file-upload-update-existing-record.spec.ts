@@ -6,7 +6,7 @@ import * as os from 'os';
 import {
     extractProjectIdFromURL, getOrgIdByName, navigateToUploadCenter,
     deleteRecordIfExists, checkDataSourcesAndStorageDestinations, clickToBrowse, FileTypeConfig,
-    setUp, verifyInProject, parseRecordFromUrl
+    setUp, verifyInProject, parseRecordFromUrl, navigateToDataCatalog
 } from "../../helpers/upload-helpers";
 
 let projectId: string;
@@ -119,15 +119,14 @@ test.describe("File Upload -> Update Existing Record", () => {
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             await verifyInProject(page, fileName);
 
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             const recordLink = page.getByRole('link', { name: fileName, exact: true }).first();
             for (let attempt = 1; attempt <= 2; attempt++) {
-                await page.getByRole('textbox', { name: 'Search' }).click();
-                await page.getByRole('textbox', { name: 'Search' }).fill(fileName);
-                await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                await searchBox.click();
+                await searchBox.fill(fileName);
+                await searchBox.press('Enter');
                 try {
                     await expect(page.locator('span').filter({ hasText: fileName })).toBeVisible(); // search term success
                     await expect(recordLink).toBeVisible(); // file visible
@@ -159,8 +158,9 @@ test.describe("File Upload -> Update Existing Record", () => {
         } | null = null;
 
         test.beforeEach(async ({}, testInfo) => {
-            originalFileName = `update-record-original-${testInfo.testId}.txt`;
-            replacementFileName = `update-record-replacement-${testInfo.testId}.txt`;
+            const runSuffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            originalFileName = `update-record-original-${testInfo.testId}-${runSuffix}.txt`;
+            replacementFileName = `update-record-replacement-${testInfo.testId}-${runSuffix}.txt`;
 
             originalFilePath = path.join(os.tmpdir(), originalFileName);
             replacementFilePath = path.join(os.tmpdir(), replacementFileName);
@@ -287,15 +287,14 @@ test.describe("File Upload -> Update Existing Record", () => {
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             await verifyInProject(page, replacementFileName);
 
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             const recordLink = page.getByRole('link', { name: replacementFileName, exact: true }).first();
             for (let attempt = 1; attempt <= 2; attempt++) {
-                await page.getByRole('textbox', { name: 'Search' }).click();
-                await page.getByRole('textbox', { name: 'Search' }).fill(replacementFileName);
-                await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                await searchBox.click();
+                await searchBox.fill(replacementFileName);
+                await searchBox.press('Enter');
                 try {
                     await expect(page.locator('span').filter({ hasText: replacementFileName })).toBeVisible(); // search term success
                     await expect(recordLink).toBeVisible(); // file visible

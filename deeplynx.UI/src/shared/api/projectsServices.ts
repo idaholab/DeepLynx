@@ -11,7 +11,8 @@ import {
   ProjectResponseDto,
   PaginatedResponse,
   ProjectStatResponseDto,
-  ProjectMemberResponseDto
+  ProjectMemberResponseDto,
+  UserResponseDto
 } from "@/shared/types/responseDTOs";
 import api from "@/core/api/api";
 import {
@@ -403,6 +404,35 @@ export async function addMemberToProject(
     return res.data;
   } catch (error) {
     console.error(`Error adding member to project ${projectId}:`, error);
+    throw error;
+  }
+}
+
+/**
+ * Create a service account and add it to a project with a role or admin privilege
+ * @param organizationId - The ID of the organization
+ * @param projectId - The ID of the project
+ * @param name - The service account's name
+ * @param roleId - The role to assign (ignored when makeProjectAdmin is true)
+ * @param makeProjectAdmin - Whether to grant project admin privileges instead of a role
+ * @returns Promise with the newly-created service account
+ */
+export async function addServiceAccountToProject(
+  organizationId: number,
+  projectId: number,
+  name: string,
+  roleId?: number,
+  makeProjectAdmin: boolean = false
+): Promise<UserResponseDto> {
+  try {
+    const res = await api.post(
+      `/organizations/${organizationId}/projects/${projectId}/invite/serviceAccount`,
+      null,
+      { params: { name, roleId, makeProjectAdmin } }
+    );
+    return res.data;
+  } catch (error) {
+    console.error(`Error creating service account for project ${projectId}:`, error);
     throw error;
   }
 }
