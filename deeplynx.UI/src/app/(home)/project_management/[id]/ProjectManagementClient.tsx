@@ -40,7 +40,7 @@ const ProjectManagementClient = ({
   const [activeTab, setActiveTab] = useState("");
   const { t } = useLanguage();
   const { project: sessionProject, setProject } = useProjectSession();
-  const [editingProject, setEditingProject] = useState(project); 
+  const [editingProject, setEditingProject] = useState(project);
   const [labels, setLabels] = useState<SensitivityLabelsDto[]>([]);
   const [permissions, setPermissions] = useState(projectPermissions);
 
@@ -141,10 +141,7 @@ const ProjectManagementClient = ({
     {
       label: t.translations.SERVICE_ACCOUNTS,
       content: (
-        <ProjectServiceAccountsTable
-          project={editingProject}
-          projectMembers={projectMembers}
-        />
+        <ProjectServiceAccountsTable project={editingProject} />
       ),
     },
   ];
