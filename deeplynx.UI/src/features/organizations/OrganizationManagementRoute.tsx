@@ -103,7 +103,7 @@ export const organizationManagementLoader: LoaderFunction = async ({ request }) 
   } satisfies LoaderData;
 };
 
-export default function OrganizationManagementAdapter() {
+export default function OrganizationManagementRoute() {
   const data = useLoaderData() as LoaderData;
   return (
     <OrganizationManagmentClient

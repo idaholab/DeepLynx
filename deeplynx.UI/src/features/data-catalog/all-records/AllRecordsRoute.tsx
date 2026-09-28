@@ -1,6 +1,6 @@
 // page.tsx today: reads fromProject/search from searchParams, organizationId
 // from the org cookie (falls back to auth() session, unreachable client-side
-// in practice — see DataSchemaAdapter), fetches getAllProjectsServer, and
+// in practice — see DataSchemaRoute), fetches getAllProjectsServer, and
 // renders <AllRecordsClient initialProjects initialSelectedProjects initialSearchTerm />.
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
 import AllRecordsClient from "@/features/data-catalog/all-records/AllRecordsClient";
@@ -26,7 +26,7 @@ export const allRecordsLoader: LoaderFunction = async ({ request }) => {
   return { initialProjects, initialSelectedProjects, initialSearchTerm } satisfies LoaderData;
 };
 
-export default function AllRecordsAdapter() {
+export default function AllRecordsRoute() {
   const { initialProjects, initialSelectedProjects, initialSearchTerm } =
     useLoaderData() as LoaderData;
   return (

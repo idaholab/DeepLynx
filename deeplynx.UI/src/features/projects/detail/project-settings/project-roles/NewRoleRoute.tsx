@@ -3,7 +3,7 @@
 import { useParams } from "react-router-dom";
 import NotFound from "@/core/router/NotFound";
 
-export default function NewRoleAdapter() {
+export default function NewRoleRoute() {
   const { id } = useParams<{ id: string }>();
   if (!id) return <NotFound />;
   return <div>Place holder</div>;

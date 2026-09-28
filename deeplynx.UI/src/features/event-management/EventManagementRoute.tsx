@@ -22,7 +22,7 @@ export const eventManagementLoader: LoaderFunction = async () => {
   return { initialProjects, initialSelectedProjects } satisfies LoaderData;
 };
 
-export default function EventManagementAdapter() {
+export default function EventManagementRoute() {
   const { initialProjects, initialSelectedProjects } = useLoaderData() as LoaderData;
   return (
     <section>

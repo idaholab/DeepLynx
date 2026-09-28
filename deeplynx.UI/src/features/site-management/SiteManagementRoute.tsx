@@ -55,7 +55,7 @@ export const siteManagementLoader: LoaderFunction = async () => {
   } satisfies LoaderData;
 };
 
-export default function SiteManagementAdapter() {
+export default function SiteManagementRoute() {
   const data = useLoaderData() as LoaderData;
   return (
     <SysAdminClient

@@ -2,6 +2,6 @@
 // No data fetch, no props — a route adapter is just a re-export.
 import UploadCenterClient from "@/features/upload-center/UploadCenterClient";
 
-export default function UploadCenterAdapter() {
+export default function UploadCenterRoute() {
   return <UploadCenterClient />;
 }

@@ -11,7 +11,7 @@ export const newCollectionLoader: LoaderFunction = async () => {
   return requireRecordCollectionsContext() satisfies LoaderData;
 };
 
-export default function NewCollectionAdapter() {
+export default function NewCollectionRoute() {
   const { organizationId, projectId } = useLoaderData() as LoaderData;
   return <NewCollectionClient organizationId={organizationId} projectId={projectId} />;
 }

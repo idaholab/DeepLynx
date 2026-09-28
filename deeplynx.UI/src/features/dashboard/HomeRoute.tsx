@@ -27,7 +27,7 @@ export const homeLoader: LoaderFunction = async () => {
   return { projects } satisfies LoaderData;
 };
 
-export default function HomeAdapter() {
+export default function HomeRoute() {
   const { projects } = useLoaderData() as LoaderData;
   return <HomeDashboardClient initialProjects={projects} />;
 }

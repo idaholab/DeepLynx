@@ -31,7 +31,7 @@ export const projectDetailLoader: LoaderFunction = async ({ params }) => {
   return { notFound: false, initialProject, projectId: id } satisfies LoaderData;
 };
 
-export default function ProjectDetailAdapter() {
+export default function ProjectDetailRoute() {
   const data = useLoaderData() as LoaderData;
   if (data.notFound) return <NotFound />;
   return <ProjectDetailClient initialProject={data.initialProject} projectId={data.projectId} />;

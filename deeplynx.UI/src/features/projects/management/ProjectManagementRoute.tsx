@@ -56,7 +56,7 @@ export const projectManagementLoader: LoaderFunction = async ({ params }) => {
   try {
     project = await getProject(organizationId, projectId, true);
   } catch (e) {
-    console.error("[ProjectManagementAdapter] getProject failed:", e);
+    console.error("[ProjectManagementRoute] getProject failed:", e);
   }
 
   try {
@@ -88,7 +88,7 @@ export const projectManagementLoader: LoaderFunction = async ({ params }) => {
   } satisfies LoaderData;
 };
 
-export default function ProjectManagementAdapter() {
+export default function ProjectManagementRoute() {
   const data = useLoaderData() as LoaderData;
   if (data.notFound) return <NotFound />;
   return (

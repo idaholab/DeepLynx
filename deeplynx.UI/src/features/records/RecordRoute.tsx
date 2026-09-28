@@ -4,7 +4,7 @@
 import { useSearchParams } from "react-router-dom";
 import RecordViewClient from "@/features/records/RecordViewClient";
 
-export default function RecordAdapter() {
+export default function RecordRoute() {
   const [searchParams] = useSearchParams();
   const recordId = searchParams.get("recordId") ?? "";
   const projectId = searchParams.get("projectId") ?? "";

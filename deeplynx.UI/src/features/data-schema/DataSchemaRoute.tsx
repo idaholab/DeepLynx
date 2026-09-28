@@ -6,7 +6,7 @@
 import DataSchema from "@/features/data-schema/components/DataSchema";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
-export default function DataSchemaAdapter() {
+export default function DataSchemaRoute() {
   const { organization } = useOrganizationSession();
   const organizationId = organization
     ? Number(organization.organizationId)

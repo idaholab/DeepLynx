@@ -25,7 +25,7 @@ export const recordCollectionsLoader: LoaderFunction = async () => {
   return { organizationId, projectId, initialRecordCollectionsPage } satisfies LoaderData;
 };
 
-export default function RecordCollectionsAdapter() {
+export default function RecordCollectionsRoute() {
   const data = useLoaderData() as LoaderData;
   return (
     <RecordCollectionsClient

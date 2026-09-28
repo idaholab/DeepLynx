@@ -25,7 +25,7 @@ export const router = createBrowserRouter([
       {
         index: true,
         lazy: () =>
-          import("./router/adapters/HomeAdapter").then((m) => ({
+          import("@/features/dashboard/HomeRoute").then((m) => ({
             Component: m.default,
             loader: m.homeLoader,
           })),
@@ -33,7 +33,7 @@ export const router = createBrowserRouter([
       {
         path: "data_catalog/all_records",
         lazy: () =>
-          import("./router/adapters/AllRecordsAdapter").then((m) => ({
+          import("@/features/data-catalog/all-records/AllRecordsRoute").then((m) => ({
             Component: m.default,
             loader: m.allRecordsLoader,
           })),
@@ -41,7 +41,7 @@ export const router = createBrowserRouter([
       {
         path: "data_catalog/query_builder",
         lazy: () =>
-          import("./router/adapters/QueryBuilderAdapter").then((m) => ({
+          import("@/features/data-catalog/query-builder/QueryBuilderRoute").then((m) => ({
             Component: m.default,
             loader: m.queryBuilderLoader,
           })),
@@ -49,14 +49,14 @@ export const router = createBrowserRouter([
       {
         path: "data_schema",
         lazy: () =>
-          import("./router/adapters/DataSchemaAdapter").then((m) => ({
+          import("@/features/data-schema/DataSchemaRoute").then((m) => ({
             Component: m.default,
           })),
       },
       {
         path: "event_management",
         lazy: () =>
-          import("./router/adapters/EventManagementAdapter").then((m) => ({
+          import("@/features/event-management/EventManagementRoute").then((m) => ({
             Component: m.default,
             loader: m.eventManagementLoader,
           })),
@@ -64,7 +64,7 @@ export const router = createBrowserRouter([
       {
         path: "organization_management",
         lazy: () =>
-          import("./router/adapters/OrganizationManagementAdapter").then((m) => ({
+          import("@/features/organizations/OrganizationManagementRoute").then((m) => ({
             Component: m.default,
             loader: m.organizationManagementLoader,
           })),
@@ -72,7 +72,7 @@ export const router = createBrowserRouter([
       {
         path: "project/:id",
         lazy: () =>
-          import("./router/adapters/ProjectDetailAdapter").then((m) => ({
+          import("@/features/projects/detail/ProjectDetailRoute").then((m) => ({
             Component: m.default,
             loader: m.projectDetailLoader,
           })),
@@ -80,7 +80,7 @@ export const router = createBrowserRouter([
       {
         path: "project/:id/project_settings",
         lazy: () =>
-          import("./router/adapters/ProjectSettingsAdapter").then((m) => ({
+          import("@/features/projects/detail/project-settings/ProjectSettingsRoute").then((m) => ({
             Component: m.default,
             loader: m.projectSettingsLoader,
           })),
@@ -88,21 +88,21 @@ export const router = createBrowserRouter([
       {
         path: "project/:id/project_settings/project_roles",
         lazy: () =>
-          import("./router/adapters/ProjectRolesAdapter").then((m) => ({
+          import("@/features/projects/detail/project-settings/project-roles/ProjectRolesRoute").then((m) => ({
             Component: m.default,
           })),
       },
       {
         path: "project/:id/project_settings/project_roles/new_role",
         lazy: () =>
-          import("./router/adapters/NewRoleAdapter").then((m) => ({
+          import("@/features/projects/detail/project-settings/project-roles/NewRoleRoute").then((m) => ({
             Component: m.default,
           })),
       },
       {
         path: "project_management/:id",
         lazy: () =>
-          import("./router/adapters/ProjectManagementAdapter").then((m) => ({
+          import("@/features/projects/management/ProjectManagementRoute").then((m) => ({
             Component: m.default,
             loader: m.projectManagementLoader,
           })),
@@ -110,14 +110,14 @@ export const router = createBrowserRouter([
       {
         path: "record",
         lazy: () =>
-          import("./router/adapters/RecordAdapter").then((m) => ({
+          import("@/features/records/RecordRoute").then((m) => ({
             Component: m.default,
           })),
       },
       {
         path: "record_collections",
         lazy: () =>
-          import("./router/adapters/RecordCollectionsAdapter").then((m) => ({
+          import("@/features/record-collections/RecordCollectionsRoute").then((m) => ({
             Component: m.default,
             loader: m.recordCollectionsLoader,
           })),
@@ -125,7 +125,7 @@ export const router = createBrowserRouter([
       {
         path: "record_collections/:collectionId",
         lazy: () =>
-          import("./router/adapters/CollectionDetailsAdapter").then((m) => ({
+          import("@/features/record-collections/collection-details/CollectionDetailsRoute").then((m) => ({
             Component: m.default,
             loader: m.collectionDetailsLoader,
           })),
@@ -133,7 +133,7 @@ export const router = createBrowserRouter([
       {
         path: "record_collections/new_collection",
         lazy: () =>
-          import("./router/adapters/NewCollectionAdapter").then((m) => ({
+          import("@/features/record-collections/new-collection/NewCollectionRoute").then((m) => ({
             Component: m.default,
             loader: m.newCollectionLoader,
           })),
@@ -141,7 +141,7 @@ export const router = createBrowserRouter([
       {
         path: "site_management",
         lazy: () =>
-          import("./router/adapters/SiteManagementAdapter").then((m) => ({
+          import("@/features/site-management/SiteManagementRoute").then((m) => ({
             Component: m.default,
             loader: m.siteManagementLoader,
           })),
@@ -149,7 +149,7 @@ export const router = createBrowserRouter([
       {
         path: "upload_center",
         lazy: () =>
-          import("./router/adapters/UploadCenterAdapter").then((m) => ({
+          import("@/features/upload-center/UploadCenterRoute").then((m) => ({
             Component: m.default,
           })),
       },
@@ -211,7 +211,7 @@ export const router = createBrowserRouter([
       {
         index: true,
         lazy: () =>
-          import("./router/adapters/SelectOrgAdapter").then((m) => ({
+          import("@/features/auth/select-org/SelectOrgRoute").then((m) => ({
             Component: m.default,
             loader: m.selectOrgLoader,
           })),

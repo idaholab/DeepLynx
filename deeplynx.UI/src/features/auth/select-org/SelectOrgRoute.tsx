@@ -31,7 +31,7 @@ export const selectOrgLoader: LoaderFunction = async () => {
   return { organizations, initialUsersByOrg } satisfies LoaderData;
 };
 
-export default function SelectOrgAdapter() {
+export default function SelectOrgRoute() {
   const { organizations, initialUsersByOrg } = useLoaderData() as LoaderData;
   const { data: session, status } = useSafeSession();
   const isAuthDisabled =

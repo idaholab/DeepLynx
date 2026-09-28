@@ -50,7 +50,7 @@ export const collectionDetailsLoader: LoaderFunction = async ({ params }) => {
   } satisfies LoaderData;
 };
 
-export default function CollectionDetailsAdapter() {
+export default function CollectionDetailsRoute() {
   const data = useLoaderData() as LoaderData;
   if (data.notFound) return <NotFound />;
   return (

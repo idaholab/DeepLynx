@@ -41,7 +41,7 @@ export const queryBuilderLoader: LoaderFunction = async ({ request }) => {
   } satisfies LoaderData;
 };
 
-export default function QueryBuilderAdapter() {
+export default function QueryBuilderRoute() {
   const { initialProjects, initialSelectedProjects, initialSearchTerm, organizationId, savedSearchId } =
     useLoaderData() as LoaderData;
   return (

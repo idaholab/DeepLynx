@@ -31,7 +31,7 @@ export const projectSettingsLoader: LoaderFunction = async ({ params }) => {
   return { notFound: false, projects, initialProject } satisfies LoaderData;
 };
 
-export default function ProjectSettingsAdapter() {
+export default function ProjectSettingsRoute() {
   const data = useLoaderData() as LoaderData;
   if (data.notFound) return <NotFound />;
   return <ProjectSettingsClient projects={data.projects} initialProject={data.initialProject} />;
