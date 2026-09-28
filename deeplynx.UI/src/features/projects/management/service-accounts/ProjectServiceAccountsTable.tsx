@@ -191,11 +191,13 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
 
   const filteredAccounts = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (!term) return serviceAccounts;
+    const accounts = term
+      ? serviceAccounts.filter((account) =>
+          account.name.toLowerCase().includes(term),
+        )
+      : serviceAccounts;
 
-    return serviceAccounts.filter((account) =>
-      account.name.toLowerCase().includes(term),
-    );
+    return [...accounts].sort((a, b) => a.name.localeCompare(b.name));
   }, [serviceAccounts, searchTerm]);
 
   /* ------------------------------ Pagination ------------------------------ */
