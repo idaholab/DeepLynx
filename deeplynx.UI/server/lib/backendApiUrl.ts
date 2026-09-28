@@ -3,7 +3,7 @@
 // Express port of src/app/lib/server_service/backend-api-url.server.ts —
 // identical logic, minus the "server-only" import guard (meaningless outside
 // a Next bundle; this file only ever runs on the Node host).
-import { appendNexusApiPath, withNexusApiVersion } from "../../src/app/lib/api-version";
+import { appendNexusApiPath, withNexusApiVersion } from "../../src/shared/lib/apiVersion";
 
 let backendApiBaseUrl: string | null = null;
 

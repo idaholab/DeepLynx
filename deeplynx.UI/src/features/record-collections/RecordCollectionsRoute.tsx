@@ -1,0 +1,37 @@
+// page.tsx today: gets {organizationId, projectId} via
+// getRecordCollectionsRouteContext(), fetches the first page of record
+// collections, renders <RecordCollectionsClient organizationId projectId initialRecordCollectionsPage />.
+import { useLoaderData, type LoaderFunction } from "react-router-dom";
+import RecordCollectionsClient from "@/features/record-collections/RecordCollectionsClient";
+import { COLLECTIONS_DASHBOARD_PER_PAGE } from "@/features/record-collections/components/recordCollections.constants";
+import { PaginatedRecordCollectionsResponseDto } from "@/shared/types/responseDTOs";
+import { getAllRecordCollections } from "@/shared/api/recordCollectionServices";
+import { requireRecordCollectionsContext } from "@/core/router/session";
+
+type LoaderData = {
+  organizationId: number;
+  projectId: number;
+  initialRecordCollectionsPage: PaginatedRecordCollectionsResponseDto;
+};
+
+export const recordCollectionsLoader: LoaderFunction = async () => {
+  const { organizationId, projectId } = requireRecordCollectionsContext();
+  const initialRecordCollectionsPage = await getAllRecordCollections(organizationId, projectId, {
+    pageNumber: 1,
+    pageSize: COLLECTIONS_DASHBOARD_PER_PAGE,
+    sort: "updatedDesc",
+  });
+
+  return { organizationId, projectId, initialRecordCollectionsPage } satisfies LoaderData;
+};
+
+export default function RecordCollectionsRoute() {
+  const data = useLoaderData() as LoaderData;
+  return (
+    <RecordCollectionsClient
+      organizationId={data.organizationId}
+      projectId={data.projectId}
+      initialRecordCollectionsPage={data.initialRecordCollectionsPage}
+    />
+  );
+}

@@ -4,18 +4,22 @@ A Vite + React Router single-page app, served in production by a thin Node/Expre
 
 ## Architecture
 
-- **Browser app** (`src/`): a Vite-built SPA. Entry is `src/main.tsx` → `src/router.tsx` (`createBrowserRouter`). Routes render through `src/router/adapters/**`, which replace Next's server-component data fetching with React Router loaders.
+- **Browser app** (`src/`): a Vite-built SPA. Entry is `src/main.tsx` → `src/core/router/routes.tsx` (`createBrowserRouter`). Routes render through per-feature `src/features/<feature>/**/<Name>Route.tsx` modules, which replace Next's server-component data fetching with React Router loaders.
 - **Thin Node/Express host** (`server/index.ts`): the only server this app runs. In production it serves the built `dist/` assets, falls back to `dist/index.html` for any unmatched `GET`/`HEAD` route (client-side routing), and hosts:
   - `/api/auth/*` — Auth.js via `@auth/express` (`server/auth.express.ts`), the Okta OIDC flow, session/JWT handling.
   - A handful of residual routes (`server/routes/*`) that must run on the server: Insight proxying, organization/project logo storage, OAuth device-flow authorize, and a dev-only debug router (disabled when `NODE_ENV=production`).
+- Source layout (feature-based):
+  - `src/core/` — app infrastructure: `router/` (routes, layouts, auth guard), `providers/` (React contexts), `auth/` and `api/` (the two seams below).
+  - `src/features/<feature>/` — everything one feature needs (pages, components, hooks, feature-only API clients and types). A feature may import from `shared/` and `core/`, never from another feature (enforced by ESLint `import/no-restricted-paths`).
+  - `src/shared/` — code used by two or more features (`components/`, `hooks/`, `api/`, `types/`, `lib/`, `themes/`). Move code here only once a second feature needs it.
 - Compat shims (`src/compat/next-navigation.tsx`, `next-link.tsx`, `next-image.tsx`), aliased in `vite.config.ts`'s `resolve.alias` (and mirrored in `tsconfig.json`'s `paths`), let a large set of unmigrated component files keep their original `next/navigation`/`next/link`/`next/image` imports without depending on the `next` package.
 
 ## The two seams
 
 Any change touching session/auth or backend API calls should go through one of these — never add a new direct dependency on an auth library or a new ad-hoc `fetch`/`axios` call site outside them:
 
-- **Auth seam**: `useSafeSession` (`src/app/hooks/useSafeSession.ts`) + the Axios interceptor in `src/app/lib/client_service/api.ts`. Both currently sit on `next-auth/react`'s client hooks (`useSession`, `signIn`, `signOut`), talking to `/api/auth/*` on the Express host.
-- **API seam**: `src/app/lib/client_service/api.ts`, a config-driven Axios instance. Browser-visible request paths are preserved from the Next-era app.
+- **Auth seam**: `useSafeSession` (`src/core/auth/useSafeSession.ts`) + the Axios interceptor in `src/core/api/api.ts`. Both currently sit on `next-auth/react`'s client hooks (`useSession`, `signIn`, `signOut`), talking to `/api/auth/*` on the Express host.
+- **API seam**: `src/core/api/api.ts`, a config-driven Axios instance. Browser-visible request paths are preserved from the Next-era app.
 
 Keeping all call sites behind these two seams is what makes a later architecture change (e.g. moving the Insight/logo/OAuth handlers into `deeplynx.api`, or swapping Auth.js for `@okta/okta-react`) a change to the seam only, not a rewrite of dozens of components.
 

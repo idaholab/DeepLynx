@@ -34,8 +34,7 @@
   },
   "include": [
     "**/*.ts",
-    "**/*.tsx",
-    "src/app/(home)/components/WidgetCards"
+    "**/*.tsx"
   ],
   "exclude": [
     "node_modules"
