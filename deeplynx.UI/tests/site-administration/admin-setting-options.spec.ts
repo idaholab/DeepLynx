@@ -5,22 +5,6 @@ import { sysAdmin, orgAdminA, projectAdminX, standardUserX, ORGS, PROJECTS } fro
 // settings visibility scales down correctly with role: sysAdmin sees
 // everything, down to standardUserX who sees no settings at all.
 //
-// NOTE: "Site Management" (sysAdmin-only) and "Management" (org-admin) are
-// no longer standalone top-level links with the names this suite originally
-// assumed ("Admin Settings" / "Organization Settings"):
-//   - Site Management lives inside the header avatar dropdown menu
-//     (opened via the "User menu" button) — it is not visible until that
-//     dropdown is open.
-//   - Management is a sidebar item under the "Organization" section,
-//     visible directly, no dropdown needed.
-// Both are targeted by href here rather than by visible text, since their
-// rendered text comes from translation keys (SITE_MANAGEMENT / MANAGEMENT)
-// that aren't confirmed to literally read "Admin Settings" / "Organization
-// Settings". If you'd like these targeted by accessible name instead, add
-// an aria-label to each Link (matching the aria-label="Project Settings"
-// pattern already used in SideMenu.tsx) and swap the locators below for
-// page.getByRole("link", { name: ... }).
-//
 // sysAdmin and orgAdminA have no provisioned project of their own, so
 // actingProject is used to put them on a project dashboard — otherwise
 // "Project Settings" would never be reachable to check for either of them.
