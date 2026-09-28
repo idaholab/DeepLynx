@@ -160,7 +160,10 @@ const CreateServiceAccountView: React.FC<CreateServiceAccountViewProps> = ({
                       disabled={createLoading}
                     />
                   </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] space-y-2">
+                  {/* Negative margin + matching padding lets the scrollbar sit in that */}
+                  {/* reclaimed space, so items keep the same width as the siblings above */}
+                  {/* instead of shrinking to make room for it. */}
+                  <div className="flex-1 min-h-0 overflow-y-auto -mr-1 pr-1 space-y-2">
                     {rolesLoading ? (
                       <div className="flex justify-center py-8">
                         <span className="loading loading-spinner loading-md" />
