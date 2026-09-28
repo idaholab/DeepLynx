@@ -73,7 +73,7 @@ const CreateServiceAccountView: React.FC<CreateServiceAccountViewProps> = ({
                 <label className="label mb-1">
                   <span className="label-text font-semibold">
                     {t.translations.SERVICE_ACCOUNT_NAME}{" "}
-                    <span className="text-error mr-1.5">*</span>
+                    <span className="text-error mr-2">*</span>
                   </span>
                 </label>
                 <input
