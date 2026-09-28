@@ -1,4 +1,4 @@
-// src/app/(home)/record/RecordViewClient.tsx
+// src/features/records/RecordViewClient.tsx
 
 "use client";
 import Tabs from "@/shared/components/Tabs";

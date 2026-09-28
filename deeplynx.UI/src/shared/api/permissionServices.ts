@@ -1,4 +1,4 @@
-// src/app/lib/client_service/permission_services.ts
+// src/shared/api/permissionServices.ts
 
 import {
   CreatePermissionRequestDto,

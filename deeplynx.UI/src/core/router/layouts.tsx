@@ -1,4 +1,4 @@
-// src/router/layouts.tsx
+// src/core/router/layouts.tsx
 //
 // Infrastructure layouts (new in this migration) — reproduce the Next layout
 // boundaries via <Outlet/>. Do not modify the rendered content of the pages

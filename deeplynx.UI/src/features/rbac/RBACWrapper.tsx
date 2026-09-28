@@ -1,4 +1,4 @@
-// src/app/(home)/rbac/RBACWrapper.tsx
+// src/features/rbac/RBACWrapper.tsx
 "use client";
 
 import React from "react";

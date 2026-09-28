@@ -1,4 +1,4 @@
-// src/app/hooks/useSafeSession.ts
+// src/core/auth/useSafeSession.ts
 "use client";
 
 import { useSession } from "next-auth/react";

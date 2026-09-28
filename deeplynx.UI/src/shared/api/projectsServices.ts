@@ -1,4 +1,4 @@
-// src/app/lib/client_service/projects_services.client.ts
+// src/shared/api/projectsServices.ts
 "use client";
 
 import { isAxiosError } from "axios";

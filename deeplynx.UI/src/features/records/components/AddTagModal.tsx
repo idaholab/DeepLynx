@@ -1,4 +1,4 @@
-// src/app/(home)/components/AddTagModal.tsx
+// src/features/records/components/AddTagModal.tsx
 "use client";
 
 import React, { useState } from "react";

@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/service_accounts/ProjectServiceAccountsTable.tsx
+// src/features/projects/management/service-accounts/ProjectServiceAccountsTable.tsx
 
 "use client";
 

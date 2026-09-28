@@ -1,4 +1,4 @@
-// src/app/(home)/record/components/RecordTagPanel.tsx
+// src/features/records/components/RecordTagsPanel.tsx
 
 "use client";
 

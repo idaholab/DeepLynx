@@ -1,4 +1,4 @@
-// src/app/lib/file_upload_services.client.ts
+// src/features/upload-center/api/fileUploadServices.ts
 
 import { RecordResponseDto } from "@/shared/types/responseDTOs";
 import {

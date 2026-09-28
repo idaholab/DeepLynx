@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/roles_and_permissions/MatrixViewLayout.tsx
+// src/features/organizations/roles-and-permissions/MatrixViewLayout.tsx
 
 import React from "react";
 import {

@@ -1,4 +1,4 @@
-// src/app/(home)/components/LayoutShell.tsx
+// src/shared/components/LayoutShell.tsx
 "use client";
 
 import { useLanguage } from "@/core/providers/Language";

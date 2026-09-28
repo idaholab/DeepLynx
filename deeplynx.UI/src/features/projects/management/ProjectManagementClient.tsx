@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/ProjectManagementClient.tsx
+// src/features/projects/management/ProjectManagementClient.tsx
 
 "use client";
 

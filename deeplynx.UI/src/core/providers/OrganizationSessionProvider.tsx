@@ -1,4 +1,4 @@
-// src/app/contexts/OrganizationSessionProvider.tsx
+// src/core/providers/OrganizationSessionProvider.tsx
 "use client";
 
 import React, {

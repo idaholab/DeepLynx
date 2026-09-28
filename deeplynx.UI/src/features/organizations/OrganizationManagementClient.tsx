@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/OrganizationManagementClient.tsx
+// src/features/organizations/OrganizationManagementClient.tsx
 "use client";
 
 import Tabs from "@/shared/components/Tabs";

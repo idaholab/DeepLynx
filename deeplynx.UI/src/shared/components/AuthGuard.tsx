@@ -1,4 +1,4 @@
-// src/app/(home)/components/AuthGuard.tsx
+// src/shared/components/AuthGuard.tsx
 "use client";
 
 import { useRouter } from "next/navigation";

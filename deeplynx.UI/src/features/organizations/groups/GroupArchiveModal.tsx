@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/GroupArchiveModal.tsx"use client";
+// src/features/organizations/groups/GroupArchiveModal.tsx"use client";
 
 import React from "react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";

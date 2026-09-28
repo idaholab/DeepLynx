@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/data_source/DataSourceCard.tsx
+// src/features/projects/management/data-source/DataSourceCard.tsx
 
 import {
   ArrowPathIcon,

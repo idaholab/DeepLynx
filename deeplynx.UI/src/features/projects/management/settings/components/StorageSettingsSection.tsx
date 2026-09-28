@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/settings/components/StorageSettingsSection.tsx
+// src/features/projects/management/settings/components/StorageSettingsSection.tsx
 "use client";
 
 import {

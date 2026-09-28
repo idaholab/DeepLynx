@@ -1,4 +1,4 @@
-// src/app/lib/group_services.client.ts
+// src/shared/api/groupServices.ts
 "use client";
 
 import { CreateGroupRequestDto, UpdateGroupRequestDto } from "@/shared/types/requestDTOs";

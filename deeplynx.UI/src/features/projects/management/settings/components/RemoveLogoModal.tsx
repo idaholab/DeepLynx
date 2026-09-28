@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/settings/components/RemoveLogoModal.tsx
+// src/features/projects/management/settings/components/RemoveLogoModal.tsx
 "use client";
 
 interface RemoveLogoModalProps {

@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/settings/components/CreateStorageModal.tsx
+// src/features/projects/management/settings/components/CreateStorageModal.tsx
 "use client";
 
 import { useLanguage } from "@/core/providers/Language";

@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/users/InviteProjectUserModal.tsx
+// src/features/projects/management/users/InviteProjectUserModal.tsx
 
 import React from "react";
 import { EnvelopeIcon, XMarkIcon } from "@heroicons/react/24/outline";

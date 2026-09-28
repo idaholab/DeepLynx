@@ -1,4 +1,4 @@
-// src/app/contexts/ToastProvider.tsx
+// src/core/providers/ToastProvider.tsx
 
 "use client";
 

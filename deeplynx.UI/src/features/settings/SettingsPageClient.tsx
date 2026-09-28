@@ -1,4 +1,4 @@
-// src/app/(home)/settings/SettingsPageClient.tsx
+// src/features/settings/SettingsPageClient.tsx
 "use client";
 
 import { useLanguage } from "@/core/providers/Language";

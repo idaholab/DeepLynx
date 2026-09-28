@@ -1,4 +1,4 @@
-// src/app/(home)/record/components/AddEdgeModal.tsx
+// src/features/records/components/AddEdgeModal.tsx
 
 import React, { useState, useEffect } from "react";
 import {

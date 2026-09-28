@@ -1,4 +1,4 @@
-// src/app/lib/auth/authClient.ts
+// src/core/auth/authClient.tsx
 //
 // The client-side auth seam. Per the migration plan, every session/token read
 // or auth action should go through this module (plus useSafeSession.ts and

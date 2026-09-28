@@ -1,4 +1,4 @@
-// src/app/types/org_setting_types.ts
+// src/shared/types/orgSettingTypes.ts
 
 export interface OrganizationLogo {
   logoUrl: string | null;

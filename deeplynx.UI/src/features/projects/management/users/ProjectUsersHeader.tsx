@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/users/ProjectUsersHeader.tsx
+// src/features/projects/management/users/ProjectUsersHeader.tsx
 
 import React from "react";
 import { useLanguage } from "@/core/providers/Language";

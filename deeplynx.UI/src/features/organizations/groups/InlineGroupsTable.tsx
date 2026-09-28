@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/InlineGroupsTable.tsx
+// src/features/organizations/groups/InlineGroupsTable.tsx
 "use client";
 
 import React, { useEffect, useState } from "react";

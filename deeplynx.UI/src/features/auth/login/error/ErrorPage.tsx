@@ -1,4 +1,4 @@
-// src/app/(login)/login/error/page.tsx
+// src/features/auth/login/error/ErrorPage.tsx
 //
 // authConfig.pages.error (server/auth.express.ts) points here. No custom
 // page ever existed for this path (in the old Next app either), so a failed

@@ -1,4 +1,4 @@
-// src/app/(home)/types/next-auth.d.ts
+// src/shared/types/next-auth.d.ts
 import { DefaultSession, DefaultJWT } from "next-auth";
 import { JWT } from "next-auth/jwt";
 

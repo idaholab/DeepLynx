@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/CreateGroupInlineForm.tsx
+// src/features/organizations/groups/CreateGroupInlineForm.tsx
 "use client";
 
 import { useLanguage } from "@/core/providers/Language";

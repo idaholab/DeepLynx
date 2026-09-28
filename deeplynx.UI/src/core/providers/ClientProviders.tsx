@@ -1,4 +1,4 @@
-// src/app/contexts/ClientProviders.tsx
+// src/core/providers/ClientProviders.tsx
 "use client";
 
 import { AuthProvider } from "@/core/auth/authClient";

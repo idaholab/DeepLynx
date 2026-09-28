@@ -1,4 +1,4 @@
-// src/app/(home)/components/ToastInfoModal.tsx
+// src/shared/components/ToastInfoModal.tsx
 "use client";
 import toast from "react-hot-toast";
 

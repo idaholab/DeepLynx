@@ -1,4 +1,4 @@
-// src/app/(orgSelection)/select-org/SelectOrgClient.tsx
+// src/features/auth/select-org/SelectOrgClient.tsx
 "use client";
 
 import AvatarCell from "@/shared/components/Avatar";

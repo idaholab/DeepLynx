@@ -1,4 +1,4 @@
-// src/app/lib/api-version.ts
+// src/shared/lib/apiVersion.ts
 
 const API_VERSION_PATTERN = /^v[1-9]\d*$/i;
 const VERSIONED_API_SUFFIX = /\/api\/(v[1-9]\d*)$/i;

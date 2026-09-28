@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/settings/OrganizationSettings.tsx
+// src/features/organizations/settings/OrganizationSettings.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";

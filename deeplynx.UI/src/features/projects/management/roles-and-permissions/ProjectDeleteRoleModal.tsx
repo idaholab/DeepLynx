@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/roles_and_permissions/DeleteRoleModal.tsx
+// src/features/projects/management/roles-and-permissions/ProjectDeleteRoleModal.tsx
 
 import {
   ExclamationCircleIcon,

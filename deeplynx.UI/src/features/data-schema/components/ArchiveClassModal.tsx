@@ -1,4 +1,4 @@
-// src/app/(home)/data_schema/components/ArchiveClassModal.tsx
+// src/features/data-schema/components/ArchiveClassModal.tsx
 "use client";
 
 import { useLanguage } from "@/core/providers/Language";

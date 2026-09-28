@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/roles_and_permissions/ProjectRolesAndPermissions.tsx
+// src/features/projects/management/roles-and-permissions/ProjectRolesAndPermissions.tsx
 
 "use client";
 

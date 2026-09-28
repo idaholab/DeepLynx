@@ -1,4 +1,4 @@
-// src/app/(home)/components/OrganizationSwitcher.tsx
+// src/shared/components/OrganizationSwitcher.tsx
 "use client";
 
 import { memo } from "react";

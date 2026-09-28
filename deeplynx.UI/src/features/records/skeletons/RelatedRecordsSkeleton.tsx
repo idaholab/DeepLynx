@@ -1,4 +1,4 @@
-// src/app/(home)/record/skeletons/RelatedRecordsSkeleton.tsx
+// src/features/records/skeletons/RelatedRecordsSkeleton.tsx
 
 "use client";
 

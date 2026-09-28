@@ -1,4 +1,4 @@
-// src/app/types/projectSettings.types.ts
+// src/shared/types/projectSettingTypes.ts
 
 export interface ProjectLogo {
   logoUrl: string | null;

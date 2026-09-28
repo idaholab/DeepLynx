@@ -1,4 +1,4 @@
-// src/app/contexts/ProjectSessionProvider.tsx
+// src/core/providers/ProjectSessionProvider.tsx
 "use client";
 
 import React, {

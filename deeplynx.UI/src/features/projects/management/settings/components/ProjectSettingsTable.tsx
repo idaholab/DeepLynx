@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/settings/components/ProjectSettingsTable.tsx
+// src/features/projects/management/settings/components/ProjectSettingsTable.tsx
 "use client";
 
 import React, { useState } from "react";

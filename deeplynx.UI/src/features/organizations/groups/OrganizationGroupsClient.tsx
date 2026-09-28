@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/OrganizationGroupsClient.tsx
+// src/features/organizations/groups/OrganizationGroupsClient.tsx
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";

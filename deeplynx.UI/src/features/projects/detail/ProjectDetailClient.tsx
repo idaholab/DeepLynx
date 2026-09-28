@@ -1,4 +1,4 @@
-// src/app/(home)/project/[id]/ProjectDetailClient.tsx
+// src/features/projects/detail/ProjectDetailClient.tsx
 "use client";
 
 import Link from "next/link";

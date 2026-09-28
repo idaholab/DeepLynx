@@ -1,4 +1,4 @@
-// src/app/(home)/components/NewFileUploadCard.tsx
+// src/features/upload-center/components/NewFileUploadCard.tsx
 
 "use client";
 import { FileMetadata } from "@/shared/types/types";

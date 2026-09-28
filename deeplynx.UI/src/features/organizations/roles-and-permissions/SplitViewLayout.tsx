@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/roles_and_permissions/SplitViewLayout.tsx
+// src/features/organizations/roles-and-permissions/SplitViewLayout.tsx
 
 import React from "react";
 import {

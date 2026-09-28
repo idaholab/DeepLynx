@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/users/DeleteModal.tsx
+// src/features/organizations/users/DeleteModal.tsx
 "use client";
 
 import React from "react";

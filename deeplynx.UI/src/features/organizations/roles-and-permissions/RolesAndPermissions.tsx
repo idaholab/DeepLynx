@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/roles_and_permissions/RolesAndPermissions.tsx
+// src/features/organizations/roles-and-permissions/RolesAndPermissions.tsx
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";

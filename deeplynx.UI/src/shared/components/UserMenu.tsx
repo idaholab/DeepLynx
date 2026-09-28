@@ -1,4 +1,4 @@
-// src/app/(home)/components/UserMenu.tsx
+// src/shared/components/UserMenu.tsx
 "use client";
 
 import { memo } from "react";

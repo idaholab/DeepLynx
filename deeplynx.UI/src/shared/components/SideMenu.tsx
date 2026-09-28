@@ -1,4 +1,4 @@
-// src/app/(home)/components/SideMenu.tsx
+// src/shared/components/SideMenu.tsx
 "use client";
 
 import React from "react";

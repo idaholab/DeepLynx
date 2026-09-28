@@ -1,4 +1,4 @@
-// src/app/(home)/types/types.ts
+// src/shared/types/types.ts
 
 import React, { ReactNode } from 'react';
 import { CustomQueryRequestDto } from './requestDTOs';

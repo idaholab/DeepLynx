@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/GroupMemberLabelWarningModal.tsx
+// src/features/organizations/groups/GroupMemberLabelWarningModal.tsx
 "use client";
 
 import React from "react";

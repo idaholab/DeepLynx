@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/data_source/DataSourceList.tsx
+// src/features/projects/management/data-source/DataSourceList.tsx
 
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { ExtendedDataSource } from "./DataSourcesClient";

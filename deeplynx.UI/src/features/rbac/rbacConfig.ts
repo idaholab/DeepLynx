@@ -1,4 +1,4 @@
-// src/app/(home)/rbac/rbacConfig.ts
+// src/features/rbac/rbacConfig.ts
 
 // ============================================
 // Define all your permissions as constants

@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/settings/components/ProjectLogoSection.tsx
+// src/features/projects/management/settings/components/ProjectSettingsLeftColumn.tsx
 "use client";
 
 import { InformationCircleIcon } from "@heroicons/react/24/outline";

@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/GroupLabelGrantModal.tsx
+// src/features/organizations/groups/GroupLabelGrantModal.tsx
 "use client";
 
 import React from "react";

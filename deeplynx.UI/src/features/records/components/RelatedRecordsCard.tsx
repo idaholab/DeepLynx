@@ -1,4 +1,4 @@
-// src/app(home)/record/components/RelatedRecordsCard.tsx
+// src/features/records/components/RelatedRecordsCard.tsx
 
 "use client";
 

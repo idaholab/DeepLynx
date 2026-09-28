@@ -1,4 +1,4 @@
-// src/app/components/LoginGuard.tsx
+// src/shared/components/LoginGuard.tsx
 "use client";
 
 import { useAuthSession } from "@/core/auth/authClient";

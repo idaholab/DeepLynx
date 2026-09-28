@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/users/UsersTable.tsx
+// src/features/organizations/users/UsersTable.tsx
 "use client";
 
 import { useCallback, useEffect, useState } from "react";

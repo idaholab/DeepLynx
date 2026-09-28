@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/GroupEditModal.tsx
+// src/features/organizations/groups/GroupEditModal.tsx
 "use client";
 
 import React from "react";

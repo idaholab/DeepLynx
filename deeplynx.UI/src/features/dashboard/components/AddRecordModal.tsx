@@ -1,4 +1,4 @@
-// src/app/(home)/components/AddRecordModal.tsx
+// src/features/dashboard/components/AddRecordModal.tsx
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";

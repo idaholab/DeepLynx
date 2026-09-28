@@ -1,4 +1,4 @@
-// src/app/(home)/record/components/ClassSelectorModal.tsx
+// src/features/records/components/ClassSelectorModal.tsx
 
 import { useLanguage } from "@/core/providers/Language";
 import { ClassResponseDto } from "@/shared/types/responseDTOs";

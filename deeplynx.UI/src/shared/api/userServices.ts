@@ -1,4 +1,4 @@
-// src/app/lib/user_services.client.ts
+// src/shared/api/userServices.ts
 "use client";
 
 import {

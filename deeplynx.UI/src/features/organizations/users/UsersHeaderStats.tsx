@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/users/UsersHeaderStats.tsx
+// src/features/organizations/users/UsersHeaderStats.tsx
 
 import React from "react";
 import {

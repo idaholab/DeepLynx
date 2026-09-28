@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/settings/components/DeleteStorageModal.tsx
+// src/features/projects/management/settings/components/DeleteStorageModal.tsx
 "use client";
 
 import { useEffect, useState } from "react";

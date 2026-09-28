@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/data_source/DataSourceSummaryStats.tsx
+// src/features/projects/management/data-source/DataSourceSummaryStats.tsx
 
 import {
   ChartBarIcon,

@@ -1,4 +1,4 @@
-// src/app/(home)/project_management/[id]/settings/ProjectSettings.tsx
+// src/features/projects/management/settings/ProjectSettings.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";

@@ -1,4 +1,4 @@
-// src/app/lib/client_service/olap_services.client.ts
+// src/features/records/api/olapServices.ts
 "use client";
 
 import { OlapPlotData } from "@/features/records/types/olapTypes";

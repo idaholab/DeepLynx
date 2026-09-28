@@ -1,4 +1,4 @@
-// src/app/(home)/components/SearchBar.tsx
+// src/shared/components/SearchBar.tsx
 "use client";
 
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";

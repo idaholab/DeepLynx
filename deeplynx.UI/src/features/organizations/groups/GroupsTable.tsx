@@ -1,4 +1,4 @@
-// src/app/(home)/organization_management/groups/GroupsTable.tsx
+// src/features/organizations/groups/GroupsTable.tsx
 "use client";
 
 import React, { useEffect } from "react";

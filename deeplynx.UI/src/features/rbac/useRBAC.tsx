@@ -1,4 +1,4 @@
-// src/app/(home)/rbac/useRBAC.tsx
+// src/features/rbac/useRBAC.tsx
 import { useContext } from "react";
 import { RBACContext } from "./RBACContext";
 import { PERMISSIONS, ROLE_PERMISSIONS } from "./rbacConfig";

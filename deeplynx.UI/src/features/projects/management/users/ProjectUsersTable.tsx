@@ -33,7 +33,6 @@ import EditProjectMemberRoleModal from "./EditProjectMemberRoleModal";
 import ProjectUsersHeader from "./ProjectUsersHeader";
 import ProjectUsersListTable from "./ProjectUsersListTable";
 import RemoveProjectMemberModal from "./RemoveProjectMemberModal";
-("@/app/lib/client_service/organizations_services.client");
 
 import { useLanguage } from "@/core/providers/Language";
 import {

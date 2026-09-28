@@ -1,4 +1,4 @@
-// src/app/lib/query_services.client.ts
+// src/shared/api/queryServices.ts
 "use client";
 
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";

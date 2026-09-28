@@ -1,4 +1,4 @@
-// src/app/(home)/components/SelectedFilesCard.tsx
+// src/shared/components/SelectedFilesCard.tsx
 
 "use client";
 import {useLanguage} from "@/core/providers/Language";
