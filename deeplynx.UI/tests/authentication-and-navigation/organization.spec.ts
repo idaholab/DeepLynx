@@ -13,6 +13,20 @@ test.describe("Organizations", () => {
   test("user is automatically assigned an organization on startup", async ({
     page,
   }) => {
+    await getOrgTrigger(page).click();
+
+    // The selected org name renders in the dropdown header (font-semibold span).
+    const currentOrgLabel = page
+      .locator(".nexus-switcher-menu")
+      .locator("span.font-semibold")
+      .first();
+    await expect(currentOrgLabel).toBeVisible();
+    await expect(currentOrgLabel).not.toHaveText("No Organization");
+  });
+
+  test("Organization dropdown trigger is visible in the header", async ({
+    page,
+  }) => {
     const orgTrigger = getOrgTrigger(page);
     await expect(orgTrigger).toBeVisible();
     await expect(orgTrigger).not.toHaveText("No Organization");
@@ -23,17 +37,7 @@ test.describe("Organizations", () => {
   }) => {
     await getOrgTrigger(page).click();
 
-    const rows = page.locator('[data-testid="org-switcher-option"]');
-    console.log(await rows.evaluateAll(els =>
-      els.map(el => ({
-        orgId: el.getAttribute('data-org-id'),
-        current: el.getAttribute('data-current'),
-      }))
-    ));
-
-    console.log(await page.evaluate(() =>
-      localStorage.getItem('organizationSession')
-    ));
+    await expect(page.getByText("Switch Organization")).toBeVisible();
 
     // The current org's row is marked with data-current="true", independent of
     // the badge's conditional render and locale-independent.

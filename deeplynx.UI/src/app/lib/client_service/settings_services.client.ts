@@ -1,5 +1,5 @@
 import { CreateTokenDto } from "@/app/(home)/types/requestDTOs";
-import { PaginatedResponse } from "@/app/(home)/types/responseDTOs";
+import { PaginatedResponse, TokenResponseDto } from "@/app/(home)/types/responseDTOs";
 import api from "./api";
 
 
@@ -40,6 +40,31 @@ export async function createApiKey(clientId?: string): Promise<{ apiKey: string;
     return res.data;
   } catch (error) {
     console.error("Error creating API key:", error);
+    throw error;
+  }
+}
+
+/**
+ * Create an API key and secret for a project service account
+ * @param organizationId - The ID of the organization
+ * @param projectId - The ID of the project
+ * @param serviceAccountId - The ID of the service account to generate credentials for
+ * @returns Promise with API key and secret (secret only returned once)
+ */
+export async function createServiceAccountApiKey(
+  organizationId: number,
+  projectId: number,
+  serviceAccountId: number
+): Promise<TokenResponseDto> {
+  try {
+    const res = await api.post(
+      `/oauth/organizations/${organizationId}/projects/${projectId}/keys/service/${serviceAccountId}`,
+      null,
+      { headers: { "Content-Type": "application/json" } }
+    );
+    return res.data;
+  } catch (error) {
+    console.error(`Error creating API key for service account ${serviceAccountId}:`, error);
     throw error;
   }
 }

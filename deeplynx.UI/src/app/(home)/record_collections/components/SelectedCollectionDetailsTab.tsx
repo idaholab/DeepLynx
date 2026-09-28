@@ -151,6 +151,10 @@ export default function SelectedCollectionDetailsTab({
     </button>
   );
 
+const hasRequiredSelectedCollectionMetadata =
+  editableSelectedCollection.name.trim().length > 0 &&
+  editableSelectedCollection.description.trim().length > 0;
+
   const {
     currentPage: visibleRecordPage,
     pageSize: visibleRecordPageSize,
@@ -282,17 +286,17 @@ export default function SelectedCollectionDetailsTab({
                 {t.translations.CANCEL}
               </button>
               <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={saving || archiving}
-                onClick={onSaveSelectedDetails}
-              >
-                {saving ? (
-                  <span className="loading loading-spinner loading-xs" />
-                ) : (
-                  t.translations.RECORD_COLLECTIONS_SAVE_MODIFICATIONS
-                )}
-              </button>
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={saving || archiving || !hasRequiredSelectedCollectionMetadata}
+              onClick={onSaveSelectedDetails}
+            >
+              {saving ? (
+                <span className="loading loading-spinner loading-xs" />
+              ) : (
+                t.translations.RECORD_COLLECTIONS_SAVE_MODIFICATIONS
+              )}
+            </button>
             </div>
           }
         >

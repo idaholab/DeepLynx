@@ -1981,6 +1981,27 @@ export const translations = {
       SENSITIVITY_LABEL: "Sensitivity Label",
       SERVICE_ACCOUNT: "Service Account",
       SERVICE_ACCOUNTS: "Service Accounts",
+      CREATE_SERVICE_ACCOUNT: "Create Service Account",
+      SERVICE_ACCOUNT_NAME: "Service Account Name",
+      SERVICE_ACCOUNT_NAME_HINT:
+        "The primary display name. A unique system ID will be generated automatically.",
+      IDENTITY_DETAILS: "Identity Details",
+      SECURITY_REQUIREMENT: "Security Requirement",
+      SECURITY_REQUIREMENT_DESCRIPTION:
+        "Upon creation, the system will generate a JSON private key file. You must save this key securely immediately. It cannot be recovered or reproduced once this window is closed.",
+      PROJECT_ROLE_ASSIGNMENT: "Project Role Assignment",
+      PROJECT_ADMIN_TOGGLE_DESCRIPTION:
+        "Grants full administrative access to project resources and settings. Individual role selection is not required when enabled.",
+      SELECT_ONE_ROLE_DESCRIPTION:
+        "Select one role to associate with this programmatic identity.",
+      SEARCH_ROLES: "Search roles",
+      PROJECT_ADMIN_GRANTS_FULL_ACCESS:
+        "Project Admin grants full access. No individual role selection needed.",
+      GENERATE_CREDENTIALS: "Generate Credentials",
+      NO_ROLES_MATCH_SEARCH: "No roles match your search",
+      SERVICE_ACCOUNT_CREATED_SUCCESS:
+        "Service account created successfully! Keep these credentials somewhere safe:",
+      SERVICE_ACCOUNT_CREATION_FAILED: "Service account creation failed.",
       ASSIGNED_USERS: "Assigned Users",
       ASSIGN_USERS: "Assign Users",
       LABEL_ACCESS_BEHAVIOR: "Access behavior",
@@ -4456,6 +4477,27 @@ export const translations = {
       SENSITIVITY_LABELS: "Etiquetas de sensibilidad",
       SERVICE_ACCOUNT: "Cuentas de Servicio",
       SERVICE_ACCOUNTS: "Cuentas de Servicio",
+      CREATE_SERVICE_ACCOUNT: "Crear Cuenta de Servicio",
+      SERVICE_ACCOUNT_NAME: "Nombre de la Cuenta de Servicio",
+      SERVICE_ACCOUNT_NAME_HINT:
+        "El nombre para mostrar principal. Se generará automáticamente un ID de sistema único.",
+      IDENTITY_DETAILS: "Detalles de Identidad",
+      SECURITY_REQUIREMENT: "Requisito de Seguridad",
+      SECURITY_REQUIREMENT_DESCRIPTION:
+        "Al crearse, el sistema generará un archivo de clave privada JSON. Debe guardar esta clave de forma segura inmediatamente. No se puede recuperar ni reproducir una vez cerrada esta ventana.",
+      PROJECT_ROLE_ASSIGNMENT: "Asignación de Rol del Proyecto",
+      PROJECT_ADMIN_TOGGLE_DESCRIPTION:
+        "Otorga acceso administrativo completo a los recursos y la configuración del proyecto. No se requiere seleccionar un rol individual cuando está habilitado.",
+      SELECT_ONE_ROLE_DESCRIPTION:
+        "Seleccione un rol para asociar con esta identidad programática.",
+      SEARCH_ROLES: "Buscar roles",
+      PROJECT_ADMIN_GRANTS_FULL_ACCESS:
+        "El Administrador del Proyecto otorga acceso completo. No se necesita seleccionar un rol individual.",
+      GENERATE_CREDENTIALS: "Generar Credenciales",
+      NO_ROLES_MATCH_SEARCH: "Ningún rol coincide con su búsqueda",
+      SERVICE_ACCOUNT_CREATED_SUCCESS:
+        "¡Cuenta de servicio creada exitosamente! Guarde estas credenciales en un lugar seguro:",
+      SERVICE_ACCOUNT_CREATION_FAILED: "Error al crear la cuenta de servicio.",
       ASSIGNED_USERS: "Usuarios asignados",
       ASSIGN_USERS: "Asignar usuarios",
       LABEL_ACCESS_BEHAVIOR: "Comportamiento de acceso",
