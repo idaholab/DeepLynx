@@ -13,8 +13,8 @@ import AuthGuard from "@/shared/components/AuthGuard";
 import ProjectManagementLoadingSkeleton from "@/shared/components/skeletons/ProjectManagementLoadingSkeleton";
 import { OrganizationSessionProvider } from "@/core/providers/OrganizationSessionProvider";
 import { ProjectSessionProvider } from "@/core/providers/ProjectSessionProvider";
-import { RBACProvider } from "@/features/rbac/RBACContext";
-import { RBACWrapper } from "@/features/rbac/RBACWrapper";
+import { RBACProvider } from "@/shared/rbac/RBACContext";
+import { RBACWrapper } from "@/shared/rbac/RBACWrapper";
 
 export function HomeLayout() {
   const navigation = useNavigation();

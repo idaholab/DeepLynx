@@ -12,7 +12,7 @@ import NewCollectionStepIndicator from "./NewCollectionStepIndicator";
 import SelectedRecordsPreviewPanel from "../../components/SelectedRecordsPreviewPanel";
 import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
 import type { NewCollectionTabController } from "../hooks/useNewCollectionWorkflow";
-import AdditionalPropertiesEditor from "@/features/records/components/AdditionalPropertiesEditor";
+import AdditionalPropertiesEditor from "@/shared/components/AdditionalPropertiesEditor";
 
 type Props = {
   controller: NewCollectionTabController;

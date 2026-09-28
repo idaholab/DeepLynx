@@ -1,4 +1,4 @@
-// src/features/rbac/RBACContext.tsx
+// src/shared/rbac/RBACContext.tsx
 "use client";
 
 import React, {

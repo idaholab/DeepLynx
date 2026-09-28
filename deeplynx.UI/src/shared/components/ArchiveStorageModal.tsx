@@ -1,4 +1,4 @@
-// src/features/projects/management/settings/components/ArchiveStorageModal.tsx
+// src/shared/components/ArchiveStorageModal.tsx
 "use client";
 
 import { useLanguage } from "@/core/providers/Language";

@@ -1,6 +1,6 @@
 "use client";
 
-import AdditionalPropertiesEditor from "@/features/records/components/AdditionalPropertiesEditor";
+import AdditionalPropertiesEditor from "@/shared/components/AdditionalPropertiesEditor";
 import { useLanguage } from "@/core/providers/Language";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { useRouter, useSearchParams } from "next/navigation";

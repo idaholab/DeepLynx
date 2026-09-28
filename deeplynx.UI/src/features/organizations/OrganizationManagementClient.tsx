@@ -18,7 +18,7 @@ import RolesAndPermissions from "./roles-and-permissions/RolesAndPermissions";
 import OrganizationSensitivityLabelsClient from "./sensitivity-labels/OrganizationSensitivityLabelsClient";
 import OrganizationSettings from "./settings/OrganizationSettings";
 import TagManagementClient from "./tag-management/TagManagementClient";
-import UsersTable from "./users/UsersTable";
+import UsersTable from "@/shared/components/UsersTable";
 
 interface OrganizationManagementProps {
   members: UserResponseDto[];

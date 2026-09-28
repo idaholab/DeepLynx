@@ -37,8 +37,8 @@ import { getAllGroups, getGroupMembers } from "@/shared/api/groupServices";
 import LabelEditModal, {
   FILE_ACTIONS,
   RECORD_ACTIONS,
-} from "@/features/organizations/tag-management/LabelEditModal";
-import ConfirmArchiveLabelModal from "@/features/organizations/tag-management/ConfirmArchiveLabelModal";
+} from "@/shared/components/LabelEditModal";
+import ConfirmArchiveLabelModal from "@/shared/components/ConfirmArchiveLabelModal";
 import AvatarCell from "@/shared/components/Avatar";
 import AssignUsersWizardModalOrg from "./AssignUsersWizardModalOrg";
 import { useLanguage } from "@/core/providers/Language";

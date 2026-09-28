@@ -5,7 +5,7 @@ import { useLanguage } from "@/core/providers/Language";
 import { getRecordCollectionsForRecord } from "@/shared/api/recordCollectionServices";
 import { useEffect, useState } from "react";
 import PaginationControls from "@/shared/components/PaginationControls";
-import CollectionDashboardCard from "@/features/record-collections/components/CollectionDashboardCard";
+import CollectionDashboardCard from "@/shared/components/CollectionDashboardCard";
 import { useToast } from "@/core/providers/ToastProvider";
 
 interface Props {

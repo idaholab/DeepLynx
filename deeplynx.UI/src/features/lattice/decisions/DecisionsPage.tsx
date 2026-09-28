@@ -10,7 +10,7 @@ import {
   ChevronUpIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
-import PropertyTable from "@/features/records/components/PropertyTable";
+import PropertyTable from "@/shared/components/PropertyTable";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import {

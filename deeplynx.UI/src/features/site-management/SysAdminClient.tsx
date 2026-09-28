@@ -14,8 +14,8 @@ import SiteOrganizationManagement from "./components/SiteManagementPortal/SiteOr
 import { getAllOrganizations } from "@/shared/api/organizationServices";
 import { getAllOauthApplications } from "@/shared/api/oauthServices";
 import { getAllUsers } from "@/shared/api/userServices";
-import EventsHistoryClient from "@/features/event-management/EventHistoryClient";
-import UsersTable from "@/features/organizations/users/UsersTable";
+import EventsHistoryClient from "@/shared/components/EventHistoryClient";
+import UsersTable from "@/shared/components/UsersTable";
 import { useLanguage } from "@/core/providers/Language";
 import AdminOverviewCard from "./AdminOverviewCard";
 

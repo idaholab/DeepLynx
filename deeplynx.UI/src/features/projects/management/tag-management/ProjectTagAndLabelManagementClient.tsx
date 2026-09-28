@@ -21,8 +21,8 @@ import {
   updateTag,
 } from "@/shared/api/tagServices";
 
-import ConfirmArchiveTagModal from "@/features/organizations/tag-management/ConfirmArchiveTagModal";
-import TagEditModal from "@/features/organizations/tag-management/TagEditModal";
+import ConfirmArchiveTagModal from "@/shared/components/ConfirmArchiveTagModal";
+import TagEditModal from "@/shared/components/TagEditModal";
 import { useLanguage } from "@/core/providers/Language";
 import ProjectTagOverviewStrip from "./ProjectTagOverviewStrip";
 import ProjectTagsPanel from "./ProjectTagsPanel";

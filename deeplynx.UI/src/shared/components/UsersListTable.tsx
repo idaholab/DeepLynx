@@ -1,4 +1,4 @@
-// src/features/organizations/users/UsersListTable.tsx
+// src/shared/components/UsersListTable.tsx
 
 import React from "react";
 import {

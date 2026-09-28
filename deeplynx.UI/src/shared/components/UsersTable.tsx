@@ -1,10 +1,10 @@
-// src/features/organizations/users/UsersTable.tsx
+// src/shared/components/UsersTable.tsx
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
-import EditSysUser from "../components/SiteManagementPortal/EditSysUser";
+import EditSysUser from "./EditSysUser";
 import {
   OrganizationResponseDto,
   UserActivityCountsDto,

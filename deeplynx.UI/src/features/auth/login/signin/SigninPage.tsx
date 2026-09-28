@@ -2,7 +2,7 @@
 
 "use client";
 import ArrowButton from "@/features/auth/components/ArrowButton";
-import { links, LinkT } from "@/features/dashboard/links";
+import { links, LinkT } from "@/shared/lib/links";
 import { useLanguage } from "@/core/providers/Language";
 import "@/globals.css";
 import Image from "next/image";

@@ -34,12 +34,12 @@ import {
   UpdateProjectRequestDto,
 } from "@/shared/types/requestDTOs";
 import ProjectSettingsLeftColumn from "./components/ProjectSettingsLeftColumn";
-import StorageSettingsSection from "./components/StorageSettingsSection";
+import StorageSettingsSection from "@/shared/components/StorageSettingsSection";
 import ProjectInsightModelTemplateSection from "./components/ProjectInsightModelTemplateSection";
 import CreateStorageModal from "./components/CreateStorageModal";
 import EditStorageModal from "./components/EditStorageModal";
-import DeleteStorageModal from "./components/DeleteStorageModal";
-import ArchiveStorageModal from "./components/ArchiveStorageModal";
+import DeleteStorageModal from "@/shared/components/DeleteStorageModal";
+import ArchiveStorageModal from "@/shared/components/ArchiveStorageModal";
 import RemoveLogoModal from "./components/RemoveLogoModal";
 import { useLanguage } from "@/core/providers/Language";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";

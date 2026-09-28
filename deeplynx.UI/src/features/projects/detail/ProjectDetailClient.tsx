@@ -14,7 +14,7 @@ import RecentRecordsCard from "@/features/projects/components/RecentRecordsCard"
 import { ProjectResponseDto } from "@/shared/types/responseDTOs";
 import { useLanguage } from "@/core/providers/Language";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
-import { useProjectTour } from "@/features/tours/useProjectTour";
+import { useProjectTour } from "@/shared/tours/useProjectTour";
 
 type Props = {
   initialProject: ProjectResponseDto | null;

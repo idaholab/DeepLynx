@@ -12,7 +12,7 @@ import {
   updateProjectMemberRole,
 } from "@/shared/api/projectsServices";
 import { getAllUsers, getCurrentUser } from "@/shared/api/userServices";
-import { useRBAC } from "@/features/rbac/useRBAC";
+import { useRBAC } from "@/shared/rbac/useRBAC";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";

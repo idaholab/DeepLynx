@@ -7,7 +7,7 @@ import {
   setSysAdmin,
 } from "@/shared/api/userServices";
 import { setOrganizationAdminStatus } from "@/shared/api/organizationServices";
-import { useRBAC } from "@/features/rbac/useRBAC";
+import { useRBAC } from "@/shared/rbac/useRBAC";
 import { setProjectAdminStatus } from "@/shared/api/projectsServices";
 interface EditSysUserProps {
   isOpen: boolean;

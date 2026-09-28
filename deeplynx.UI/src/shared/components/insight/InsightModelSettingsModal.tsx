@@ -11,7 +11,7 @@ import {
 } from "@heroicons/react/24/outline";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/core/providers/Language";
-import { useRBAC } from "@/features/rbac/useRBAC";
+import { useRBAC } from "@/shared/rbac/useRBAC";
 import type { AiModelType } from "@/shared/types/requestDTOs";
 import type {
   AiModelConfigResponseDto,

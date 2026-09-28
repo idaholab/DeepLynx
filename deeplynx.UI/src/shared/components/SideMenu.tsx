@@ -10,7 +10,7 @@ import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { getNexusScalarUrl } from "@/shared/lib/apiVersion";
-import { OrgAdminRoute, ProjectAdminRoute } from "@/features/rbac/RBACComponents";
+import { OrgAdminRoute, ProjectAdminRoute } from "@/shared/rbac/RBACComponents";
 
 import {
   AdjustmentsHorizontalIcon,

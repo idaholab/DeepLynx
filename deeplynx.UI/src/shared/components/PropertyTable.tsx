@@ -1,4 +1,4 @@
-// src/features/records/components/PropertyTable.tsx
+// src/shared/components/PropertyTable.tsx
 "use client";
 
 import {

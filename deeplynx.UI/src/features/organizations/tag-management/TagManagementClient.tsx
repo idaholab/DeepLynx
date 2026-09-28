@@ -20,10 +20,10 @@ import {
   updateTagOrg,
 } from "@/shared/api/tagServices";
 
-import ConfirmArchiveTagModal from "./ConfirmArchiveTagModal";
+import ConfirmArchiveTagModal from "@/shared/components/ConfirmArchiveTagModal";
 import OrganizationTagOverviewStrip from "./OrganizationTagOverviewStrip";
 import OrgTagsPanel from "./OrgTagsPanel";
-import TagEditModal from "./TagEditModal";
+import TagEditModal from "@/shared/components/TagEditModal";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

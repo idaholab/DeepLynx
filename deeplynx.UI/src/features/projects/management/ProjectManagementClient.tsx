@@ -13,7 +13,7 @@ import {
 } from "@/shared/types/responseDTOs";
 import { useLanguage } from "@/core/providers/Language";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
-import { ProjectAdminRoute } from "@/features/rbac/RBACComponents";
+import { ProjectAdminRoute } from "@/shared/rbac/RBACComponents";
 import ProjectUsersTable from "./users/ProjectUsersTable";
 import ProjectRolesAndPermissions from "./roles-and-permissions/ProjectRolesAndPermissions";
 import DataSources from "./data-source/DataSourcesClient";

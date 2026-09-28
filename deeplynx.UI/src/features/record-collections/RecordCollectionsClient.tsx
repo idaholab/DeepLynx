@@ -7,7 +7,7 @@ import SearchInput from "@/shared/components/SearchInput";
 import { useLanguage } from "@/core/providers/Language";
 import Link from "next/link";
 import { PaginatedRecordCollectionsResponseDto } from "@/shared/types/responseDTOs";
-import CollectionDashboardCard from "./components/CollectionDashboardCard";
+import CollectionDashboardCard from "@/shared/components/CollectionDashboardCard";
 import CollectionSortControl from "./components/CollectionSortControl";
 import FilterSidebar from "./components/FilterSidebar";
 import SectionCard from "./components/SectionCard";

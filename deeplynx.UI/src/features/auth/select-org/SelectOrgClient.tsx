@@ -3,7 +3,7 @@
 
 import AvatarCell from "@/shared/components/Avatar";
 import PaginationControls from "@/shared/components/PaginationControls";
-import { RoleGate } from "@/features/rbac/RBACComponents";
+import { RoleGate } from "@/shared/rbac/RBACComponents";
 import { CreateOrganizationRequestDto } from "@/shared/types/requestDTOs";
 import { OrganizationResponseDto, UserResponseDto } from "@/shared/types/responseDTOs";
 import { useLanguage } from "@/core/providers/Language";

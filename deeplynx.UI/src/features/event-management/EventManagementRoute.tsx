@@ -2,7 +2,7 @@
 // getAllProjectsServer, and renders <EventHistoryClient initialProjects initialSelectedProjects />
 // wrapped in a <section>.
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
-import EventHistoryClient from "@/features/event-management/EventHistoryClient";
+import EventHistoryClient from "@/shared/components/EventHistoryClient";
 import { getAllProjects } from "@/shared/api/projectsServices";
 import { readOrganizationId, readProjectId } from "@/core/router/session";
 

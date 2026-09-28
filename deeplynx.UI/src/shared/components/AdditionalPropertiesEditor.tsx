@@ -1,4 +1,4 @@
-// src/features/records/components/AdditionalPropertiesEditor.tsx
+// src/shared/components/AdditionalPropertiesEditor.tsx
 
 "use client";
 

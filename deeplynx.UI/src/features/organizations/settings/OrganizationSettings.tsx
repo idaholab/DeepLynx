@@ -15,11 +15,11 @@ import {
   fetchOrganizationLogo,
   getOrganization,
 } from "@/shared/api/organizationServices";
-import StorageSettingsSection from "@/features/projects/management/settings/components/StorageSettingsSection";
+import StorageSettingsSection from "@/shared/components/StorageSettingsSection";
 import CreateStorageModal from "@/features/organizations/settings/components/CreateStorageModal";
 import EditStorageModal from "@/features/organizations/settings/components/EditStorageModal";
-import DeleteStorageModal from "@/features/projects/management/settings/components/DeleteStorageModal";
-import ArchiveStorageModal from "@/features/projects/management/settings/components/ArchiveStorageModal";
+import DeleteStorageModal from "@/shared/components/DeleteStorageModal";
+import ArchiveStorageModal from "@/shared/components/ArchiveStorageModal";
 import { useLanguage } from "@/core/providers/Language";
 import Image from "next/image";
 import OrganizationInsightModelTemplateSection from "./components/OrganizationInsightModelTemplateSection";

@@ -1,4 +1,4 @@
-// src/features/rbac/RBACComponents.tsx
+// src/shared/rbac/RBACComponents.tsx
 "use client";
 
 import React, { ReactNode } from "react";

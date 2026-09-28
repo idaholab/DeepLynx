@@ -4,7 +4,7 @@ import Link from "next/link";
 import React, { useState, useEffect, useCallback } from "react";
 import GenericTable from "@/shared/components/GenericTable";
 import { Column } from "@/shared/types/types";
-import GenericTableSkeleton from "@/features/event-management/components/skeletons/GenericTableSkeleton";
+import GenericTableSkeleton from "@/shared/components/GenericTableSkeleton";
 import {
   EventResponseDto,
   PaginatedEventsResponseDto,
@@ -13,7 +13,7 @@ import { useOrganizationSession } from "@/core/providers/OrganizationSessionProv
 import {
   EventFilterParams,
   queryAuthorizedEvents,
-} from "@/features/event-management/api/eventServices";
+} from "@/shared/api/eventServices";
 import ProjectDropdown from "@/shared/components/ProjectDropdown";
 import { useLanguage } from "@/core/providers/Language";
 

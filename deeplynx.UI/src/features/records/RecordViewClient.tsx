@@ -24,7 +24,7 @@ import {
   SensitivityLabelsDto,
   TagResponseDto,
 } from "@/shared/types/responseDTOs";
-import PropertyTable, { uriPermission } from "./components/PropertyTable";
+import PropertyTable, { uriPermission } from "@/shared/components/PropertyTable";
 import RecordLoading from "./RecordLoading";
 
 // Components
@@ -54,10 +54,10 @@ import { getAllSensitivityLabelsProject } from "@/shared/api/sensitivityLabelsSe
 import { getAllTags } from "@/shared/api/tagServices";
 import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import { isInsightSupportedFileType } from "@/shared/lib/insightFileSupport";
-import GraphClientPage from "@/features/graph/GraphClientPage";
+import GraphClientPage from "@/shared/graph/GraphClientPage";
 import { ClassResponseDto } from "@/shared/types/responseDTOs";
 import AddEdgeModal from "./components/AddEdgeModal";
-import AdditionalPropertiesEditor from "./components/AdditionalPropertiesEditor";
+import AdditionalPropertiesEditor from "@/shared/components/AdditionalPropertiesEditor";
 import ClassSelectorModal from "./components/ClassSelectorModal";
 import RecordHistoryTab from "./components/RecordHistoryTab";
 import RecordCollectionsTab from "./components/RecordCollectionsTab";
