@@ -1,17 +1,17 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useToast } from "@/app/contexts/ToastProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useToast } from "@/core/providers/ToastProvider";
 import {
   getDagDetails,
   getDagRun,
   triggerDagRun,
-} from "@/app/lib/client_service/airflow_services.client";
-import { TriggerDagRunRequestDto } from "../types/requestDTOs";
+} from "@/features/run/api/airflowServices";
+import { TriggerDagRunRequestDto } from "@/shared/types/requestDTOs";
 import {
   AirflowDagResponseDto,
   AirflowDagRunResponseDto,
-} from "../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import { useEffect, useState } from "react";
 
 interface TriggerDagModalProps {

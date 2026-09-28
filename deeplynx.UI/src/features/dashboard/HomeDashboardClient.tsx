@@ -1,27 +1,27 @@
 // app/(home)/HomeDashboardClient.tsx
 "use client";
 
-import CreateWidget from "@/app/(home)/components/CreateWidgetsModal";
-import { ExpandableTable } from "@/app/(home)/components/ExpandableTable";
-import ExpandedProjectCard from "@/app/(home)/components/ExpandedProjectCard";
-import OrganizationOverviewCard from "@/app/(home)/components/OrganizationOverviewCard";
-import SavedSearchesWidget from "@/app/(home)/components/SavedSearchesWidget";
+import CreateWidget from "@/features/dashboard/components/CreateWidgetsModal";
+import { ExpandableTable } from "@/features/dashboard/components/ExpandableTable";
+import ExpandedProjectCard from "@/features/dashboard/components/ExpandedProjectCard";
+import OrganizationOverviewCard from "@/features/dashboard/components/OrganizationOverviewCard";
+import SavedSearchesWidget from "@/shared/components/SavedSearchesWidget";
 import { PlusIcon, QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useLanguage } from "../contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import CreateProject from "./components/CreateProjectsModal";
-import SearchInput from "./components/SearchInput";
+import SearchInput from "@/shared/components/SearchInput";
 import { format } from "date-fns";
 import AddRecordModal from "./components/AddRecordModal";
-import { useDashboardTour } from "./tours/useDashboardTour";
-import { ProjectResponseDto } from "./types/responseDTOs";
-import { useOrganizationSession } from "../contexts/OrganizationSessionProvider";
-import { useRBAC } from "./rbac/useRBAC";
-import { useSafeSession } from "../hooks/useSafeSession";
-import { useProjectSession } from "../contexts/ProjectSessionProvider";
-import { getAllProjects } from "../lib/client_service/projects_services.client";
+import { useDashboardTour } from "@/features/tours/useDashboardTour";
+import { ProjectResponseDto } from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useRBAC } from "@/features/rbac/useRBAC";
+import { useSafeSession } from "@/core/auth/useSafeSession";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { getAllProjects } from "@/shared/api/projectsServices";
 import type { SortOption } from "./hooks/useSortedItems";
 
 type Props = { initialProjects: ProjectResponseDto[] };

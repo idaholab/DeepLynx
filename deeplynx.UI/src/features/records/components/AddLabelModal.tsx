@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
-import { SensitivityLabelsDto } from "@/app/(home)/types/responseDTOs";
-import { createSensitivityLabelProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
+import { SensitivityLabelsDto } from "@/shared/types/responseDTOs";
+import { createSensitivityLabelProject } from "@/shared/api/sensitivityLabelsServices";
 
 type Props = {
   isOpen: boolean;

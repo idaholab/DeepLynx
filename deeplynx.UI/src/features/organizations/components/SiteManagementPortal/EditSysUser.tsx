@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   updateUser,
   setSysAdmin,
-} from "@/app/lib/client_service/user_services.client";
-import { setOrganizationAdminStatus } from "@/app/lib/client_service/organization_services.client";
-import { useRBAC } from "@/app/(home)/rbac/useRBAC";
-import { setProjectAdminStatus } from "@/app/lib/client_service/projects_services.client";
+} from "@/shared/api/userServices";
+import { setOrganizationAdminStatus } from "@/shared/api/organizationServices";
+import { useRBAC } from "@/features/rbac/useRBAC";
+import { setProjectAdminStatus } from "@/shared/api/projectsServices";
 interface EditSysUserProps {
   isOpen: boolean;
   onClose: () => void;

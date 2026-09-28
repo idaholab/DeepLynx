@@ -1,15 +1,15 @@
-import { ProjectMemberResponseDto } from "@/app/(home)/types/responseDTOs";
-import { Column } from "@/app/(home)/types/types";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { getProjectMembers } from "@/app/lib/client_service/projects_services.client";
+import { ProjectMemberResponseDto } from "@/shared/types/responseDTOs";
+import { Column } from "@/shared/types/types";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { getProjectMembers } from "@/shared/api/projectsServices";
 import React, { useEffect, useState } from "react";
-import AvatarCell from "../Avatar";
-import GenericTable from "../GenericTable";
+import AvatarCell from "@/shared/components/Avatar";
+import GenericTable from "@/shared/components/GenericTable";
 import Link from "next/link";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 
 const TeamMembersWidget: React.FC = () => {
   const [users, setUsers] = useState<ProjectMemberResponseDto[]>([]);

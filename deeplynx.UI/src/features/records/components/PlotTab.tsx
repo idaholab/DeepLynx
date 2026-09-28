@@ -1,14 +1,14 @@
 "use client";
 import React, { useEffect, useState, useCallback } from "react";
-import Tabs from "../../components/Tabs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import EChartsLineChart from "../../timeseries_viewer/LineChart";
-import Heatmap from "../../timeseries_viewer/HeatMap";
+import Tabs from "@/shared/components/Tabs";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import EChartsLineChart from "@/features/timeseries-viewer/LineChart";
+import Heatmap from "@/features/timeseries-viewer/HeatMap";
 import { ArrowDownTrayIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import * as echarts from "echarts";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { getPlotData } from "@/app/lib/client_service/olap_services.client";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { getPlotData } from "@/features/records/api/olapServices";
 
 type Props = {
   recordId: number;

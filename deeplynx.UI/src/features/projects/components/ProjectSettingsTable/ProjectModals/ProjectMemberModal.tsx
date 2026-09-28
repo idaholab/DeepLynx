@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { useLanguage } from "@/app/contexts/Language";
-import { getAllUsers } from "@/app/lib/client_service/user_services.client";
-import { getAllRoles } from "@/app/lib/client_service/role_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { getAllUsers } from "@/shared/api/userServices";
+import { getAllRoles } from "@/shared/api/roleServices";
 import {
   RoleResponseDto,
   UserResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { addMemberToProject } from "@/app/lib/client_service/projects_services.client";
+} from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { addMemberToProject } from "@/shared/api/projectsServices";
 
 interface AddMemberModalProps {
   isOpen: boolean;

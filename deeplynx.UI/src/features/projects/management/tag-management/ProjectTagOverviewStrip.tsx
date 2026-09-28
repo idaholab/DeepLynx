@@ -1,4 +1,4 @@
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { InformationCircleIcon, TagIcon } from "@heroicons/react/24/outline";
 import React from "react";
 

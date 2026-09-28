@@ -1,22 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { Project } from "../types/types";
-import Tabs from "../components/Tabs";
+import { Project } from "@/shared/types/types";
+import Tabs from "@/shared/components/Tabs";
 import {
   OauthApplicationResponseDto,
   OrganizationResponseDto,
   UserResponseDto,
   PaginatedResponse
-} from "../types/responseDTOs";
-import OAuthManagement from "../components/SiteManagementPortal/OAuthTable";
-import SiteOrganizationManagement from "../components/SiteManagementPortal/SiteOrgTable";
-import { getAllOrganizations } from "@/app/lib/client_service/organization_services.client";
-import { getAllOauthApplications } from "@/app/lib/client_service/oauth_services.client";
-import { getAllUsers } from "@/app/lib/client_service/user_services.client";
-import EventsHistoryClient from "../event_management/EventHistoryClient";
-import UsersTable from "../organization_management/users/UsersTable";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/types/responseDTOs";
+import OAuthManagement from "./components/SiteManagementPortal/OAuthTable";
+import SiteOrganizationManagement from "./components/SiteManagementPortal/SiteOrgTable";
+import { getAllOrganizations } from "@/shared/api/organizationServices";
+import { getAllOauthApplications } from "@/shared/api/oauthServices";
+import { getAllUsers } from "@/shared/api/userServices";
+import EventsHistoryClient from "@/features/event-management/EventHistoryClient";
+import UsersTable from "@/features/organizations/users/UsersTable";
+import { useLanguage } from "@/core/providers/Language";
 import AdminOverviewCard from "./AdminOverviewCard";
 
 interface SysAdminProps {

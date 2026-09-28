@@ -3,9 +3,9 @@
 // in practice — see DataSchemaAdapter), fetches getAllProjectsServer, and
 // renders <AllRecordsClient initialProjects initialSelectedProjects initialSearchTerm />.
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
-import AllRecordsClient from "@/app/(home)/data_catalog/all_records/AllRecordsClient";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
-import { readOrganizationId } from "@/router/session";
+import AllRecordsClient from "@/features/data-catalog/all-records/AllRecordsClient";
+import { getAllProjects } from "@/shared/api/projectsServices";
+import { readOrganizationId } from "@/core/router/session";
 
 type LoaderData = {
   initialProjects: { id: string; name: string }[];

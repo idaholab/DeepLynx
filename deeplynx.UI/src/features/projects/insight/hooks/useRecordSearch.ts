@@ -1,11 +1,11 @@
 import type {
   ClassResponseDto,
   DataSourceResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { searchRecords } from "@/app/lib/client_service/record_services.client";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { searchRecords } from "@/shared/api/recordServices";
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {

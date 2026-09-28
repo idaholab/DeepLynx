@@ -1,10 +1,10 @@
-import SimpleFilterInput from "@/app/(home)/components/SimpleFilterComponent";
+import SimpleFilterInput from "@/features/organizations/components/SimpleFilterComponent";
 import {
   QueryRecordViewResponseDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { getRecentlyAddedRecords } from "@/app/lib/client_service/query_services.client";
+} from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { getRecentlyAddedRecords } from "@/shared/api/queryServices";
 import React, { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 

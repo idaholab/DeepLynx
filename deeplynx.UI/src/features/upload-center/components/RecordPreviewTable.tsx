@@ -1,8 +1,8 @@
 "use client";
 
-import { BulkRecord } from "../../types/bulk_upload_types";
+import { BulkRecord } from "../types/bulkUploadTypes";
 import { useState } from "react";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 function interpolate(
   template: string,

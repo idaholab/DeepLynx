@@ -1,8 +1,8 @@
 import React, { FC, useState } from 'react';
 import GenericTable from '../../GenericTable';
-import { useLanguage } from "@/app/contexts/Language";
-import { Column } from '../../../types/types';
-import { PermissionResponseDto } from '@/app/(home)/types/responseDTOs';
+import { useLanguage } from "@/core/providers/Language";
+import { Column } from '@/shared/types/types';
+import { PermissionResponseDto } from '@/shared/types/responseDTOs';
 interface UserPermsTableProps {
   data: PermissionResponseDto[];
 }

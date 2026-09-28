@@ -1,20 +1,20 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import {
   cancelChunkedUpload,
   cancelCurrentUpload,
   CHUNK_THRESHOLD,
   uploadFile,
-} from "@/app/lib/client_service/file_upload_services.client";
-import { getAllClasses } from "@/app/lib/client_service/class_services.client";
-import { updateFile } from "@/app/lib/client_service/file_services.client";
-import { uploadBulkMetadata } from "@/app/lib/client_service/metadata_service.client";
-import { getAllRecords } from "@/app/lib/client_service/record_services.client";
-import { parseBackendErrors } from "@/app/lib/error_parser";
-import { createUploadToastManager } from "@/app/lib/uploadToastManager";
+} from "@/features/upload-center/api/fileUploadServices";
+import { getAllClasses } from "@/shared/api/classServices";
+import { updateFile } from "@/shared/api/fileServices";
+import { uploadBulkMetadata } from "@/features/upload-center/api/metadataService";
+import { getAllRecords } from "@/shared/api/recordServices";
+import { parseBackendErrors } from "@/shared/lib/errorParser";
+import { createUploadToastManager } from "@/features/upload-center/lib/uploadToastManager";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useBulkUploadState } from "./hooks/useBulkUploadState";
@@ -28,8 +28,8 @@ import type {
   ExistingFile,
   FileMetadata,
   UploadProgressEvent,
-} from "../types/types";
-import type { ClassResponseDto } from "../types/responseDTOs";
+} from "@/shared/types/types";
+import type { ClassResponseDto } from "@/shared/types/responseDTOs";
 import BulkUploadSection from "./components/BulkUploadSection";
 import FileUploadSection from "./components/FileUploadSection";
 import ProjectResourceSelectors from "./components/ProjectResourceSelectors";

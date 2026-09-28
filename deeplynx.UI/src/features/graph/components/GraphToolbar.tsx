@@ -2,7 +2,7 @@ import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { GraphNodeSummary } from "./graphTypes";
 
 interface GraphToolbarProps {

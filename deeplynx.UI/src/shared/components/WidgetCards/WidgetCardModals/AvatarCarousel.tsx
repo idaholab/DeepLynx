@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import AddMember from "@/app/(home)/components/WidgetCards/WidgetCardModals/AddMemberModal";
+import AddMember from "@/shared/components/WidgetCards/WidgetCardModals/AddMemberModal";
 import { ChevronRightIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { PlusCircleIcon } from "@heroicons/react/24/solid";
 import AvatarCell from "../../Avatar";

@@ -1,12 +1,12 @@
 // src/app/lib/query_services.client.ts
 "use client";
 
-import { CustomQueryRequestDto } from "@/app/(home)/types/requestDTOs";
+import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import {
     QueryRecordViewResponseDto,
     PaginatedResponse,
-} from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 function prepareCustomQueryRequest(
     queryObj: CustomQueryRequestDto[],

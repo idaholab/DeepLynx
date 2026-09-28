@@ -4,7 +4,7 @@
 import { useSession } from "next-auth/react";
 import type { Session } from "next-auth";
 import { useEffect, useState } from "react";
-import { getLocalDevUser } from "@/app/lib/client_service/user_services.client";
+import { getLocalDevUser } from "@/shared/api/userServices";
 
 export function useSafeSession() {
   const isAuthDisabled =

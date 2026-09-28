@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
-import { getClass } from "@/app/lib/client_service/class_services.client";
+import { getClass } from "@/shared/api/classServices";
 import { GraphNodeSummary } from "../components/graphTypes";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 
 export function useFilteredNodes(

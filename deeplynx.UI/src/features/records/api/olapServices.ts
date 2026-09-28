@@ -1,9 +1,9 @@
 // src/app/lib/client_service/olap_services.client.ts
 "use client";
 
-import { OlapPlotData } from "@/app/(home)/types/olap_types";
-import { HistoricalRecordResponseDto, PaginatedResponse } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { OlapPlotData } from "@/features/records/types/olapTypes";
+import { HistoricalRecordResponseDto, PaginatedResponse } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 
 /**

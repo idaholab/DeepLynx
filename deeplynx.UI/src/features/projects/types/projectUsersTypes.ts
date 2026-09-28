@@ -1,7 +1,7 @@
 import {
   ProjectMemberResponseDto,
   RoleResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { RoleResponseDto } from "../../types/responseDTOs";
+import { RoleResponseDto } from "@/shared/types/responseDTOs";
 
 // Add this to your file (after CreateRoleModal or in a separate file)
 interface EditRoleModalProps {

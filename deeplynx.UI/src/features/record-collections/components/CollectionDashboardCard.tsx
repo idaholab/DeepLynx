@@ -1,8 +1,8 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { formatLocalDateTime } from "@/app/lib/date_time";
-import { RecordCollectionResponseDto } from "../../types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
+import { RecordCollectionResponseDto } from "@/shared/types/responseDTOs";
 import Link from "next/link";
 import React from "react";
 

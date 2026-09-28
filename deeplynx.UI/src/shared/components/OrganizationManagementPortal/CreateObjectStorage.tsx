@@ -1,5 +1,5 @@
 "use client";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 

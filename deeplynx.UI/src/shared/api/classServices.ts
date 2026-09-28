@@ -1,8 +1,8 @@
 'use client';
 
-import api from './api';
-import { ClassResponseDto, PaginatedResponse } from '../../(home)/types/responseDTOs';
-import { CreateClassRequestDto, UpdateClassRequestDto } from '../../(home)/types/requestDTOs';
+import api from '@/core/api/api';
+import { ClassResponseDto, PaginatedResponse } from '@/shared/types/responseDTOs';
+import { CreateClassRequestDto, UpdateClassRequestDto } from '@/shared/types/requestDTOs';
 
 // ============================================================================
 // PROJECT LEVEL API CALLS

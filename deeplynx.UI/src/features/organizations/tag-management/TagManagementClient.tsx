@@ -10,15 +10,15 @@ import toast from "react-hot-toast";
 import type {
   ProjectResponseDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   archiveTagOrg,
   createTagOrg,
   getAllTagsOrg,
   updateTagOrg,
-} from "@/app/lib/client_service/tag_services.client";
+} from "@/shared/api/tagServices";
 
 import ConfirmArchiveTagModal from "./ConfirmArchiveTagModal";
 import OrganizationTagOverviewStrip from "./OrganizationTagOverviewStrip";

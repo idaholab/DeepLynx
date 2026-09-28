@@ -17,13 +17,13 @@ import {
   downloadFile,
   getStorageType,
   isPresignedUrlStorage,
-} from "@/app/lib/client_service/file_services.client";
-import { getRecord } from "@/app/lib/client_service/record_services.client";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+} from "@/shared/api/fileServices";
+import { getRecord } from "@/shared/api/recordServices";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import axios from "axios";
 import toast from "react-hot-toast";
-import CopyToClipboardButton from "../../components/CopyToClipboardButton";
+import CopyToClipboardButton from "@/shared/components/CopyToClipboardButton";
 
 interface PropertyRow {
   label: string;

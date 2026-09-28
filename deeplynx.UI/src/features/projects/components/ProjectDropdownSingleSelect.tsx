@@ -1,9 +1,9 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ProjectResponseDto } from "../types/responseDTOs";
+import { ProjectResponseDto } from "@/shared/types/responseDTOs";
 
 interface ProjectDropdownSingleSelectProps {
   projects: ProjectResponseDto[];

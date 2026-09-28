@@ -1,6 +1,6 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   CheckIcon,
   ChevronDownIcon,

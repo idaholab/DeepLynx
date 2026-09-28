@@ -1,4 +1,4 @@
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 interface AddMemberModalProps {
   isOpen: boolean;

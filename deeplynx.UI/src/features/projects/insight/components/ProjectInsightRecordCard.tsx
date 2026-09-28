@@ -3,8 +3,8 @@
 import Link from "next/link";
 import React, { useState } from "react";
 import { DocumentTextIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import { useLanguage } from "@/core/providers/Language";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import type {
   ProjectInsightRecord,
   ProjectInsightStatus,

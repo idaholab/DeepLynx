@@ -1,12 +1,12 @@
 "use client";
 
-import SearchInput from "@/app/(home)/components/SearchInput";
-import { useLanguage } from "@/app/contexts/Language";
+import SearchInput from "@/shared/components/SearchInput";
+import { useLanguage } from "@/core/providers/Language";
 import { XCircleIcon } from "@heroicons/react/24/outline";
 import React, { useEffect } from "react";
-import { interpolateTemplate } from "@/app/lib/record_helpers";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "../../components/PaginationControls";
+import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 type NamedItem = {
   id: number | string;

@@ -1,7 +1,7 @@
 "use client";
 
-import { Column } from "@/app/(home)/types/types";
-import { useLanguage } from "@/app/contexts/Language";
+import { Column } from "@/shared/types/types";
+import { useLanguage } from "@/core/providers/Language";
 import {
   ChevronDownIcon,
   ChevronUpIcon,

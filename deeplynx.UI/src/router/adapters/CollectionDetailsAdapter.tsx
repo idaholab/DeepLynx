@@ -3,14 +3,14 @@
 // fetches the collection by id (notFound() if absent) and its records;
 // renders <CollectionDetailsClient organizationId projectId initialCollection initialCollectionRecords />.
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
-import CollectionDetailsClient from "@/app/(home)/record_collections/[collectionId]/CollectionDetailsClient";
-import { RecordCollectionResponseDto, RecordResponseDto } from "@/app/(home)/types/responseDTOs";
+import CollectionDetailsClient from "@/features/record-collections/collection-details/CollectionDetailsClient";
+import { RecordCollectionResponseDto, RecordResponseDto } from "@/shared/types/responseDTOs";
 import {
   getRecordCollectionById,
   getRecordsInRecordCollection,
-} from "@/app/lib/client_service/record_collection_services.client";
-import { requireRecordCollectionsContext } from "@/router/session";
-import NotFound from "@/router/NotFound";
+} from "@/shared/api/recordCollectionServices";
+import { requireRecordCollectionsContext } from "@/core/router/session";
+import NotFound from "@/core/router/NotFound";
 
 type LoaderData =
   | { notFound: true }

@@ -1,5 +1,5 @@
-import SimpleFilterInput from "@/app/(home)/components/SimpleFilterComponent";
-import { TagResponseDto } from "@/app/(home)/types/responseDTOs";
+import SimpleFilterInput from "@/features/organizations/components/SimpleFilterComponent";
+import { TagResponseDto } from "@/shared/types/responseDTOs";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import React, { useState } from "react";
 import toast from "react-hot-toast";

@@ -1,6 +1,6 @@
-import { CreateObjectStorageRequestDto, UpdateObjectStorageRequestDto } from "@/app/(home)/types/requestDTOs";
-import { ObjectStorageResponseDto } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { CreateObjectStorageRequestDto, UpdateObjectStorageRequestDto } from "@/shared/types/requestDTOs";
+import { ObjectStorageResponseDto } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 // ============================================================================
 // ORGANIZATION-SCOPED OBJECT STORAGE ENDPOINTS

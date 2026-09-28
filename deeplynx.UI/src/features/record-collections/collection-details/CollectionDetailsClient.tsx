@@ -1,14 +1,14 @@
 "use client";
 
-import AdditionalPropertiesEditor from "@/app/(home)/record/components/AdditionalPropertiesEditor";
-import { useLanguage } from "@/app/contexts/Language";
+import AdditionalPropertiesEditor from "@/features/records/components/AdditionalPropertiesEditor";
+import { useLanguage } from "@/core/providers/Language";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { useRouter, useSearchParams } from "next/navigation";
 import React from "react";
 import {
   RecordCollectionResponseDto,
   RecordResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import SelectedCollectionDetailsTab from "../components/SelectedCollectionDetailsTab";
 import SelectedCollectionRecordsTab from "../components/SelectedCollectionRecordsTab";
 import { useCollectionDetails } from "./hooks/useCollectionDetails";

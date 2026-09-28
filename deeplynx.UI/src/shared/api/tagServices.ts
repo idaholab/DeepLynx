@@ -1,8 +1,8 @@
 'use client';
 
-import api from './api';
-import { PaginatedResponse, TagResponseDto } from '../../(home)/types/responseDTOs';
-import { CreateTagRequestDto, UpdateTagRequestDto } from '../../(home)/types/requestDTOs';
+import api from '@/core/api/api';
+import { PaginatedResponse, TagResponseDto } from '@/shared/types/responseDTOs';
+import { CreateTagRequestDto, UpdateTagRequestDto } from '@/shared/types/requestDTOs';
 
 // ============================================================================
 // PROJECT LEVEL API CALLS

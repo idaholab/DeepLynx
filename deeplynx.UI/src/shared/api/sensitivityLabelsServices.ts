@@ -6,9 +6,9 @@ import {
     SensitivityLabelPermissionActionResponseDto,
     SensitivityLabelPermissionResponseDto,
     GroupSensitivityLabelResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import api from "./api";
-import { CreateSensitivityLabelDto, UpdateSensitivityLabelDto } from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
+import { CreateSensitivityLabelDto, UpdateSensitivityLabelDto } from "@/shared/types/requestDTOs";
 
 const toUserSensitivityLabelGrants = (
     members: SensitivityLabelMemberAccessDto[],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import type { SortOptionConfig } from "../hooks/useSortedItems";
 
 type SortSelectProps<TValue extends string = string> = {

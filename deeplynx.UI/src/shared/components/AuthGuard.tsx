@@ -4,7 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import Image from "next/image";
-import { useSafeSession } from "@/app/hooks/useSafeSession";
+import { useSafeSession } from "@/core/auth/useSafeSession";
 
 interface AuthGuardProps {
   children: React.ReactNode;

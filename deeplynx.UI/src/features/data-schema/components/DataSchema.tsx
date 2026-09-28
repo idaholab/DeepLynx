@@ -10,32 +10,32 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 
-import Tabs from "@/app/(home)/components/Tabs";
-import type { CreateRelationshipRequestDto, CustomQueryRequestDto } from "@/app/(home)/types/requestDTOs";
+import Tabs from "@/shared/components/Tabs";
+import type { CreateRelationshipRequestDto, CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import type {
   ClassResponseDto,
   RelationshipResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+} from "@/shared/types/responseDTOs";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import {
   archiveClass,
   createClass,
   getAllClasses,
   updateClass,
-} from "@/app/lib/client_service/class_services.client";
+} from "@/shared/api/classServices";
 import {
   archiveRelationship,
   createRelationship,
   getAllRelationships,
   updateRelationship,
-} from "@/app/lib/client_service/relationship_services.client";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/api/relationshipServices";
+import { useLanguage } from "@/core/providers/Language";
 
 import ArchiveClassModal from "./ArchiveClassModal";
-import { queryBuilder } from "@/app/lib/client_service/query_services.client";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
+import { queryBuilder } from "@/shared/api/queryServices";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 
 type LayoutMode = "tabs";
 

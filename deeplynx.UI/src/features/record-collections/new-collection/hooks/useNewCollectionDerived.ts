@@ -4,7 +4,7 @@ import { Dispatch, SetStateAction, useEffect, useMemo } from "react";
 import {
   SensitivityLabelsDto,
   TagResponseDto,
-} from "../../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   NewCollectionSelectedRecord,
   SelectionState,
@@ -14,7 +14,7 @@ import {
   getSelectedRecordLabelNames,
   getSelectedRecordTagNames,
   deriveSelectedRecordMetadata,
-} from "@/app/lib/record_helpers";
+} from "@/features/record-collections/lib/record_helpers";
 
 type Params = {
   availableLabels: SensitivityLabelsDto[];

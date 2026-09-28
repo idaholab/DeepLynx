@@ -1,12 +1,12 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   getSystemDataSourceCount,
   getSystemFileCount,
   getSystemRecordCount,
   getSystemStorageSize,
-} from "@/app/lib/client_service/metrics_services.client";
+} from "@/features/site-management/api/metricsServices";
 import {
   CircleStackIcon,
   DocumentIcon,

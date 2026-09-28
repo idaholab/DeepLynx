@@ -2,9 +2,9 @@
 // searchParams, organizationId from the org cookie, fetches
 // getAllProjectsServer, and renders <QueryBuilderClient ... organizationId savedSearchId />.
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
-import QueryBuilderClient from "@/app/(home)/data_catalog/query_builder/QueryBuilderClient";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
-import { readOrganizationId } from "@/router/session";
+import QueryBuilderClient from "@/features/data-catalog/query-builder/QueryBuilderClient";
+import { getAllProjects } from "@/shared/api/projectsServices";
+import { readOrganizationId } from "@/core/router/session";
 
 type LoaderData = {
   initialProjects: { id: string; name: string }[];

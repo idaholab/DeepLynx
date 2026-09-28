@@ -1,6 +1,6 @@
 // app/(home)/lib/mapDtoToRecordTableRow.ts
-import { QueryRecordViewResponseDto } from "@/app/(home)/types/responseDTOs";
-import { RecordTableRow } from "@/app/(home)/types/types";
+import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
+import { RecordTableRow } from "@/shared/types/types";
 
 export function mapDtoToRecordTableRow(
     dto: QueryRecordViewResponseDto,

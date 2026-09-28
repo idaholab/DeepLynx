@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   RecordCollectionResponseDto,
   RecordResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
 type Params = {
   selectedCollection: RecordCollectionResponseDto | null;

@@ -6,14 +6,14 @@ import {
   CreateProjectRequestDto,
   UpdateProjectRequestDto,
   InviteUserToProjectRequestDto
-} from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 import {
   ProjectResponseDto,
   PaginatedResponse,
   ProjectStatResponseDto,
   ProjectMemberResponseDto
-} from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 import {
   UploadProjectLogoRequest,
   UploadProjectLogoResponse,
@@ -25,7 +25,7 @@ import {
   AddStorageLocationRequest,
   RemoveStorageLocationRequest,
   FetchProjectLogoResponse
-} from "@/app/(home)/types/project_setting_types";
+} from "@/shared/types/projectSettingTypes";
 
 /* -------------------------------------------------------------------------- */
 /*                         Project CRUD Operations                            */

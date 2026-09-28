@@ -1,7 +1,7 @@
 // src/app/(home)/project_management/[id]/settings/components/ArchiveStorageModal.tsx
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 interface ArchiveStorageModalProps {
   isOpen: boolean;

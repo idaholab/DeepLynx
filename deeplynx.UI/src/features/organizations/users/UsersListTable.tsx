@@ -8,8 +8,8 @@ import {
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
-import { UsersTableRow } from "../../types/types";
+import { useLanguage } from "@/core/providers/Language";
+import { UsersTableRow } from "@/shared/types/types";
 
 /* -------------------------------------------------------------------------- */
 /*                          Users & Invites Data Table                        */

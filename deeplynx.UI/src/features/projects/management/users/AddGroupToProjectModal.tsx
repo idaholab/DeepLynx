@@ -4,8 +4,8 @@ import {
   RoleResponseDto,
   UserResponseDto,
   ProjectMemberResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 import { UserIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 
 /* -------------------------------------------------------------------------- */

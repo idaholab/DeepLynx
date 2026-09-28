@@ -14,11 +14,11 @@ import type {
   GroupResponseDto,
   UserResponseDto,
   SensitivityLabelsDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import type {
   CreateGroupRequestDto,
   UpdateGroupRequestDto,
-} from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 import {
   addUserToGroup,
   archiveGroup,
@@ -27,21 +27,21 @@ import {
   getGroupMembers,
   removeUserFromGroup,
   updateGroup,
-} from "@/app/lib/client_service/group_services.client";
+} from "@/shared/api/groupServices";
 import {
   getAllSensitivityLabelsOrg,
   getAvailablePermissionActionsForOrg,
   getGroupsWithAccessToLabelOrg,
   grantSensitivityLabelAccessToGroupOrg,
   revokeSensitivityLabelAccessFromGroupOrg,
-} from "@/app/lib/client_service/sensitivity_labels_services.client";
-import AvatarCell from "@/app/(home)/components/Avatar";
+} from "@/shared/api/sensitivityLabelsServices";
+import AvatarCell from "@/shared/components/Avatar";
 import GroupEditModal from "./GroupEditModal";
 import GroupArchiveModal from "./GroupArchiveModal";
 import GroupLabelGrantModal from "./GroupLabelGrantModal";
 import GroupMemberLabelWarningModal from "./GroupMemberLabelWarningModal";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
 type DetailTab = "members" | "labels";
 

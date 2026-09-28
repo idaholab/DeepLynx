@@ -2,8 +2,8 @@
 
 import React from "react";
 import { EnvelopeIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { RoleResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+import { RoleResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 
 /* -------------------------------------------------------------------------- */
 /*                     Invite User to Project Dialog                          */

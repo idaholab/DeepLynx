@@ -5,19 +5,19 @@
 // (each independently try/caught, matching the original's error-swallowing);
 // notFound() if project is null; renders <ProjectManagementClient ... />.
 import { redirect, useLoaderData, type LoaderFunction } from "react-router-dom";
-import ProjectManagementClient from "@/app/(home)/project_management/[id]/ProjectManagementClient";
+import ProjectManagementClient from "@/features/projects/management/ProjectManagementClient";
 import {
   PermissionResponseDto,
   ProjectMemberResponseDto,
   ProjectResponseDto,
   RoleResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { getAllPermissions } from "@/app/lib/client_service/permission_services.client";
-import { getProject, getProjectMembers } from "@/app/lib/client_service/projects_services.client";
-import { getAllRoles } from "@/app/lib/client_service/role_services.client";
-import { getCurrentUser } from "@/app/lib/client_service/user_services.client";
-import { readOrganizationId } from "@/router/session";
-import NotFound from "@/router/NotFound";
+} from "@/shared/types/responseDTOs";
+import { getAllPermissions } from "@/shared/api/permissionServices";
+import { getProject, getProjectMembers } from "@/shared/api/projectsServices";
+import { getAllRoles } from "@/shared/api/roleServices";
+import { getCurrentUser } from "@/shared/api/userServices";
+import { readOrganizationId } from "@/core/router/session";
+import NotFound from "@/core/router/NotFound";
 
 type LoaderData =
   | { notFound: true }

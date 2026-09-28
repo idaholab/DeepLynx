@@ -1,7 +1,7 @@
 // src/app/(home)/record/components/ClassSelectorModal.tsx
 
-import { useLanguage } from "@/app/contexts/Language";
-import { ClassResponseDto } from "@/app/(home)/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { ClassResponseDto } from "@/shared/types/responseDTOs";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 

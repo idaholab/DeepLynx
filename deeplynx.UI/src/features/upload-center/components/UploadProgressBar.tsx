@@ -1,5 +1,5 @@
 "use client";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 interface UploadProgressBarProps {
   progress: number; // 0-100

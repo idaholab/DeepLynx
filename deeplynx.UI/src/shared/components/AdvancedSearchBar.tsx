@@ -1,6 +1,6 @@
 "use client";
 
-import { translations } from "@/app/lib/translations";
+import { translations } from "@/shared/lib/translations";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import React, { useRef, useState } from "react";
 

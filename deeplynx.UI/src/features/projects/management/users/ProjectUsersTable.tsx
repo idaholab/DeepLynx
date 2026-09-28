@@ -1,23 +1,23 @@
 "use client";
 
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   getAllGroups,
   getGroupMembers,
-} from "@/app/lib/client_service/group_services.client";
+} from "@/shared/api/groupServices";
 import {
   addMemberToProject,
   getProjectMembers,
   removeMemberFromProject,
   updateProjectMemberRole,
-} from "@/app/lib/client_service/projects_services.client";
-import { getAllUsers, getCurrentUser } from "@/app/lib/client_service/user_services.client";
-import { useRBAC } from "@/app/(home)/rbac/useRBAC";
+} from "@/shared/api/projectsServices";
+import { getAllUsers, getCurrentUser } from "@/shared/api/userServices";
+import { useRBAC } from "@/features/rbac/useRBAC";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
-import { InviteUserToOrganizationRequestDto } from "@/app/(home)/types/requestDTOs";
+import { InviteUserToOrganizationRequestDto } from "@/shared/types/requestDTOs";
 import {
   GroupResponseDto,
   PaginatedResponse,
@@ -25,8 +25,8 @@ import {
   ProjectResponseDto,
   RoleResponseDto,
   UserResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { inviteUserToOrganization } from "@/app/lib/client_service/organization_services.client";
+} from "@/shared/types/responseDTOs";
+import { inviteUserToOrganization } from "@/shared/api/organizationServices";
 import AddGroupToProjectModal from "./AddGroupToProjectModal";
 import AddUsersToProjectModal from "./AddUsersToProjectModal";
 import EditProjectMemberRoleModal from "./EditProjectMemberRoleModal";
@@ -35,15 +35,15 @@ import ProjectUsersListTable from "./ProjectUsersListTable";
 import RemoveProjectMemberModal from "./RemoveProjectMemberModal";
 ("@/app/lib/client_service/organizations_services.client");
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   ConfirmModalState,
   EditRoleModalState,
   ProjectMemberTableRow,
   buildTableData,
 } from "../../types/projectUsersTypes";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 /* -------------------------------------------------------------------------- */
 /*                         ProjectUsersTable Component                        */

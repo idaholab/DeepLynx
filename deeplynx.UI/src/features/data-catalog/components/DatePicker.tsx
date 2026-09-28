@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { DatePickerQuery } from "../types/types";
+import { DatePickerQuery } from "@/shared/types/types";
 
 interface DatePickerProps {
     row: DatePickerQuery;

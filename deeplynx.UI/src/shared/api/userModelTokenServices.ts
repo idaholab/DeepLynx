@@ -3,9 +3,9 @@
 import type {
   CreateUserModelTokenRequestDto,
   UpdateUserModelTokenRequestDto,
-} from "@/app/(home)/types/requestDTOs";
-import type { UserModelTokenResponseDto } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/requestDTOs";
+import type { UserModelTokenResponseDto } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 export async function getUserModelTokens(
   aiModelConfigId?: number,

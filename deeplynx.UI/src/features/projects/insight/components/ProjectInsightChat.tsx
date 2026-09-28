@@ -1,18 +1,18 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import InsightModelSettingsModal from "@/app/(home)/components/insight/InsightModelSettingsModal";
+import InsightModelSettingsModal from "@/shared/components/insight/InsightModelSettingsModal";
 import {
   buildInsightModelBadges,
   formatInsightTimestamp,
-} from "@/app/(home)/components/insight/insightChat.utils";
-import type { InsightModelSelection } from "@/app/(home)/components/insight/useInsightModelSelection";
-import { streamInsightQuery } from "@/app/lib/client_service/insight_services.client";
-import type { InsightEndpointHealthByRole } from "@/app/lib/client_service/insight_services.client";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/components/insight/insightChat.utils";
+import type { InsightModelSelection } from "@/shared/components/insight/useInsightModelSelection";
+import { streamInsightQuery } from "@/shared/api/insightServices";
+import type { InsightEndpointHealthByRole } from "@/shared/api/insightServices";
+import { useLanguage } from "@/core/providers/Language";
 import { Cog6ToothIcon } from "@heroicons/react/24/outline";
 import { PaperAirplaneIcon } from "@heroicons/react/24/solid";
-import InsightMarkdownMessage from "@/app/(home)/components/insight/InsightMarkdownMessage";
+import InsightMarkdownMessage from "@/shared/components/insight/InsightMarkdownMessage";
 
 type InsightRole = "assistant" | "user";
 

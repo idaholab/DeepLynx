@@ -1,7 +1,7 @@
 "use client";
 
-import { ObjectStorageResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+import { ObjectStorageResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 
 interface AzureObjectConfig {
   AzureFilePath?: string;

@@ -1,7 +1,7 @@
 'use client';
 
-import { PaginatedEventsResponseDto, EventResponseDto } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { PaginatedEventsResponseDto, EventResponseDto } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 export type EventFilterParams = {
     pageNumber?: number;

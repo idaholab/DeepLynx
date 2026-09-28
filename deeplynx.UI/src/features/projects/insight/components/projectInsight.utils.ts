@@ -4,7 +4,7 @@ import type {
   ClassResponseDto,
   DataSourceResponseDto,
   RecordResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import type {
   NamedInsightOption,
   ProjectInsightRecord,
@@ -13,7 +13,7 @@ import type {
 import {
   isInsightSupportedFileType,
   resolveInsightFileType,
-} from "@/app/lib/insight_file_support";
+} from "@/shared/lib/insightFileSupport";
 
 function normalizeNamedOptions(value: unknown): NamedInsightOption[] {
   if (!value) return [];

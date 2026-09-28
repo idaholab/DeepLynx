@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getProjectAiModelConfigs } from "@/app/lib/client_service/ai_model_config_services.client";
-import type { AiModelConfigResponseDto } from "@/app/(home)/types/responseDTOs";
+import { getProjectAiModelConfigs } from "@/shared/api/aiModelConfigServices";
+import type { AiModelConfigResponseDto } from "@/shared/types/responseDTOs";
 
 export interface InsightModelSelection {
   queryModelConfigId: number | null;

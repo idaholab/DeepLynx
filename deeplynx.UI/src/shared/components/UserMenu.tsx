@@ -8,7 +8,7 @@ import {
   Cog6ToothIcon,
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
-import type { useLanguage } from "@/app/contexts/Language";
+import type { useLanguage } from "@/core/providers/Language";
 import AvatarCell from "./Avatar";
 
 const formatUserName = (fullName?: string | null): string => {

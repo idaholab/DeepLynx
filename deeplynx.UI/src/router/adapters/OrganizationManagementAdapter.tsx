@@ -4,8 +4,8 @@
 // picks initialSelectedProject from ?fromProject or projects[0]; renders
 // <OrganizationManagmentClient key={organizationId} ... />.
 import { redirect, useLoaderData, type LoaderFunction } from "react-router-dom";
-import OrganizationManagmentClient from "@/app/(home)/organization_management/OrganizationManagementClient";
-import { mapToProjectResponseDtos } from "@/app/(home)/dtoMappers";
+import OrganizationManagmentClient from "@/features/organizations/OrganizationManagementClient";
+import { mapToProjectResponseDtos } from "@/shared/types/dtoMappers";
 import {
   GroupResponseDto,
   PermissionResponseDto,
@@ -13,14 +13,14 @@ import {
   RoleResponseDto,
   SensitivityLabelsDto,
   UserResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { getAllGroups } from "@/app/lib/client_service/group_services.client";
-import { getAllOrgPermissions } from "@/app/lib/client_service/permission_services.client";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
-import { getAllOrgRoles } from "@/app/lib/client_service/role_services.client";
-import { getAllSensitivityLabelsOrg } from "@/app/lib/client_service/sensitivity_labels_services.client";
-import { getAllUsers, getCurrentUser } from "@/app/lib/client_service/user_services.client";
-import { readOrganizationId } from "@/router/session";
+} from "@/shared/types/responseDTOs";
+import { getAllGroups } from "@/shared/api/groupServices";
+import { getAllOrgPermissions } from "@/shared/api/permissionServices";
+import { getAllProjects } from "@/shared/api/projectsServices";
+import { getAllOrgRoles } from "@/shared/api/roleServices";
+import { getAllSensitivityLabelsOrg } from "@/shared/api/sensitivityLabelsServices";
+import { getAllUsers, getCurrentUser } from "@/shared/api/userServices";
+import { readOrganizationId } from "@/core/router/session";
 
 type LoaderData = {
   organizationId: number;

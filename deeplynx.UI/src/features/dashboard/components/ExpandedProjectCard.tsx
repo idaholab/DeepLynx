@@ -1,12 +1,12 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   getProjectMembers,
   getProjectStats,
-} from "@/app/lib/client_service/projects_services.client";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+} from "@/shared/api/projectsServices";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import {
   ArrowsRightLeftIcon,
   CircleStackIcon,
@@ -18,8 +18,8 @@ import React, { type ComponentType, type SVGProps, useEffect, useState } from "r
 import {
   ProjectMemberResponseDto,
   ProjectResponseDto,
-} from "../types/responseDTOs";
-import { ContactAvatarCell } from "./Avatar";
+} from "@/shared/types/responseDTOs";
+import { ContactAvatarCell } from "@/shared/components/Avatar";
 
 const MAX_VISIBLE_CONTACTS = 2;
 const MAX_VISIBLE_MEMBERS = 5;

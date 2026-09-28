@@ -1,13 +1,13 @@
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import {
   getProjectDataModalityCount,
   getProjectDataSourceCount,
   getProjectFileCount,
   getProjectRecordCount,
   getProjectStorageSize,
-} from "@/app/lib/client_service/projects_services.client";
+} from "@/shared/api/projectsServices";
 import {
   CircleStackIcon,
   DocumentIcon,

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { QueryRecordViewResponseDto } from "@/app/(home)/types/responseDTOs";
-import { getRecordsPaginated } from "../lib/client_service/query_services.client";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
+import { getRecordsPaginated } from "@/shared/api/queryServices";
 
 const RECORDS_PAGE_SIZE_SESSION_KEY = "deeplynx.records.pageSize";
 

@@ -5,16 +5,16 @@
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 import {
   ProjectResponseDto,
   ProjectMemberResponseDto,
   UserResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { getAllUsers } from "@/app/lib/client_service/user_services.client";
+} from "@/shared/types/responseDTOs";
+import { getAllUsers } from "@/shared/api/userServices";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

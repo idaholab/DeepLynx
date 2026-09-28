@@ -1,7 +1,7 @@
 // src/app/(home)/organization_management/OrganizationManagementClient.tsx
 "use client";
 
-import Tabs from "@/app/(home)/components/Tabs";
+import Tabs from "@/shared/components/Tabs";
 import {
   GroupResponseDto,
   PermissionResponseDto,
@@ -9,15 +9,15 @@ import {
   RoleResponseDto,
   SensitivityLabelsDto,
   UserResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useEffect, useState } from "react";
 import OrganizationGroupsClient from "./groups/OrganizationGroupsClient";
-import RolesAndPermissions from "./roles_and_permissions/RolesAndPermissions";
-import OrganizationSensitivityLabelsClient from "./sensitivity_labels/OrganizationSensitivityLabelsClient";
+import RolesAndPermissions from "./roles-and-permissions/RolesAndPermissions";
+import OrganizationSensitivityLabelsClient from "./sensitivity-labels/OrganizationSensitivityLabelsClient";
 import OrganizationSettings from "./settings/OrganizationSettings";
-import TagManagementClient from "./tag_management/TagManagementClient";
+import TagManagementClient from "./tag-management/TagManagementClient";
 import UsersTable from "./users/UsersTable";
 
 interface OrganizationManagementProps {

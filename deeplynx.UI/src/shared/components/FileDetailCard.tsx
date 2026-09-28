@@ -1,6 +1,6 @@
 "use client";
-import { ExistingFile } from "../types/types";
-import { useLanguage } from "@/app/contexts/Language";
+import { ExistingFile } from "@/shared/types/types";
+import { useLanguage } from "@/core/providers/Language";
 
 type Props = {
   needsTarget: boolean;

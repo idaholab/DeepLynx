@@ -3,7 +3,7 @@
 
 import React from "react";
 import { ExclamationTriangleIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 interface GroupLabelGrantModalProps {
   isOpen: boolean;

@@ -17,7 +17,7 @@ import type {
   GroupResponseDto,
   GroupSensitivityLabelResponseDto,
   UserResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   archiveSensitivityLabelOrg,
   createSensitivityLabelsOrg,
@@ -32,17 +32,17 @@ import {
   grantSensitivityLabelAccessOrg,
   grantSensitivityLabelAccessToGroupOrg,
   revokeSensitivityLabelAccessFromGroupOrg,
-} from "@/app/lib/client_service/sensitivity_labels_services.client";
-import { getAllGroups, getGroupMembers } from "@/app/lib/client_service/group_services.client";
+} from "@/shared/api/sensitivityLabelsServices";
+import { getAllGroups, getGroupMembers } from "@/shared/api/groupServices";
 import LabelEditModal, {
   FILE_ACTIONS,
   RECORD_ACTIONS,
-} from "@/app/(home)/organization_management/tag_management/LabelEditModal";
-import ConfirmArchiveLabelModal from "@/app/(home)/organization_management/tag_management/ConfirmArchiveLabelModal";
-import AvatarCell from "@/app/(home)/components/Avatar";
+} from "@/features/organizations/tag-management/LabelEditModal";
+import ConfirmArchiveLabelModal from "@/features/organizations/tag-management/ConfirmArchiveLabelModal";
+import AvatarCell from "@/shared/components/Avatar";
 import AssignUsersWizardModalOrg from "./AssignUsersWizardModalOrg";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
 type DetailTab = "permissions" | "assigned-users" | "assigned-groups";
 

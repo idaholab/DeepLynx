@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 type Props = {
   isOpen: boolean;

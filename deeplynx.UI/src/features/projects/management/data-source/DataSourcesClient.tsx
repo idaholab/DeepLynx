@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowPathIcon, KeyIcon, PlusIcon } from "@heroicons/react/24/outline";
 
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
 import type {
   DataSourceResponseDto,
   ProjectStatResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import type { CreateDataSourceRequestDto } from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/responseDTOs";
+import type { CreateDataSourceRequestDto } from "@/shared/types/requestDTOs";
 
 import {
   archiveDataSource,
@@ -18,15 +18,15 @@ import {
   getAllDataSources,
   getRecordCountForDataSource,
   setDefaultDataSource,
-} from "@/app/lib/client_service/data_source_services.client";
-import { getProjectStats } from "@/app/lib/client_service/projects_services.client";
-import { getUserApiKeys } from "@/app/lib/client_service/token_services.client";
+} from "@/shared/api/dataSourceServices";
+import { getProjectStats } from "@/shared/api/projectsServices";
+import { getUserApiKeys } from "@/features/projects/api/tokenServices";
 
 import DataSourceCreateForm from "./DataSourceCreateForm";
 import DataSourceHeader from "./DataSourceHeader";
 import DataSourceList from "./DataSourceList";
 import DataSourceSummaryStats from "./DataSourceSummaryStats";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

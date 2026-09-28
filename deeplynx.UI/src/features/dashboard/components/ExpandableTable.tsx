@@ -1,9 +1,9 @@
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import React, { ReactNode, useEffect, useState } from "react";
-import PaginationControls from "./PaginationControls";
-import { useLocalPagination } from "../../hooks/useLocalPagination";
-import { ExpandableTableColumn } from "../types/types";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import { ExpandableTableColumn } from "@/shared/types/types";
 import SortSelect from "./SortSelect";
 import { useSortedItems } from "../hooks/useSortedItems";
 import type { SortOption } from "../hooks/useSortedItems";

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import React from "react";
-import { useLanguage } from "@/app/contexts/Language";
-import { TagResponseDto } from "../types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { TagResponseDto } from "@/shared/types/responseDTOs";
 
 const ExpandableTagsCell = ({ tags }: { tags: TagResponseDto[] }) => {
   const { t } = useLanguage();

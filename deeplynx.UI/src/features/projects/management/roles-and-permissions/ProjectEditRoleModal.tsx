@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { RoleResponseDto } from "../../../types/responseDTOs";
-import { useLanguage } from "../../../../contexts/Language";
+import { RoleResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 
 interface EditRoleModalProps {
   isOpen: boolean;

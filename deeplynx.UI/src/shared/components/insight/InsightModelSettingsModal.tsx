@@ -10,22 +10,22 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import toast from "react-hot-toast";
-import { useLanguage } from "@/app/contexts/Language";
-import { useRBAC } from "@/app/(home)/rbac/useRBAC";
-import type { AiModelType } from "@/app/(home)/types/requestDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useRBAC } from "@/features/rbac/useRBAC";
+import type { AiModelType } from "@/shared/types/requestDTOs";
 import type {
   AiModelConfigResponseDto,
   UserModelTokenResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { getProjectAiModelConfigs } from "@/app/lib/client_service/ai_model_config_services.client";
+} from "@/shared/types/responseDTOs";
+import { getProjectAiModelConfigs } from "@/shared/api/aiModelConfigServices";
 import {
   createUserModelToken,
   getUserModelTokens,
   updateUserModelToken,
-} from "@/app/lib/client_service/user_model_token_services.client";
+} from "@/shared/api/userModelTokenServices";
 import type { InsightModelSelection } from "./useInsightModelSelection";
-import { fetchInsightEndpointHealth } from "@/app/lib/client_service/insight_services.client";
-import type { InsightEndpointHealthByRole, InsightModelHealthState } from "@/app/lib/client_service/insight_services.client";
+import { fetchInsightEndpointHealth } from "@/shared/api/insightServices";
+import type { InsightEndpointHealthByRole, InsightModelHealthState } from "@/shared/api/insightServices";
 
 type InsightSelectionSection = "query" | "upload" | "embedding";
 

@@ -3,8 +3,8 @@
 // populated by the time this route is reachable via OrganizationSessionProvider,
 // so the fallback path is unreachable in practice) and renders
 // <DataSchema mode="tabs" organizationId={organizationId} />.
-import DataSchema from "@/app/(home)/data_schema/components/DataSchema";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import DataSchema from "@/features/data-schema/components/DataSchema";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
 export default function DataSchemaAdapter() {
   const { organization } = useOrganizationSession();

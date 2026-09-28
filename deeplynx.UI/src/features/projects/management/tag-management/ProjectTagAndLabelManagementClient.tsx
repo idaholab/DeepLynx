@@ -7,23 +7,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
 import type {
   ProjectResponseDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
 import {
   archiveTag,
   createTag,
   getAllTags,
   updateTag,
-} from "@/app/lib/client_service/tag_services.client";
+} from "@/shared/api/tagServices";
 
-import ConfirmArchiveTagModal from "@/app/(home)/organization_management/tag_management/ConfirmArchiveTagModal";
-import TagEditModal from "@/app/(home)/organization_management/tag_management/TagEditModal";
-import { useLanguage } from "@/app/contexts/Language";
+import ConfirmArchiveTagModal from "@/features/organizations/tag-management/ConfirmArchiveTagModal";
+import TagEditModal from "@/features/organizations/tag-management/TagEditModal";
+import { useLanguage } from "@/core/providers/Language";
 import ProjectTagOverviewStrip from "./ProjectTagOverviewStrip";
 import ProjectTagsPanel from "./ProjectTagsPanel";
 

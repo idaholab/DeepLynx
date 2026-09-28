@@ -1,8 +1,8 @@
-import { useLanguage } from "@/app/contexts/Language";
-import { archiveOrganization } from "@/app/lib/client_service/organization_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { archiveOrganization } from "@/shared/api/organizationServices";
 import toast from "react-hot-toast";
-import { OrganizationResponseDto } from "../../types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { OrganizationResponseDto } from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
 interface DeleteOrganizationProps {
     isOpen: boolean;

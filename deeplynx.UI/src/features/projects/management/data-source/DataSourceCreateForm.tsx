@@ -1,6 +1,6 @@
 // src/app/(home)/project_management/data_source/DataSourceCreateForm.tsx
 
-import type { CreateDataSourceRequestDto } from "@/app/(home)/types/requestDTOs";
+import type { CreateDataSourceRequestDto } from "@/shared/types/requestDTOs";
 
 type CreateFormProps = {
   createForm: CreateDataSourceRequestDto;

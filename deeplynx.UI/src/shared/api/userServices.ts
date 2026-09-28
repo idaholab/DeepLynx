@@ -6,8 +6,8 @@ import {
   UserResponseDto,
   UserActivityCountsDto,
   PaginatedResponse
-} from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 /** ---- Browser calls (with session cookies) ---- */
 

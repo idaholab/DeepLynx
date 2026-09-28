@@ -1,12 +1,12 @@
 // src/app/(home)/components/LayoutShell.tsx
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { useSafeSession } from "@/app/hooks/useSafeSession";
-import { getAllOrganizationsForUser } from "@/app/lib/client_service/organization_services.client";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { useSafeSession } from "@/core/auth/useSafeSession";
+import { getAllOrganizationsForUser } from "@/shared/api/organizationServices";
+import { getAllProjects } from "@/shared/api/projectsServices";
 import {
   ArrowRightStartOnRectangleIcon,
   Bars3Icon,
@@ -15,13 +15,13 @@ import {
   MagnifyingGlassIcon,
   WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
-import { signOutTo } from "@/app/lib/auth/authClient";
+import { signOutTo } from "@/core/auth/authClient";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { SysAdminRoute } from "../rbac/RBACComponents";
-import { useRBAC } from "../rbac/useRBAC";
-import { OrganizationResponseDto, ProjectResponseDto } from "../types/responseDTOs";
+import { SysAdminRoute } from "@/features/rbac/RBACComponents";
+import { useRBAC } from "@/features/rbac/useRBAC";
+import { OrganizationResponseDto, ProjectResponseDto } from "@/shared/types/responseDTOs";
 import AvatarCell from "./Avatar";
 import { Banner } from "./Banner";
 import OrganizationSwitcher from "./OrganizationSwitcher";

@@ -10,9 +10,9 @@ import {
 import {
   PermissionResponseDto,
   RoleResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import { PermissionCategory } from "./RolesAndPermissions";
-import { useLanguage } from "../../../contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 interface MatrixViewLayoutProps {
   roles: RoleResponseDto[];

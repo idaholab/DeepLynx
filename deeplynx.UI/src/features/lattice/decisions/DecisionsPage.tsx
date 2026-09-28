@@ -10,16 +10,16 @@ import {
   ChevronUpIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
-import PropertyTable from "@/app/(home)/record/components/PropertyTable";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
+import PropertyTable from "@/features/records/components/PropertyTable";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import {
   getExtractionStaging,
   listExtractions,
   promoteExtraction,
   rejectExtraction,
   triggerLatticeExtraction
-} from "@/app/lib/client_service/lattice_services.client";
+} from "@/shared/api/latticeServices";
 import {
   ExtractionListItemDTO,
   ExtractionStagingResponseDTO,
@@ -27,15 +27,15 @@ import {
   StagedEdgeDTO,
   StagedRecordDTO,
   StagedRelationshipDTO,
-} from "@/app/(home)/types/latticeDTOs";
+} from "@/shared/types/latticeDTOs";
 import toast from "react-hot-toast";
-import { useLanguage } from "@/app/contexts/Language";
-import { BetaBadge } from "@/app/(home)/components/BetaBadge";
-import { isInsightHidden } from "@/app/lib/feature_flags";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "../../components/PaginationControls";
-import { getRecord } from "@/app/lib/client_service/record_services.client";
-import { TriggerLatticeExtractionMode } from "../../types/requestDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { BetaBadge } from "@/shared/components/BetaBadge";
+import { isInsightHidden } from "@/shared/lib/featureFlags";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { getRecord } from "@/shared/api/recordServices";
+import { TriggerLatticeExtractionMode } from "@/shared/types/requestDTOs";
 
 type DetailTab = "records" | "classes" | "edges" | "relationships";
 

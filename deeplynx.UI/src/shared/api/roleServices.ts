@@ -1,6 +1,6 @@
-import api from './api';
-import { PaginatedResponse, PermissionResponseDto, RoleResponseDto } from '../../(home)/types/responseDTOs';
-import { CreateRoleRequestDto, UpdateRoleRequestDto } from '../../(home)/types/requestDTOs';
+import api from '@/core/api/api';
+import { PaginatedResponse, PermissionResponseDto, RoleResponseDto } from '@/shared/types/responseDTOs';
+import { CreateRoleRequestDto, UpdateRoleRequestDto } from '@/shared/types/requestDTOs';
 
 // ============================================================================
 // PROJECT LEVEL API CALLS

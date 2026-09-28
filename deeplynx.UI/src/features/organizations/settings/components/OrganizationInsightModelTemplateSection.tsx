@@ -13,21 +13,21 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import toast from "react-hot-toast";
-import Tabs from "@/app/(home)/components/Tabs";
+import Tabs from "@/shared/components/Tabs";
 import type {
   AiModelProvider,
   AiModelType,
   CreateAiModelConfigRequestDto,
   UpdateAiModelConfigRequestDto,
-} from "@/app/(home)/types/requestDTOs";
-import type { AiModelConfigResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/types/requestDTOs";
+import type { AiModelConfigResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 import {
   archiveOrganizationAiModelConfig,
   createOrganizationAiModelConfig,
   getOrganizationAiModelConfigs,
   updateOrganizationAiModelConfig,
-} from "@/app/lib/client_service/ai_model_config_services.client";
+} from "@/shared/api/aiModelConfigServices";
 
 type ModelTemplateTab = "defaults" | "manage";
 type ModelEditorMode = "create" | "edit";

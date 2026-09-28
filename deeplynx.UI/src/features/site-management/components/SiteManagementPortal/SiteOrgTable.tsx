@@ -1,16 +1,16 @@
-import { useLanguage } from "@/app/contexts/Language";
-import { OrganizationResponseDto } from "../../types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { OrganizationResponseDto } from "@/shared/types/responseDTOs";
 import { useEffect, useState } from "react";
-import { Column } from "../../types/types";
+import { Column } from "@/shared/types/types";
 import { PencilIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import GenericTable from "../GenericTable";
-import CreateOrganization from "./CreateOrganizationModal";
-import EditOrganization from "./EditOrganizationModal";
+import GenericTable from "@/shared/components/GenericTable";
+import CreateOrganization from "@/shared/components/SiteManagementPortal/CreateOrganizationModal";
+import EditOrganization from "@/shared/components/SiteManagementPortal/EditOrganizationModal";
 import DeleteOrganization from "./DeleteOrganizationModal";
 import {
   archiveOrganization,
   getAllOrganizations,
-} from "@/app/lib/client_service/organization_services.client";
+} from "@/shared/api/organizationServices";
 import { SiteManagementTable } from "./SiteManagementTable";
 
 interface OrganizationManagementProps {

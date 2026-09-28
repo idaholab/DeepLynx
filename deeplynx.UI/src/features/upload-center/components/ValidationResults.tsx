@@ -7,13 +7,13 @@ import {
   EyeIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import RecordPreviewTable from "./RecordPreviewTable";
 import UploadProgressBar from "./UploadProgressBar";
 import type {
   ValidationError,
   ValidationResult,
-} from "../../types/bulk_upload_types";
+} from "../types/bulkUploadTypes";
 
 function interpolate(
   template: string,

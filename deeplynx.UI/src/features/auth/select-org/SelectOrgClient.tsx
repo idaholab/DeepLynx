@@ -1,18 +1,18 @@
 // src/app/(orgSelection)/select-org/SelectOrgClient.tsx
 "use client";
 
-import AvatarCell from "@/app/(home)/components/Avatar";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
-import { RoleGate } from "@/app/(home)/rbac/RBACComponents";
-import { CreateOrganizationRequestDto } from "@/app/(home)/types/requestDTOs";
-import { OrganizationResponseDto, UserResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
+import AvatarCell from "@/shared/components/Avatar";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { RoleGate } from "@/features/rbac/RBACComponents";
+import { CreateOrganizationRequestDto } from "@/shared/types/requestDTOs";
+import { OrganizationResponseDto, UserResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 import {
   createOrganization,
-} from "@/app/lib/client_service/organization_services.client";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
+} from "@/shared/api/organizationServices";
+import { getAllProjects } from "@/shared/api/projectsServices";
 import {
   ArrowRightIcon,
   Cog6ToothIcon,

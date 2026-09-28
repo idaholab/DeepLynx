@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { QueryBuilderQuery } from "@/app/(home)/types/types";
-import { CustomQueryRequestDto } from "@/app/(home)/types/requestDTOs";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { translations } from "@/app/lib/translations";
+import { QueryBuilderQuery } from "@/shared/types/types";
+import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { translations } from "@/shared/lib/translations";
 import {
   MagnifyingGlassIcon,
   PlusIcon,
@@ -19,27 +19,27 @@ import {
   BoltIcon,
   BookmarkIcon,
 } from "@heroicons/react/24/outline";
-import SaveSearchModal from "@/app/(home)/components/SaveSearchModal";
+import SaveSearchModal from "@/features/data-catalog/components/SaveSearchModal";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { DatePicker } from "@/app/(home)/components/DatePicker";
-import ProjectDropdown from "@/app/(home)/components/ProjectDropdown";
+import { DatePicker } from "@/features/data-catalog/components/DatePicker";
+import ProjectDropdown from "@/shared/components/ProjectDropdown";
 import {
   ClassResponseDto,
   DataSourceResponseDto,
   QueryRecordViewResponseDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { getAllClassesOrg } from "@/app/lib/client_service/class_services.client";
-import { getAllDataSourcesOrg } from "@/app/lib/client_service/data_source_services.client";
-import { getAllTagsOrg } from "@/app/lib/client_service/tag_services.client";
-import { queryBuilder } from "@/app/lib/client_service/query_services.client";
+} from "@/shared/types/responseDTOs";
+import { getAllClassesOrg } from "@/shared/api/classServices";
+import { getAllDataSourcesOrg } from "@/shared/api/dataSourceServices";
+import { getAllTagsOrg } from "@/shared/api/tagServices";
+import { queryBuilder } from "@/shared/api/queryServices";
 import {
   getSavedSearchById,
   saveSearch,
-} from "@/app/lib/client_service/saved_search_services.client";
-import RecordSearchList from "@/app/(home)/components/RecordSearchList";
-import { useLanguage } from "@/app/contexts/Language";
-import SavedSearchesWidget from "@/app/(home)/components/SavedSearchesWidget";
+} from "@/shared/api/savedSearchServices";
+import RecordSearchList from "@/features/data-catalog/components/RecordSearchList";
+import { useLanguage } from "@/core/providers/Language";
+import SavedSearchesWidget from "@/shared/components/SavedSearchesWidget";
 
 // ============================================================================
 // Types & Constants

@@ -1,21 +1,21 @@
 // src/app/(home)/settings/SettingsPageClient.tsx
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   createApiKey,
   deleteApiKey,
   getAllKeysByUser,
-} from "@/app/lib/client_service/settings_services.client";
+} from "@/features/settings/api/settingsServices";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { useAuthSession } from "@/app/lib/auth/authClient";
+import { useAuthSession } from "@/core/auth/authClient";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import AvatarCell from "../components/Avatar";
-import UserSettingsSkeleton from "../components/skeletons/usersettingsskeleton";
-import ThemeToggle from "../components/ThemeToggle";
-import ToastInfoModal from "../components/ToastInfoModal";
+import AvatarCell from "@/shared/components/Avatar";
+import UserSettingsSkeleton from "./components/skeletons/UserSettingsSkeleton";
+import ThemeToggle from "./components/ThemeToggle";
+import ToastInfoModal from "@/shared/components/ToastInfoModal";
 
 const SettingsPageClient = () => {
   const { lang, setLang, t } = useLanguage();

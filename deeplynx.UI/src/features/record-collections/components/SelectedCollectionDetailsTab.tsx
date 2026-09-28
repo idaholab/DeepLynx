@@ -1,7 +1,7 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import { useLanguage } from "@/core/providers/Language";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import {
   ArchiveBoxIcon,
   ExclamationTriangleIcon,
@@ -12,11 +12,11 @@ import CollectionDetailsReadonlyView from "./CollectionDetailsReadonlyView";
 import CollectionRecordSearchControls from "./CollectionRecordSearchControls";
 import CollectionRecordSearchResultsTable from "./CollectionRecordSearchResultsTable";
 import SectionCard from "./SectionCard";
-import { interpolateTemplate } from "@/app/lib/record_helpers";
-import type { CollectionDetailsController } from "../[collectionId]/hooks/useCollectionDetails";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "../../components/PaginationControls";
-import { RecordResponseDto } from "../../types/responseDTOs";
+import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
+import type { CollectionDetailsController } from "../collection-details/hooks/useCollectionDetails";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { RecordResponseDto } from "@/shared/types/responseDTOs";
 
 type Props = {
   controller: CollectionDetailsController["detailsController"];

@@ -1,4 +1,4 @@
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { GraphNodeSummary } from "./graphTypes";
 import { buildClassColorMap, getUniqueClasses } from "./graphStyle";
 

@@ -1,4 +1,4 @@
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 interface translationsProps {
   isOpen: boolean; // Indicates whether the modal is open

@@ -1,18 +1,18 @@
 "use client";
 
-import ProjectDropdownSingleSelect from "@/app/(home)/components/ProjectDropdownSingleSelect";
-import AddProjectMember from "@/app/(home)/components/ProjectSettingsTable/ProjectModals/ProjectMemberModal";
-import ProjectSettingsMemberSkeleton from "@/app/(home)/components/skeletons/projectsettingsmemberskeleton";
-import Tabs from "@/app/(home)/components/Tabs";
+import ProjectDropdownSingleSelect from "@/features/projects/components/ProjectDropdownSingleSelect";
+import AddProjectMember from "@/features/projects/components/ProjectSettingsTable/ProjectModals/ProjectMemberModal";
+import ProjectSettingsMemberSkeleton from "@/shared/components/skeletons/ProjectSettingsMemberSkeleton";
+import Tabs from "@/shared/components/Tabs";
 import {
   ProjectMemberResponseDto,
   ProjectResponseDto,
   RoleResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { getProjectMembers } from "@/app/lib/client_service/projects_services.client";
-import { getAllRoles } from "@/app/lib/client_service/role_services.client";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { getProjectMembers } from "@/shared/api/projectsServices";
+import { getAllRoles } from "@/shared/api/roleServices";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";

@@ -1,7 +1,7 @@
 // src/app/(home)/data_schema/components/ArchiveClassModal.tsx
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 interface ArchiveClassModalProps {
     isOpen: boolean;

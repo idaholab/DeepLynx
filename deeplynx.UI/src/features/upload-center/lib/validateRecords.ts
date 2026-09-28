@@ -1,5 +1,5 @@
-import { CsvRowSchema } from "../schemas/bulk_record_schema";
-import { ParsedCsvRow, ValidationResult, ValidationError, BulkRecord } from "../(home)/types/bulk_upload_types";
+import { CsvRowSchema } from "../schemas/bulkRecordSchema";
+import { ParsedCsvRow, ValidationResult, ValidationError, BulkRecord } from "../types/bulkUploadTypes";
 
 /**
  * Validates parsed CSV rows using Zod schema

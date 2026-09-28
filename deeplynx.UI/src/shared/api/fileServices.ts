@@ -1,10 +1,10 @@
 'use client';
 
-import api from './api';
+import api from '@/core/api/api';
 import axios from 'axios';
-import { RecordResponseDto } from '../../(home)/types/responseDTOs';
-import { getRecord } from './record_services.client';
-import { getProjectObjectStorage } from './object_storage_services.client';
+import { RecordResponseDto } from '@/shared/types/responseDTOs';
+import { getRecord } from './recordServices';
+import { getProjectObjectStorage } from './objectStorageServices';
 
 
 const MIME_EXT: Record<string, string> = {

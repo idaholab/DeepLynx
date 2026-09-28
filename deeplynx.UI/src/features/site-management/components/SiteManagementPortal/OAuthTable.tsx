@@ -1,15 +1,15 @@
-import { useLanguage } from "@/app/contexts/Language";
-import { OauthApplicationResponseDto, PaginatedResponse } from "../../types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { OauthApplicationResponseDto, PaginatedResponse } from "@/shared/types/responseDTOs";
 import { useEffect, useState } from "react";
-import { Column } from "../../types/types";
+import { Column } from "@/shared/types/types";
 import { PencilIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import GenericTable from "../GenericTable";
+import GenericTable from "@/shared/components/GenericTable";
 import CreateOAuthModal from "./CreateOauthModal";
 import EditOAuthApplication from "./EditOAuthApplicationModal";
 import {
   getAllOauthApplications,
   archiveOauthApplication,
-} from "@/app/lib/client_service/oauth_services.client";
+} from "@/shared/api/oauthServices";
 import { SiteManagementTable } from "./SiteManagementTable";
 
 interface Props {

@@ -2,11 +2,11 @@
 
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
+import { useLanguage } from "@/core/providers/Language";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useRef } from "react";
-import PaginationControls from "../../components/PaginationControls";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 export interface CardColumn<T extends object> {
   key: keyof T;

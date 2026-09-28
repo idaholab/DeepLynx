@@ -1,7 +1,7 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { translations } from "@/app/lib/translations";
+import { useLanguage } from "@/core/providers/Language";
+import { translations } from "@/shared/lib/translations";
 
 interface ConfirmationModalProps {
   isOpen: boolean;

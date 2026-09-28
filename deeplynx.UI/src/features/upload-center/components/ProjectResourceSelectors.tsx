@@ -1,11 +1,11 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   ProjectResponseDto,
   DataSourceResponseDto,
   ObjectStorageResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   CheckCircleIcon,
   ExclamationCircleIcon,

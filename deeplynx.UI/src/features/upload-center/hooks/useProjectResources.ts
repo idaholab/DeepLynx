@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getAllDataSources } from "@/app/lib/client_service/data_source_services.client";
-import { getAllProjectObjectStorages } from "@/app/lib/client_service/object_storage_services.client";
-import { getAllProjects, getProject } from "@/app/lib/client_service/projects_services.client";
+import { getAllDataSources } from "@/shared/api/dataSourceServices";
+import { getAllProjectObjectStorages } from "@/shared/api/objectStorageServices";
+import { getAllProjects, getProject } from "@/shared/api/projectsServices";
 import {
   DataSourceResponseDto,
   ObjectStorageResponseDto,
   ProjectResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
 export function useProjectResources(organizationId?: number) {
   // Projects

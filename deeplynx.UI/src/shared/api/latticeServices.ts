@@ -1,9 +1,9 @@
 "use client";
 
-import { TriggerLatticeExtractionRequestDTO } from "@/app/(home)/types/requestDTOs";
-import { PaginatedResponse, TriggerLatticeExtractionResponseDTO } from "@/app/(home)/types/responseDTOs";
-import { EmbeddingStatusResponseDTO, ExtractionListItemDTO, ExtractionStagingResponseDTO, PromoteExtractionRequestDto, ExtractionResponseDto, RejectExtractionRequestDto } from "@/app/(home)/types/latticeDTOs";
-import api from "./api";
+import { TriggerLatticeExtractionRequestDTO } from "@/shared/types/requestDTOs";
+import { PaginatedResponse, TriggerLatticeExtractionResponseDTO } from "@/shared/types/responseDTOs";
+import { EmbeddingStatusResponseDTO, ExtractionListItemDTO, ExtractionStagingResponseDTO, PromoteExtractionRequestDto, ExtractionResponseDto, RejectExtractionRequestDto } from "@/shared/types/latticeDTOs";
+import api from "@/core/api/api";
 
 export async function triggerLatticeExtraction(
   organizationId: number,

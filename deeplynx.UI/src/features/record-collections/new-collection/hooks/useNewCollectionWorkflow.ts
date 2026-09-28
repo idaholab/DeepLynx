@@ -1,32 +1,32 @@
 "use client";
 
-import { DEFAULT_PAGE_SIZE_OPTIONS } from "@/app/(home)/components/PaginationControls";
-import { useLanguage } from "@/app/contexts/Language";
+import { DEFAULT_PAGE_SIZE_OPTIONS } from "@/shared/components/PaginationControls";
+import { useLanguage } from "@/core/providers/Language";
 import {
   addRecordsToRecordCollection,
   createRecordCollection,
-} from "@/app/lib/client_service/record_collection_services.client";
-import { createSensitivityLabelProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
+} from "@/shared/api/recordCollectionServices";
+import { createSensitivityLabelProject } from "@/shared/api/sensitivityLabelsServices";
 import {
   fullTextSearchPaginated,
   getMultiProjectRecords,
-} from "@/app/lib/client_service/query_services.client";
-import { getRecord } from "@/app/lib/client_service/record_services.client";
+} from "@/shared/api/queryServices";
+import { getRecord } from "@/shared/api/recordServices";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { QueryRecordViewResponseDto } from "../../../types/responseDTOs";
+import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
 import {
   NewCollectionSelectedRecord,
   NewCollectionStep,
 } from "../../components/recordCollections.types";
 import { useProjectCollectionOptions } from "../../hooks/useProjectCollectionOptions";
 import { useNewCollectionDerived } from "./useNewCollectionDerived";
-import { useToast } from "@/app/contexts/ToastProvider";
+import { useToast } from "@/core/providers/ToastProvider";
 import {
   getSelectedRecordLabelNames,
   getSelectedRecordTagNames,
   getSensitivityClass,
-} from "@/app/lib/record_helpers";
+} from "@/features/record-collections/lib/record_helpers";
 
 type Params = {
   organizationId: number;

@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import * as zlib from "zlib";
-import { Project } from "@/app/(home)/types/types";
+import { Project } from "../../src/shared/types/types";
 import { testApiUrl } from "../api-url";
 
 type DataSourceOrStorage = {

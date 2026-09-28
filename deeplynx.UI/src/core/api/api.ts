@@ -3,8 +3,8 @@
 import axios from "axios";
 import { getSession } from "next-auth/react";
 import type { Session } from "next-auth";
-import { getApiErrorMessage } from "../api-error";
-import { withNexusApiVersion } from "../api-version";
+import { getApiErrorMessage } from "@/shared/lib/apiError";
+import { withNexusApiVersion } from "@/shared/lib/apiVersion";
 
 const api = axios.create({
   baseURL: withNexusApiVersion(process.env.NEXT_PUBLIC_API_URL ?? ""),

@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
-import RoleSettings from "@/app/(home)/components/ProjectSettingsTable/ProjectTables/RoleSettings";
+import RoleSettings from "@/features/projects/components/ProjectSettingsTable/ProjectTables/RoleSettings";
 import { useRouter } from "next/navigation";
 
 type Props = {

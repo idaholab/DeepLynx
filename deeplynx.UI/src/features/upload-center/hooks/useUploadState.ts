@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { FileMetadata, UploadType, UploadProgressEvent } from "../../types/types";
+import { FileMetadata, UploadType, UploadProgressEvent } from "@/shared/types/types";
 
 export type UploadMode = "file" | "bulk";
 

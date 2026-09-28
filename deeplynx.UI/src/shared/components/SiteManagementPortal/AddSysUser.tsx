@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { useLanguage } from "@/app/contexts/Language";
-import { sendEmail } from "@/app/lib/client_service/notification_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { sendEmail } from "@/shared/api/notificationServices";
 
 interface AddSysUserProps {
   isOpen: boolean;

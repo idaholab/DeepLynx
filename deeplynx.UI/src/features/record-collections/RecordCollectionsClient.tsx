@@ -2,18 +2,18 @@
 
 import PaginationControls, {
   DEFAULT_PAGE_SIZE_OPTIONS,
-} from "@/app/(home)/components/PaginationControls";
-import SearchInput from "@/app/(home)/components/SearchInput";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/components/PaginationControls";
+import SearchInput from "@/shared/components/SearchInput";
+import { useLanguage } from "@/core/providers/Language";
 import Link from "next/link";
-import { PaginatedRecordCollectionsResponseDto } from "../types/responseDTOs";
+import { PaginatedRecordCollectionsResponseDto } from "@/shared/types/responseDTOs";
 import CollectionDashboardCard from "./components/CollectionDashboardCard";
 import CollectionSortControl from "./components/CollectionSortControl";
 import FilterSidebar from "./components/FilterSidebar";
 import SectionCard from "./components/SectionCard";
 import { COLLECTION_BADGE_DISPLAY_LIMIT } from "./components/recordCollections.constants";
 import { useCollectionsDashboard } from "./hooks/useCollectionsDashboard";
-import { getSensitivityClass } from "@/app/lib/record_helpers";
+import { getSensitivityClass } from "@/features/record-collections/lib/record_helpers";
 
 type Props = {
   organizationId: number;

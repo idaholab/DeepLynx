@@ -1,6 +1,6 @@
 "use client";
 
-import api from "./api";
+import api from "@/core/api/api";
 
 
 /** ---- Browser calls (with session cookies) ---- */

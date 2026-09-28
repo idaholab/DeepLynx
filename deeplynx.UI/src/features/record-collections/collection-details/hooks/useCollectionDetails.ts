@@ -1,8 +1,8 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { getAllClasses } from "@/app/lib/client_service/class_services.client";
-import { getAllDataSources } from "@/app/lib/client_service/data_source_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { getAllClasses } from "@/shared/api/classServices";
+import { getAllDataSources } from "@/shared/api/dataSourceServices";
 import {
   addRecordsToRecordCollection,
   archiveRecordCollection,
@@ -14,13 +14,13 @@ import {
   unattachSensitivityLabelFromRecordCollection,
   unattachTagFromRecordCollection,
   updateRecordCollection,
-} from "@/app/lib/client_service/record_collection_services.client";
-import { createSensitivityLabelProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
+} from "@/shared/api/recordCollectionServices";
+import { createSensitivityLabelProject } from "@/shared/api/sensitivityLabelsServices";
 import {
   fullTextSearchPaginated,
   getMultiProjectRecords,
-} from "@/app/lib/client_service/query_services.client";
-import { createTag } from "@/app/lib/client_service/tag_services.client";
+} from "@/shared/api/queryServices";
+import { createTag } from "@/shared/api/tagServices";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   QueryRecordViewResponseDto,
@@ -28,7 +28,7 @@ import {
   RecordCollectionResponseDto,
   RecordCollectionTagDto,
   RecordResponseDto,
-} from "../../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   COLLECTION_BADGE_DISPLAY_LIMIT,
   NEW_COLLECTION_RECORDS_PER_PAGE,
@@ -40,13 +40,13 @@ import {
 import { useSelectedCollectionDetailsView } from "../../hooks/useSelectedCollectionDetailsView";
 import { useSelectedCollectionEditDerived } from "../../hooks/useSelectedCollectionEditDerived";
 import { useProjectCollectionOptions } from "../../hooks/useProjectCollectionOptions";
-import { useToast } from "@/app/contexts/ToastProvider";
+import { useToast } from "@/core/providers/ToastProvider";
 import {
   mapSearchResultToCollectionRecord,
   parseProperties,
   getMetadataRows,
   getSensitivityClass,
-} from "@/app/lib/record_helpers";
+} from "@/features/record-collections/lib/record_helpers";
 
 type Params = {
   organizationId: number;

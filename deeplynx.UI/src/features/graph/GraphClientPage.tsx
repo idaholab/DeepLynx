@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RecordResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useLanguage } from "@/app/contexts/Language";
-import { getRecord } from "@/app/lib/client_service/record_services.client";
+import { RecordResponseDto } from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { getRecord } from "@/shared/api/recordServices";
 import { useFilteredNodes } from "./hooks/useFilteredNodes";
 import GraphCanvas from "./components/GraphCanvas";
 import GraphLegend from "./components/GraphLegend";

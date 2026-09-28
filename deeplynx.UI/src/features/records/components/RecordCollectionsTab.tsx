@@ -1,12 +1,12 @@
 "use client";
 
-import { PaginatedRecordCollectionsResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { getRecordCollectionsForRecord } from "@/app/lib/client_service/record_collection_services.client";
+import { PaginatedRecordCollectionsResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { getRecordCollectionsForRecord } from "@/shared/api/recordCollectionServices";
 import { useEffect, useState } from "react";
-import PaginationControls from "../../components/PaginationControls";
-import CollectionDashboardCard from "../../record_collections/components/CollectionDashboardCard";
-import { useToast } from "@/app/contexts/ToastProvider";
+import PaginationControls from "@/shared/components/PaginationControls";
+import CollectionDashboardCard from "@/features/record-collections/components/CollectionDashboardCard";
+import { useToast } from "@/core/providers/ToastProvider";
 
 interface Props {
   organizationId: number;

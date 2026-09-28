@@ -2,7 +2,7 @@
 
 import React from "react";
 import { EditRoleModalState } from "../../types/projectUsersTypes";
-import { RoleResponseDto } from "@/app/(home)/types/responseDTOs";
+import { RoleResponseDto } from "@/shared/types/responseDTOs";
 
 /* -------------------------------------------------------------------------- */
 /*                           Edit Member Role Modal                           */

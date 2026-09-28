@@ -1,12 +1,12 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { formatLocalDateTime } from "@/app/lib/date_time";
-import { RecordTableRow } from "../types/types";
-import { TagResponseDto } from "../types/responseDTOs";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
+import { RecordTableRow } from "@/shared/types/types";
+import { TagResponseDto } from "@/shared/types/responseDTOs";
 
 interface ListViewProps {
   data: RecordTableRow[];

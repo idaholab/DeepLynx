@@ -1,10 +1,10 @@
 "use client";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CreateProjectRequestDto } from "../types/requestDTOs";
-import { createProject } from "@/app/lib/client_service/projects_services.client";
+import { CreateProjectRequestDto } from "@/shared/types/requestDTOs";
+import { createProject } from "@/shared/api/projectsServices";
 
 interface CreateProjectsModalProps {
   isOpen: boolean; // Indicates whether the modal is open

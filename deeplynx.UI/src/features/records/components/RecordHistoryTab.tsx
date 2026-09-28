@@ -3,13 +3,13 @@
 import {
   ClassResponseDto,
   HistoricalRecordResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { getAllClasses } from "@/app/lib/client_service/class_services.client";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { getAllClasses } from "@/shared/api/classServices";
 import {
   getHistoricalRecord,
   getRecordHistory,
-} from "@/app/lib/client_service/historical_record_services.client";
+} from "@/features/records/api/historicalRecordServices";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import toast from "react-hot-toast";
 import RecordHistoryControls from "./RecordHistoryControls";

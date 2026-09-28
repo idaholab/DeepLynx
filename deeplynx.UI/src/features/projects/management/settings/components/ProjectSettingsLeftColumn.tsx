@@ -2,15 +2,15 @@
 "use client";
 
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
-import { ProjectResponseDto } from "@/app/(home)/types/responseDTOs";
+import { ProjectResponseDto } from "@/shared/types/responseDTOs";
 import Image from "next/image";
-import ArchiveDelete from "@/app/(home)/components/ArchiveDelete";
+import ArchiveDelete from "@/shared/components/ArchiveDelete";
 import ProjectSettingsTable from "./ProjectSettingsTable";
 import { useCallback, useMemo } from "react";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import toast from "react-hot-toast";
-import { OrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { updateProject } from "@/app/lib/client_service/projects_services.client";
+import { OrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { updateProject } from "@/shared/api/projectsServices";
 
 interface ProjectLogoSectionProps {
   organization: OrganizationSession | null;

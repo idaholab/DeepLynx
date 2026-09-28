@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Column, RecordTableRow } from "@/app/(home)/types/types";
+import { Column, RecordTableRow } from "@/shared/types/types";
 import GenericTable from "./GenericTable";
 
 type GridViewProps = {

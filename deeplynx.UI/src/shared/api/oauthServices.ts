@@ -1,8 +1,8 @@
 'use client';
 
-import { CreateOauthApplicationRequestDto, UpdateOauthApplicationRequestDto } from "@/app/(home)/types/requestDTOs";
-import { DeviceVerificationLookupResponseDto, OauthApplicationResponseDto, OauthApplicationSecureResponseDto, PaginatedResponse } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { CreateOauthApplicationRequestDto, UpdateOauthApplicationRequestDto } from "@/shared/types/requestDTOs";
+import { DeviceVerificationLookupResponseDto, OauthApplicationResponseDto, OauthApplicationSecureResponseDto, PaginatedResponse } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 /**
  * Get all OAuth applications

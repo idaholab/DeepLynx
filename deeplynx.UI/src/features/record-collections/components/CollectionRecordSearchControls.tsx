@@ -1,7 +1,7 @@
 "use client";
 
-import SearchInput from "@/app/(home)/components/SearchInput";
-import { useLanguage } from "@/app/contexts/Language";
+import SearchInput from "@/shared/components/SearchInput";
+import { useLanguage } from "@/core/providers/Language";
 import React from "react";
 
 type Props = {

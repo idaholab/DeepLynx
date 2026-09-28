@@ -1,6 +1,6 @@
 import React from 'react';
-import { useLanguage } from "@/app/contexts/Language";
-import { RoleResponseDto, PermissionResponseDto } from "../../../types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { RoleResponseDto, PermissionResponseDto } from "@/shared/types/responseDTOs";
 import RoleManagementTable from './ProjectManagementTable';
 interface RoleDetailsProps {
   role: RoleResponseDto;

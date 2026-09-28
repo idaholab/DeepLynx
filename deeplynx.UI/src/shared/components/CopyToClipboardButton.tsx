@@ -1,6 +1,6 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { CheckIcon, DocumentDuplicateIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useRef, useState } from "react";
 

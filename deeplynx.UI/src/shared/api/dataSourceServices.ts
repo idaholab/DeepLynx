@@ -1,11 +1,11 @@
 "use client";
 
-import api from "./api";
-import type { DataSourceResponseDto } from "../../(home)/types/responseDTOs";
+import api from "@/core/api/api";
+import type { DataSourceResponseDto } from "@/shared/types/responseDTOs";
 import type {
   CreateDataSourceRequestDto,
   UpdateDataSourceRequestDto,
-} from "../../(home)/types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 
 // ============================================================================
 // PROJECT LEVEL API CALLS

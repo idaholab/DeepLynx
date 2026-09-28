@@ -8,13 +8,13 @@
 // exports only components, router.tsx exports only the router.
 import { Outlet, useNavigation } from "react-router-dom";
 
-import LayoutShell from "../app/(home)/components/LayoutShell";
-import AuthGuard from "../app/(home)/components/AuthGuard";
-import ProjectManagementLoadingSkeleton from "../app/(home)/components/skeletons/ProjectManagementLoadingSkeleton";
-import { OrganizationSessionProvider } from "../app/contexts/OrganizationSessionProvider";
-import { ProjectSessionProvider } from "../app/contexts/ProjectSessionProvider";
-import { RBACProvider } from "../app/(home)/rbac/RBACContext";
-import { RBACWrapper } from "../app/(home)/rbac/RBACWrapper";
+import LayoutShell from "@/shared/components/LayoutShell";
+import AuthGuard from "@/shared/components/AuthGuard";
+import ProjectManagementLoadingSkeleton from "@/shared/components/skeletons/ProjectManagementLoadingSkeleton";
+import { OrganizationSessionProvider } from "@/core/providers/OrganizationSessionProvider";
+import { ProjectSessionProvider } from "@/core/providers/ProjectSessionProvider";
+import { RBACProvider } from "@/features/rbac/RBACContext";
+import { RBACWrapper } from "@/features/rbac/RBACWrapper";
 
 export function HomeLayout() {
   const navigation = useNavigation();

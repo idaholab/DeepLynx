@@ -1,8 +1,8 @@
 // src/app/lib/relationship_services.client.ts
 
-import { CreateRelationshipRequestDto, UpdateRelationshipRequestDto } from "@/app/(home)/types/requestDTOs";
-import { PaginatedResponse, RelationshipResponseDto } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { CreateRelationshipRequestDto, UpdateRelationshipRequestDto } from "@/shared/types/requestDTOs";
+import { PaginatedResponse, RelationshipResponseDto } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 
 

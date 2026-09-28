@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PlusIcon } from "@heroicons/react/24/outline";
-import { TagResponseDto } from "../../types/responseDTOs";
-import AddTagModal from "@/app/(home)/components/AddTagModal";
-import { useLanguage } from "@/app/contexts/Language";
+import { TagResponseDto } from "@/shared/types/responseDTOs";
+import AddTagModal from "@/features/records/components/AddTagModal";
+import { useLanguage } from "@/core/providers/Language";
 import toast from "react-hot-toast";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   unattachTagFromRecord,
   attachTagToRecord,
-} from "@/app/lib/client_service/record_services.client";
+} from "@/shared/api/recordServices";
 
 interface TagButtonProps {
   tags: TagResponseDto[];

@@ -1,7 +1,7 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import { useLanguage } from "@/core/providers/Language";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import React from "react";
 
 type Row = {

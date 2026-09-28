@@ -1,7 +1,7 @@
 "use client";
 
-import { HistoricalRecordResponseDto, PaginatedResponse } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { HistoricalRecordResponseDto, PaginatedResponse } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 /**
  * Get all historical records for a project

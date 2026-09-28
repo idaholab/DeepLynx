@@ -9,9 +9,9 @@ import {
 import type {
   DataSourceResponseDto,
   ProjectStatResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import { formatRecordCount } from "./DataSourcesClient";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 type SummaryProps = {
   loading: boolean;

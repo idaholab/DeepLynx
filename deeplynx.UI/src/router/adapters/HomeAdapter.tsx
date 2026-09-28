@@ -2,11 +2,11 @@
 // /select-org if missing/unparseable, fetches getAllProjectsServer, and
 // renders <HomeDashboardClient initialProjects={projects} />.
 import { redirect, useLoaderData, type LoaderFunction } from "react-router-dom";
-import HomeDashboardClient from "@/app/(home)/HomeDashboardClient";
-import { mapToProjectResponseDtos } from "@/app/(home)/dtoMappers";
-import { ProjectResponseDto } from "@/app/(home)/types/responseDTOs";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
-import { readOrganizationId } from "@/router/session";
+import HomeDashboardClient from "@/features/dashboard/HomeDashboardClient";
+import { mapToProjectResponseDtos } from "@/shared/types/dtoMappers";
+import { ProjectResponseDto } from "@/shared/types/responseDTOs";
+import { getAllProjects } from "@/shared/api/projectsServices";
+import { readOrganizationId } from "@/core/router/session";
 
 type LoaderData = { projects: ProjectResponseDto[] };
 

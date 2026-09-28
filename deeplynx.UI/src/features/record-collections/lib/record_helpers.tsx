@@ -4,12 +4,12 @@ import {
   RecordResponseDto,
   SensitivityLabelsDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   NewCollectionSelectedRecord,
   FacetOption,
   MetadataRow,
-} from "../(home)/record_collections/components/recordCollections.types";
+} from "../components/recordCollections.types";
 
 /**
  * Escapes special RegExp metacharacters in a string so it can be safely

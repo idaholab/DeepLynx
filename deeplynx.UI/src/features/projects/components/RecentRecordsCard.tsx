@@ -1,13 +1,13 @@
 "use client";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState, useMemo } from "react";
-import CatalogViewSkeleton from "./skeletons/catalogviewskeleton";
-import { QueryRecordViewResponseDto } from "@/app/(home)/types/responseDTOs";
-import { formatLocalDateTime } from "@/app/lib/date_time";
-import PaginationControls from "./PaginationControls";
-import { useRecordsPaginated } from "@/app/hooks/useRecordsPaginated";
-import { getAllClasses } from "@/app/lib/client_service/class_services.client";
+import CatalogViewSkeleton from "./skeletons/CatalogViewSkeleton";
+import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { useRecordsPaginated } from "@/features/projects/hooks/useRecordsPaginated";
+import { getAllClasses } from "@/shared/api/classServices";
 
 interface Props {
     selectedProjects: string[];

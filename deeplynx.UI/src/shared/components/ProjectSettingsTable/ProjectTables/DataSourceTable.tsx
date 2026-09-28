@@ -1,6 +1,6 @@
 import React, { FC } from 'react';
 import GenericTable from '../../GenericTable';
-import { Column, MySearchsTable } from '../../../types/types';
+import { Column, MySearchsTable } from '@/shared/types/types';
 import { TrashIcon } from '@heroicons/react/24/outline';
 
 interface DataSourceTableProps {

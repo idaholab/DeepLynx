@@ -7,10 +7,10 @@ import {
   createEdge,
   getEdgeByRelationship,
   updateEdgeByRelationship,
-} from "@/app/lib/client_service/edge_services.client";
-import { fullTextSearchPaginated } from "@/app/lib/client_service/query_services.client";
-import { getEdgesByRecord } from "@/app/lib/client_service/record_services.client";
-import type { RelatedRecordsResponseDto } from "../../types/responseDTOs";
+} from "@/features/records/api/edgeServices";
+import { fullTextSearchPaginated } from "@/shared/api/queryServices";
+import { getEdgesByRecord } from "@/shared/api/recordServices";
+import type { RelatedRecordsResponseDto } from "@/shared/types/responseDTOs";
 import type { RecordSearchResult } from "../components/AddEdgeModal";
 
 export interface RelatedRecordViewModel extends RelatedRecordsResponseDto {

@@ -1,8 +1,8 @@
 "use client";
 
 
-import { BulkRecord, BulkMetadataPayload } from "@/app/(home)/types/bulk_upload_types";
-import api from "./api";
+import { BulkRecord, BulkMetadataPayload } from "@/features/upload-center/types/bulkUploadTypes";
+import api from "@/core/api/api";
 
 /**
  * Uploads bulk metadata records to the API

@@ -1,9 +1,9 @@
 // src/app/lib/group_services.client.ts
 "use client";
 
-import { CreateGroupRequestDto, UpdateGroupRequestDto } from "@/app/(home)/types/requestDTOs";
-import { GroupResponseDto, PaginatedResponse, UserResponseDto } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { CreateGroupRequestDto, UpdateGroupRequestDto } from "@/shared/types/requestDTOs";
+import { GroupResponseDto, PaginatedResponse, UserResponseDto } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 
 

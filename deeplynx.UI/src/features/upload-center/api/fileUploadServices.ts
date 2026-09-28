@@ -1,14 +1,14 @@
 // src/app/lib/file_upload_services.client.ts
 
-import { RecordResponseDto } from "@/app/(home)/types/responseDTOs";
+import { RecordResponseDto } from "@/shared/types/responseDTOs";
 import {
   UploadFileArgs,
   ChunkedUploadSession,
   ChunkedUploadOptions,
   UploadProgressEvent,
-} from "@/app/(home)/types/types";
-import api from "./api";
-import { CreateRecordFileUploadRequestDto } from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/types";
+import api from "@/core/api/api";
+import { CreateRecordFileUploadRequestDto } from "@/shared/types/requestDTOs";
 
 // ============================================================================
 // CONSTANTS

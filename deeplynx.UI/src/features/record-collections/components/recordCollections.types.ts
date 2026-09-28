@@ -1,7 +1,7 @@
 import {
   QueryRecordViewResponseDto,
   RecordResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
 export type CollectionSortOption =
   | "updatedDesc"

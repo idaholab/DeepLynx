@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from "react";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import RoleDetails from "./RoleDetails";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   getAllRoles,
   updateRole,
-} from "@/app/lib/client_service/role_services.client";
+} from "@/shared/api/roleServices";
 import {
   RoleResponseDto,
   PermissionResponseDto,
-} from "../../../types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { UpdateRoleRequestDto } from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { UpdateRoleRequestDto } from "@/shared/types/requestDTOs";
 
 interface RoleSettingsProps {
   id?: string | string[];

@@ -3,18 +3,18 @@
 // /unauthorized); fetches organizations/applications/members/projects;
 // initialSelectedProjects from the project cookie; renders <SysAdminClient ... />.
 import { redirect, useLoaderData, type LoaderFunction } from "react-router-dom";
-import SysAdminClient from "@/app/(home)/site_management/SysAdminClient";
+import SysAdminClient from "@/features/site-management/SysAdminClient";
 import {
   OauthApplicationResponseDto,
   OrganizationResponseDto,
   PaginatedResponse,
   UserResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { getAllOauthApplications } from "@/app/lib/client_service/oauth_services.client";
-import { getAllOrganizations } from "@/app/lib/client_service/organization_services.client";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
-import { getAllUsers, getCurrentUser } from "@/app/lib/client_service/user_services.client";
-import { readOrganizationId, readProjectId } from "@/router/session";
+} from "@/shared/types/responseDTOs";
+import { getAllOauthApplications } from "@/shared/api/oauthServices";
+import { getAllOrganizations } from "@/shared/api/organizationServices";
+import { getAllProjects } from "@/shared/api/projectsServices";
+import { getAllUsers, getCurrentUser } from "@/shared/api/userServices";
+import { readOrganizationId, readProjectId } from "@/core/router/session";
 
 type LoaderData = {
   organizations: OrganizationResponseDto[];

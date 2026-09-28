@@ -1,25 +1,25 @@
 "use client";
 
-import SearchBar from "@/app/(home)/components/SearchBar";
-import { useInsightModelSelection } from "@/app/(home)/components/insight/useInsightModelSelection";
+import SearchBar from "@/shared/components/SearchBar";
+import { useInsightModelSelection } from "@/shared/components/insight/useInsightModelSelection";
 import type {
   ClassResponseDto,
   DataSourceResponseDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { getAllClasses } from "@/app/lib/client_service/class_services.client";
-import { getAllDataSources } from "@/app/lib/client_service/data_source_services.client";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { getAllClasses } from "@/shared/api/classServices";
+import { getAllDataSources } from "@/shared/api/dataSourceServices";
 import {
   fetchInsightIngestionStatus,
   queueInsightUpload,
   fetchInsightEndpointHealth,
   type InsightEndpointHealthByRole,
   type InsightModelHealthState,
-} from "@/app/lib/client_service/insight_services.client";
-import { getAllTags } from "@/app/lib/client_service/tag_services.client";
+} from "@/shared/api/insightServices";
+import { getAllTags } from "@/shared/api/tagServices";
 import {
   AdjustmentsHorizontalIcon,
   XMarkIcon,
@@ -46,9 +46,9 @@ import {
   withTokens,
 } from "./components/projectInsight.view-utils";
 import { useProjectInsightTabState } from "./hooks/useProjectInsightTabState";
-import { BetaBadge } from "@/app/(home)/components/BetaBadge";
+import { BetaBadge } from "@/shared/components/BetaBadge";
 import { useRecordSearchHybrid } from "./hooks/useRecordSearch";
-import PaginationControls from "../components/PaginationControls";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 const STATUS_POLL_INTERVAL_MS = 5000;
 

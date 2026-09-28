@@ -1,5 +1,5 @@
-import type { SensitivityLabelsDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+import type { SensitivityLabelsDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 import {
   MagnifyingGlassIcon,
   ShieldCheckIcon,

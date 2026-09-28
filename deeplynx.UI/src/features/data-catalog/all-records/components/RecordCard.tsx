@@ -8,9 +8,9 @@ import {
   FolderIcon,
   TagIcon,
 } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
-import { RecordTableRow } from "@/app/(home)/types/types";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import { useLanguage } from "@/core/providers/Language";
+import { RecordTableRow } from "@/shared/types/types";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import { getHighlightedContent, parseRecordTags } from "./utils";
 
 type Props = {

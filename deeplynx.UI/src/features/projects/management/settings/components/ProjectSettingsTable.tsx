@@ -3,7 +3,7 @@
 
 import React, { useState } from "react";
 import { CheckCircleIcon, XCircleIcon, PencilIcon } from "@heroicons/react/24/outline";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 
 // Table Shape
 interface ProjectPropertyRow {

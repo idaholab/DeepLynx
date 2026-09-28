@@ -1,7 +1,7 @@
 // src/app/(home)/organization_management/groups/CreateGroupInlineForm.tsx
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import React from "react";
 
 /* -------------------------------------------------------------------------- */

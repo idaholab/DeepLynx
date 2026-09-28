@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   InformationCircleIcon,
   ExclamationTriangleIcon,
@@ -14,24 +14,24 @@ import {
   updateOrganization,
   fetchOrganizationLogo,
   getOrganization,
-} from "@/app/lib/client_service/organization_services.client";
-import StorageSettingsSection from "@/app/(home)/project_management/[id]/settings/components/StorageSettingsSection";
-import CreateStorageModal from "@/app/(home)/organization_management/settings/components/CreateStorageModal";
-import EditStorageModal from "@/app/(home)/organization_management/settings/components/EditStorageModal";
-import DeleteStorageModal from "@/app/(home)/project_management/[id]/settings/components/DeleteStorageModal";
-import ArchiveStorageModal from "@/app/(home)/project_management/[id]/settings/components/ArchiveStorageModal";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/api/organizationServices";
+import StorageSettingsSection from "@/features/projects/management/settings/components/StorageSettingsSection";
+import CreateStorageModal from "@/features/organizations/settings/components/CreateStorageModal";
+import EditStorageModal from "@/features/organizations/settings/components/EditStorageModal";
+import DeleteStorageModal from "@/features/projects/management/settings/components/DeleteStorageModal";
+import ArchiveStorageModal from "@/features/projects/management/settings/components/ArchiveStorageModal";
+import { useLanguage } from "@/core/providers/Language";
 import Image from "next/image";
 import OrganizationInsightModelTemplateSection from "./components/OrganizationInsightModelTemplateSection";
 import {
   ORGANIZATION_THEMES,
   resolveOrganizationTheme,
-} from "@/app/lib/themes/organizationTheme";
-import { applyOrganizationTheme } from "@/app/lib/themes/themeMode";
-import { isInsightHidden } from "@/app/lib/feature_flags";
-import { archiveOrganizationObjectStorage, createOrganizationObjectStorage, deleteOrganizationObjectStorage, getAllOrganizationObjectStorages, getDefaultOrganizationObjectStorage, updateOrganizationObjectStorage } from "@/app/lib/client_service/object_storage_services.client";
-import { ObjectStorageResponseDto } from "../../types/responseDTOs";
-import { CreateObjectStorageRequestDto, UpdateObjectStorageRequestDto, UpdateOrganizationRequestDto } from "../../types/requestDTOs";
+} from "@/shared/themes/organizationTheme";
+import { applyOrganizationTheme } from "@/shared/themes/themeMode";
+import { isInsightHidden } from "@/shared/lib/featureFlags";
+import { archiveOrganizationObjectStorage, createOrganizationObjectStorage, deleteOrganizationObjectStorage, getAllOrganizationObjectStorages, getDefaultOrganizationObjectStorage, updateOrganizationObjectStorage } from "@/shared/api/objectStorageServices";
+import { ObjectStorageResponseDto } from "@/shared/types/responseDTOs";
+import { CreateObjectStorageRequestDto, UpdateObjectStorageRequestDto, UpdateOrganizationRequestDto } from "@/shared/types/requestDTOs";
 
 
 type StorageTab = "default" | "manage";

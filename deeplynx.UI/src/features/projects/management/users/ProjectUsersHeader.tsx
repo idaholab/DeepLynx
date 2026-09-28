@@ -1,7 +1,7 @@
 // src/app/(home)/project_management/[id]/users/ProjectUsersHeader.tsx
 
 import React from "react";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   UserPlusIcon,
   UserGroupIcon,

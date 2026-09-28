@@ -1,4 +1,4 @@
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { GraphNodeSummary, GraphPathNode, GraphPathSegment } from "./graphTypes";
 
 interface TracedPathPanelProps {

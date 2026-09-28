@@ -1,9 +1,9 @@
-import { useLanguage } from "@/app/contexts/Language";
-import { OrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { OrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { PencilIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
-import { OrganizationResponseDto } from "../../types/responseDTOs";
-import { Column } from "../../types/types";
+import { OrganizationResponseDto } from "@/shared/types/responseDTOs";
+import { Column } from "@/shared/types/types";
 import EditOrganization from "../SiteManagementPortal/EditOrganizationModal";
 import CreateObjectStorage from "./CreateObjectStorage";
 

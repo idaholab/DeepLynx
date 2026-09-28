@@ -5,12 +5,12 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { isInsightHidden } from "@/app/lib/feature_flags";
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { getNexusScalarUrl } from "@/app/lib/api-version";
-import { OrgAdminRoute, ProjectAdminRoute } from "../rbac/RBACComponents";
+import { isInsightHidden } from "@/shared/lib/featureFlags";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { getNexusScalarUrl } from "@/shared/lib/apiVersion";
+import { OrgAdminRoute, ProjectAdminRoute } from "@/features/rbac/RBACComponents";
 
 import {
   AdjustmentsHorizontalIcon,

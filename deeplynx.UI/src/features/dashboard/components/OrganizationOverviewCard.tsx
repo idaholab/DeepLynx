@@ -1,14 +1,14 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   getOrganizationDataModalityCount,
   getOrganizationDataSourceCount,
   getOrganizationFileCount,
   getOrganizationRecordCount,
   getOrganizationStorageSize,
-} from "@/app/lib/client_service/organization_services.client";
+} from "@/shared/api/organizationServices";
 import {
   CircleStackIcon,
   DocumentIcon,

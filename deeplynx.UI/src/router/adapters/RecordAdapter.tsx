@@ -2,7 +2,7 @@
 // server fetch — getRecordServer is imported but unused) and either renders
 // an inline error div or <RecordViewClient projectId recordId />.
 import { useSearchParams } from "react-router-dom";
-import RecordViewClient from "@/app/(home)/record/RecordViewClient";
+import RecordViewClient from "@/features/records/RecordViewClient";
 
 export default function RecordAdapter() {
   const [searchParams] = useSearchParams();

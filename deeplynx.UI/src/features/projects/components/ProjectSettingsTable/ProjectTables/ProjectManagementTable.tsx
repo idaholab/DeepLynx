@@ -1,8 +1,8 @@
 import React, { FC, useState, useEffect } from 'react';
-import GenericTable from '../../GenericTable';
-import { useLanguage } from "@/app/contexts/Language";
-import { Column } from '../../../types/types';
-import { PermissionResponseDto, RoleResponseDto } from '@/app/(home)/types/responseDTOs';
+import GenericTable from '@/shared/components/GenericTable';
+import { useLanguage } from "@/core/providers/Language";
+import { Column } from '@/shared/types/types';
+import { PermissionResponseDto, RoleResponseDto } from '@/shared/types/responseDTOs';
 
 interface RoleManagementTableProps {
   initialData: PermissionResponseDto[];

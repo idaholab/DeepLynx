@@ -5,9 +5,9 @@ import { memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDownIcon, UserGroupIcon } from "@heroicons/react/24/outline";
-import type { useLanguage } from "@/app/contexts/Language";
-import type { OrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { OrganizationResponseDto } from "../types/responseDTOs";
+import type { useLanguage } from "@/core/providers/Language";
+import type { OrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { OrganizationResponseDto } from "@/shared/types/responseDTOs";
 
 interface OrganizationSwitcherProps {
   t: ReturnType<typeof useLanguage>["t"];

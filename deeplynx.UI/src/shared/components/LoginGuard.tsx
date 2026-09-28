@@ -1,7 +1,7 @@
 // src/app/components/LoginGuard.tsx
 "use client";
 
-import { useAuthSession } from "@/app/lib/auth/authClient";
+import { useAuthSession } from "@/core/auth/authClient";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 

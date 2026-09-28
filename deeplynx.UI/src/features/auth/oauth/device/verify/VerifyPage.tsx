@@ -2,12 +2,12 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
     getDeviceAuthorizationRequest,
     setDeviceAuthorizationDecision,
-} from "@/app/lib/client_service/oauth_services.client";
-import type { DeviceVerificationLookupResponseDto } from "@/app/(home)/types/responseDTOs";
+} from "@/shared/api/oauthServices";
+import type { DeviceVerificationLookupResponseDto } from "@/shared/types/responseDTOs";
 
 type ApiError = {
     response?: {

@@ -1,6 +1,6 @@
 import { test, expect, APIRequestContext, Page } from "../fixtures";
 import { sysAdmin, ORGS, PROJECTS, orgAdminA, projectAdminX } from "../deeplynx-config";
-import { RoleResponseDto } from "@/app/(home)/types/responseDTOs";
+import { RoleResponseDto } from "../../src/shared/types/responseDTOs";
 import { getOrgIdByName } from "../helpers/api";
 import { getProjectIdByName } from "../helpers/upload-helpers";
 import { testApiUrl } from "../api-url";

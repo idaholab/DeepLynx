@@ -3,10 +3,10 @@ import {
     CreateOrganizationRequestDto,
     InviteUserToOrganizationRequestDto,
     UpdateOrganizationRequestDto
-} from "@/app/(home)/types/requestDTOs";
-import { OrganizationResponseDto, PaginatedResponse } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
-import { UploadLogoRequest, UploadLogoResponse, RemoveLogoRequest, RemoveLogoResponse, FetchOrganizationLogoResponse } from "@/app/(home)/types/org_setting_types";
+} from "@/shared/types/requestDTOs";
+import { OrganizationResponseDto, PaginatedResponse } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
+import { UploadLogoRequest, UploadLogoResponse, RemoveLogoRequest, RemoveLogoResponse, FetchOrganizationLogoResponse } from "@/shared/types/orgSettingTypes";
 
 /* -------------------------------------------------------------------------- */
 /*                         Organization CRUD Operations                        */

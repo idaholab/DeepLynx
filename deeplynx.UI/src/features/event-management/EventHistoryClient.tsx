@@ -2,20 +2,20 @@
 
 import Link from "next/link";
 import React, { useState, useEffect, useCallback } from "react";
-import GenericTable from "@/app/(home)/components/GenericTable";
-import { Column } from "@/app/(home)/types/types";
-import GenericTableSkeleton from "@/app/(home)/components/skeletons/generictableskeleton";
+import GenericTable from "@/shared/components/GenericTable";
+import { Column } from "@/shared/types/types";
+import GenericTableSkeleton from "@/features/event-management/components/skeletons/GenericTableSkeleton";
 import {
   EventResponseDto,
   PaginatedEventsResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+} from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   EventFilterParams,
   queryAuthorizedEvents,
-} from "@/app/lib/client_service/event_services.client";
-import ProjectDropdown from "@/app/(home)/components/ProjectDropdown";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/features/event-management/api/eventServices";
+import ProjectDropdown from "@/shared/components/ProjectDropdown";
+import { useLanguage } from "@/core/providers/Language";
 
 type Props = {
   initialProjects: { id: string; name: string }[];

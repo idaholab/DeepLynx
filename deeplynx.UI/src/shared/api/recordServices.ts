@@ -5,15 +5,15 @@ import {
   CreateRecordRequestDto,
   RecordSearchRequestDto,
   UpdateRecordRequestDto,
-} from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 import {
   HistoricalRecordResponseDto,
   PaginatedResponse,
   RecordResponseDto,
   RelatedRecordsResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { GraphResponse, RecordTagLinkDto } from "@/app/(home)/types/types";
-import api from "./api";
+} from "@/shared/types/responseDTOs";
+import { GraphResponse, RecordTagLinkDto } from "@/shared/types/types";
+import api from "@/core/api/api";
 
 
 type GetAllRecordsOptions = {

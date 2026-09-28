@@ -1,7 +1,7 @@
 "use client";
 
-import PaginationControls from "@/app/(home)/components/PaginationControls";
-import { useLanguage } from "@/app/contexts/Language";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { useLanguage } from "@/core/providers/Language";
 import React from "react";
 import CollectionDetailsReadonlyView from "../../components/CollectionDetailsReadonlyView";
 import CollectionEntitySelector from "../../components/CollectionEntitySelector";
@@ -10,9 +10,9 @@ import CollectionRecordSearchControls from "../../components/CollectionRecordSea
 import CollectionRecordSearchResultsTable from "../../components/CollectionRecordSearchResultsTable";
 import NewCollectionStepIndicator from "./NewCollectionStepIndicator";
 import SelectedRecordsPreviewPanel from "../../components/SelectedRecordsPreviewPanel";
-import { interpolateTemplate } from "@/app/lib/record_helpers";
+import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
 import type { NewCollectionTabController } from "../hooks/useNewCollectionWorkflow";
-import AdditionalPropertiesEditor from "@/app/(home)/record/components/AdditionalPropertiesEditor";
+import AdditionalPropertiesEditor from "@/features/records/components/AdditionalPropertiesEditor";
 
 type Props = {
   controller: NewCollectionTabController;

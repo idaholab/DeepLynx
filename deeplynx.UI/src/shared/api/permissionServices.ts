@@ -3,9 +3,9 @@
 import {
   CreatePermissionRequestDto,
   UpdatePermissionRequestDto,
-} from "@/app/(home)/types/requestDTOs";
-import { PermissionResponseDto } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/requestDTOs";
+import { PermissionResponseDto } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 /**
  * Get all permissions for a project

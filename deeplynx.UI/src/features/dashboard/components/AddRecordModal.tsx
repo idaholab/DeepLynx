@@ -5,17 +5,17 @@ import React, { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { createPortal } from "react-dom";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
-import { CreateRecordRequestDto } from "../types/requestDTOs";
+import { CreateRecordRequestDto } from "@/shared/types/requestDTOs";
 import {
   DataSourceResponseDto,
   ProjectResponseDto,
-} from "../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
-import { getAllDataSources } from "@/app/lib/client_service/data_source_services.client";
-import { createRecord } from "@/app/lib/client_service/record_services.client";
+import { getAllDataSources } from "@/shared/api/dataSourceServices";
+import { createRecord } from "@/shared/api/recordServices";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

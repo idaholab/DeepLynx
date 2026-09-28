@@ -1,13 +1,13 @@
-import SimpleFilterInput from "@/app/(home)/components/SimpleFilterComponent";
+import SimpleFilterInput from "@/features/organizations/components/SimpleFilterComponent";
 import {
   RecordResponseDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+} from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   attachTagToRecord,
   unattachTagFromRecord,
-} from "@/app/lib/client_service/record_services.client";
+} from "@/shared/api/recordServices";
 import { LinkSlashIcon } from "@heroicons/react/24/outline";
 import React, { useState } from "react";
 import toast from "react-hot-toast";

@@ -1,9 +1,9 @@
 "use client";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import ToastInfoModal from "../ToastInfoModal";
-import { createOauthApplication } from "@/app/lib/client_service/oauth_services.client";
+import ToastInfoModal from "@/shared/components/ToastInfoModal";
+import { createOauthApplication } from "@/shared/api/oauthServices";
 
 interface CreateOAuthModalProps {
   isOpen: boolean;

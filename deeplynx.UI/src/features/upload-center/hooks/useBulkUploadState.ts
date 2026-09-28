@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ParsedCsvRow, ValidationResult } from "../../types/bulk_upload_types";
+import { ParsedCsvRow, ValidationResult } from "../types/bulkUploadTypes";
 
 export function useBulkUploadState() {
   // CSV Upload State

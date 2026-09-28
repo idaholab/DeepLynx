@@ -1,9 +1,9 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import Link from "next/link";
-import { myRecentSearches, mySavedSearches } from "../dummy_data/data";
-import { Column, MySearchsTable, PopularTable } from "../types/types";
+import { myRecentSearches, mySavedSearches } from "@/dev/dummy-data/data";
+import { Column, MySearchsTable, PopularTable } from "@/shared/types/types";
 import AvatarCell from "./Avatar";
 import GenericTable from "./GenericTable";
 import Tabs from "./Tabs";

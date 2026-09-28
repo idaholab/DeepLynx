@@ -1,13 +1,13 @@
 // src/app/lib/client_service/airflow_services.client.ts
 "use client";
 
-import { TriggerDagRunRequestDto } from "@/app/(home)/types/requestDTOs";
+import { TriggerDagRunRequestDto } from "@/shared/types/requestDTOs";
 import {
   AirflowDagResponseDto,
   AirflowDagListResponseDto,
   AirflowDagRunResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Airflow                                   */

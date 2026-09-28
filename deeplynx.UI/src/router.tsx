@@ -1,13 +1,13 @@
 import { createBrowserRouter, redirect } from "react-router-dom";
 
-import { isRunHidden, isInsightHidden } from "./app/lib/feature_flags";
-import { requireSession } from "./router/authGuard";
-import { HomeLayout, OrgSelectionLayout } from "./router/layouts";
+import { isRunHidden, isInsightHidden } from "@/shared/lib/featureFlags";
+import { requireSession } from "@/core/router/authGuard";
+import { HomeLayout, OrgSelectionLayout } from "@/core/router/layouts";
 
-import DeviceVerificationPage from "./app/(login)/oauth/device/verify/page";
+import DeviceVerificationPage from "@/features/auth/oauth/device/verify/VerifyPage";
 
-import NotFound from "./router/NotFound";
-import RouteFallback from "./router/RouteFallback";
+import NotFound from "@/core/router/NotFound";
+import RouteFallback from "@/core/router/RouteFallback";
 
 // Every leaf route below uses react-router's `lazy` route module instead of a
 // static import, so Vite emits one chunk per route (loader + component
@@ -156,21 +156,21 @@ export const router = createBrowserRouter([
       {
         path: "lattice/decisions",
         lazy: () =>
-          import("./app/(home)/lattice/decisions/page").then((m) => ({
+          import("@/features/lattice/decisions/DecisionsPage").then((m) => ({
             Component: m.default,
           })),
       },
       {
         path: "unauthorized",
         lazy: () =>
-          import("./app/(home)/unauthorized/page").then((m) => ({
+          import("@/features/unauthorized/UnauthorizedPage").then((m) => ({
             Component: m.default,
           })),
       },
       {
         path: "settings",
         lazy: () =>
-          import("./app/(home)/settings/page").then((m) => ({
+          import("@/features/settings/SettingsPage").then((m) => ({
             Component: m.default,
           })),
       },
@@ -181,7 +181,7 @@ export const router = createBrowserRouter([
         // only RunClient (the heavy part) loads lazily.
         path: "run",
         lazy: () =>
-          import("./app/(home)/run/RunClient").then((m) => ({
+          import("@/features/run/RunClient").then((m) => ({
             Component: m.default,
             loader: () => (isRunHidden() ? redirect("/") : null),
           })),
@@ -190,7 +190,7 @@ export const router = createBrowserRouter([
         // page.tsx today: `if (isInsightHidden()) redirect("/"); return <ProjectInsightClientView/>`.
         path: "project_insight",
         lazy: () =>
-          import("./app/(home)/project_insight/ProjectInsightClientView").then((m) => ({
+          import("@/features/projects/insight/ProjectInsightClientView").then((m) => ({
             Component: m.default,
             loader: () => (isInsightHidden() ? redirect("/") : null),
           })),
@@ -223,14 +223,14 @@ export const router = createBrowserRouter([
   {
     path: "/login/signin",
     lazy: () =>
-      import("./app/(login)/login/signin/page").then((m) => ({
+      import("@/features/auth/login/signin/SigninPage").then((m) => ({
         Component: m.default,
       })),
   },
   {
     path: "/login/error",
     lazy: () =>
-      import("./app/(login)/login/error/page").then((m) => ({
+      import("@/features/auth/login/error/ErrorPage").then((m) => ({
         Component: m.default,
       })),
   },

@@ -2,8 +2,8 @@
 import { useEffect, useRef } from "react";
 import Shepherd from "shepherd.js";
 import type { Tour, Step, StepOptions, PopperPlacement } from "shepherd.js";
-import { ProjectResponseDto } from "../types/responseDTOs";
-import { useLanguage } from "../../contexts/Language";
+import { ProjectResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 
 interface UseDashboardTourProps {
   filteredProjects: ProjectResponseDto[];

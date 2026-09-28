@@ -1,8 +1,8 @@
 "use client";
 
 import { FunnelIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
-import { RecordTableRow } from "@/app/(home)/types/types";
+import { useLanguage } from "@/core/providers/Language";
+import { RecordTableRow } from "@/shared/types/types";
 
 /**
  * Exported so AllRecordsClient can type its own statusFilter state without

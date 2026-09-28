@@ -1,12 +1,12 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { FunnelIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 import { FacetOption } from "./recordCollections.types";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 import { useEffect } from "react";
-import PaginationControls from "../../components/PaginationControls";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 type Props = {
   selectedSensitivityFilters: number[];

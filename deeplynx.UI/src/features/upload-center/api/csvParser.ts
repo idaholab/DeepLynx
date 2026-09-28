@@ -1,7 +1,7 @@
 // src/app/lib/client_service/csv_parser.ts
 
 import Papa from "papaparse";
-import { ParsedCsvRow } from "@/app/(home)/types/bulk_upload_types";
+import { ParsedCsvRow } from "@/features/upload-center/types/bulkUploadTypes";
 
 export interface CsvParseResult {
   success: boolean;

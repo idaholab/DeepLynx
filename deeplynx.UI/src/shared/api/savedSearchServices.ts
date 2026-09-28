@@ -1,14 +1,14 @@
 "use client";
 
-import { SavedSearchFilterRequest } from "@/app/(home)/types/requestDTOs";
+import { SavedSearchFilterRequest } from "@/shared/types/requestDTOs";
 import {
   SavedSearchesResponseDto,
   PaginatedSavedSearchesResponseDto,
   QueryRecordViewResponseDto,
   PaginatedResponse,
-} from "@/app/(home)/types/responseDTOs";
-import { CustomQueryRequestDto } from "@/app/(home)/types/requestDTOs";
-import api from "./api";
+} from "@/shared/types/responseDTOs";
+import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
+import api from "@/core/api/api";
 
 /**
  * Fetch the current user's saved searches with optional filters.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import React from "react";
 import NewCollectionTabContent from "./components/NewCollectionTabContent";
 import { useNewCollectionWorkflow } from "./hooks/useNewCollectionWorkflow";

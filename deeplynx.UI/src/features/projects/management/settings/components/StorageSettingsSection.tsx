@@ -11,8 +11,8 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { ObjectStorageResponseDto } from "@/app/(home)/types/responseDTOs";
-import Tabs from "@/app/(home)/components/Tabs";
+import { ObjectStorageResponseDto } from "@/shared/types/responseDTOs";
+import Tabs from "@/shared/components/Tabs";
 
 type StorageTab = "default" | "manage";
 type StorageScope = "project" | "organization";

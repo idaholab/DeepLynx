@@ -14,19 +14,19 @@ import {
 import { CheckIcon } from "@heroicons/react/20/solid";
 import { format, formatDistanceToNow } from "date-fns";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { getSavedSearches, deleteSavedSearch } from "@/app/lib/client_service/saved_search_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { getSavedSearches, deleteSavedSearch } from "@/shared/api/savedSearchServices";
 import {
   SavedSearchFilterRequest,
   SearchConditionDto,
   ExecuteSavedSearchRequest,
-} from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 import {
   SavedSearchesResponseDto,
   ProjectResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import ProjectDropdown from "@/app/(home)/components/ProjectDropdown";
+} from "@/shared/types/responseDTOs";
+import ProjectDropdown from "@/shared/components/ProjectDropdown";
 import PaginationControls from "./PaginationControls";
 
 // ─── Types ────────────────────────────────────────────────────────────────────

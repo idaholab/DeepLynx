@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useLanguage } from "@/app/contexts/Language";
-import { updateOrganization } from "@/app/lib/client_service/organization_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { updateOrganization } from "@/shared/api/organizationServices";
 
 interface EditOrganizationProps {
   isOpen: boolean;

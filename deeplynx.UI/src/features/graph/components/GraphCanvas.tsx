@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Graph from "graphology";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   CameraState,
   EdgeAttributes,
@@ -13,9 +13,9 @@ import {
   NodeAttributes,
   SigmaInstance,
 } from "./graphTypes";
-import { getGraphDataForRecord } from "@/app/lib/client_service/record_services.client";
+import { getGraphDataForRecord } from "@/shared/api/recordServices";
 import { buildClassColorMap, getSizeForDepth } from "./graphStyle";
-import { parseBackendError } from "@/app/lib/error_parser";
+import { parseBackendError } from "@/shared/lib/errorParser";
 
 interface GraphCanvasProps {
   organizationId: number | null;

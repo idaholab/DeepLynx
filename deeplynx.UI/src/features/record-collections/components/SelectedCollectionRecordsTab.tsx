@@ -1,15 +1,15 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import Link from "next/link";
 import { useEffect } from "react";
 import CollectionRecordSearchControls from "./CollectionRecordSearchControls";
 import CollectionRecordSearchResultsTable from "./CollectionRecordSearchResultsTable";
 import SectionCard from "./SectionCard";
-import { interpolateTemplate } from "@/app/lib/record_helpers";
-import type { CollectionDetailsController } from "../[collectionId]/hooks/useCollectionDetails";
-import PaginationControls from "../../components/PaginationControls";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
+import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
+import type { CollectionDetailsController } from "../collection-details/hooks/useCollectionDetails";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 
 type Props = {
   controller: CollectionDetailsController["recordsController"];

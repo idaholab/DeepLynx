@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { DataSourceResponseDto } from "../../../types/responseDTOs";
-import { UpdateDataSourceRequestDto } from "../../../types/requestDTOs";
-import { updateDataSource } from "@/app/lib/client_service/data_source_services.client";
+import { DataSourceResponseDto } from "@/shared/types/responseDTOs";
+import { UpdateDataSourceRequestDto } from "@/shared/types/requestDTOs";
+import { updateDataSource } from "@/shared/api/dataSourceServices";
 
 type DetailsFormState = {
   name: string;

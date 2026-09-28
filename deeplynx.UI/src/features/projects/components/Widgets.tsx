@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { WidgetType } from "../types/types";
+import { WidgetType } from "@/shared/types/types";
 import ProjectOverviewWidget from "./WidgetCards/ProjectOverview";
 import TeamMembersWidget from "./WidgetCards/TeamMembers";
-import SavedSearchesWidget from "./SavedSearchesWidget";
+import SavedSearchesWidget from "@/shared/components/SavedSearchesWidget";
 
 interface WidgetCardProps {
   widgets: WidgetType[];

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { XMarkIcon, EnvelopeIcon, ExclamationCircleIcon } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
-import { OrganizationResponseDto } from "../../types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { OrganizationResponseDto } from "@/shared/types/responseDTOs";
 /* -------------------------------------------------------------------------- */
 /*                     Invite Users to Organization Modal                     */
 /* -------------------------------------------------------------------------- */

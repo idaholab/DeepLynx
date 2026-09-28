@@ -3,26 +3,26 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Tabs from "@/app/(home)/components/Tabs";
+import Tabs from "@/shared/components/Tabs";
 import {
   ProjectResponseDto,
   RoleResponseDto,
   PermissionResponseDto,
   ProjectMemberResponseDto,
   SensitivityLabelsDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { ProjectAdminRoute } from "@/app/(home)/rbac/RBACComponents";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { ProjectAdminRoute } from "@/features/rbac/RBACComponents";
 import ProjectUsersTable from "./users/ProjectUsersTable";
-import ProjectRolesAndPermissions from "./roles_and_permissions/ProjectRolesAndPermissions";
-import DataSources from "./data_source/DataSourcesClient";
-import ProjectTagAndLabelManagementClient from "./tag_management/ProjectTagAndLabelManagementClient";
-import ProjectSensitivityLabelsClient from "./sensitivity_labels/ProjectSensitivityLabelsClient";
+import ProjectRolesAndPermissions from "./roles-and-permissions/ProjectRolesAndPermissions";
+import DataSources from "./data-source/DataSourcesClient";
+import ProjectTagAndLabelManagementClient from "./tag-management/ProjectTagAndLabelManagementClient";
+import ProjectSensitivityLabelsClient from "./sensitivity-labels/ProjectSensitivityLabelsClient";
 import ProjectSettings from "./settings/ProjectSettings";
-import ProjectServiceAccountsTable from "./service_accounts/ProjectServiceAccountsTable";
-import { getAllPermissions } from "@/app/lib/client_service/permission_services.client";
-import { getAllSensitivityLabelsProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
+import ProjectServiceAccountsTable from "./service-accounts/ProjectServiceAccountsTable";
+import { getAllPermissions } from "@/shared/api/permissionServices";
+import { getAllSensitivityLabelsProject } from "@/shared/api/sensitivityLabelsServices";
 
 interface ProjectManagementProps {
   project: ProjectResponseDto | null;

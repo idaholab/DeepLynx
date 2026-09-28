@@ -5,16 +5,16 @@
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useState } from "react";
 
-import LabelButton from "@/app/(home)/record/components/LabelButton";
-import Tabs from "@/app/(home)/components/Tabs";
+import LabelButton from "@/features/records/components/LabelButton";
+import Tabs from "@/shared/components/Tabs";
 import type {
   SensitivityLabelsDto,
   TagResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 import TagButton from "./TagButton";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "../../components/PaginationControls";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 interface Props {
   // Data

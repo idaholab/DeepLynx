@@ -14,10 +14,10 @@ import Image from "next/image";
 import {
   getCurrentUser,
   getLocalDevUser,
-} from "@/app/lib/client_service/user_services.client";
-import { UserAdminInfoDto } from "../types/responseDTOs";
-import { useSafeSession } from "@/app/hooks/useSafeSession";
-import { signOutTo } from "@/app/lib/auth/authClient";
+} from "@/shared/api/userServices";
+import { UserAdminInfoDto } from "@/shared/types/responseDTOs";
+import { useSafeSession } from "@/core/auth/useSafeSession";
+import { signOutTo } from "@/core/auth/authClient";
 import type { CoreRBACRole } from "./rbacConfig";
 
 /* -------------------------------------------------------------------------- */

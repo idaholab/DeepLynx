@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PlusIcon } from "@heroicons/react/24/outline";
-import { SensitivityLabelsDto } from "../../types/responseDTOs";
-import AddLabelModal from "../../components/AddLabelModal";
+import { SensitivityLabelsDto } from "@/shared/types/responseDTOs";
+import AddLabelModal from "./AddLabelModal";
 import toast from "react-hot-toast";
 import axios from "axios";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useLanguage } from "@/app/contexts/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
 import {
   attachSensitivityLabelToRecord,
   unattachSensitivityLabelFromRecord,
-} from "@/app/lib/client_service/record_services.client";
+} from "@/shared/api/recordServices";
 
 interface LabelButtonProps {
   labels: SensitivityLabelsDto[];

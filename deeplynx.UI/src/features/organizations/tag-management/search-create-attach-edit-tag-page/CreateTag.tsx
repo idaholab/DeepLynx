@@ -1,10 +1,10 @@
 import {
   TagResponseDto,
   QueryRecordViewResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { getRecentlyAddedRecords } from "@/app/lib/client_service/query_services.client";
-import { createTagOrg } from "@/app/lib/client_service/tag_services.client";
+} from "@/shared/types/responseDTOs";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { getRecentlyAddedRecords } from "@/shared/api/queryServices";
+import { createTagOrg } from "@/shared/api/tagServices";
 import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 

@@ -1,6 +1,6 @@
 "use client";
-import { useLanguage } from "@/app/contexts/Language";
-import { createOrganization } from "@/app/lib/client_service/organization_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { createOrganization } from "@/shared/api/organizationServices";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 

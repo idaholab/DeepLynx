@@ -1,4 +1,4 @@
-import { TagResponseDto } from "@/app/(home)/types/responseDTOs";
+import { TagResponseDto } from "@/shared/types/responseDTOs";
 
 /**
  * Escapes special RegExp metacharacters in a string so it can be safely

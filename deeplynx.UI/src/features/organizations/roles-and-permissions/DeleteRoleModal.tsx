@@ -7,7 +7,7 @@ import {
   UsersIcon,
 } from "@heroicons/react/24/outline";
 import { useState } from "react";
-import { RoleResponseDto } from "../../types/responseDTOs";
+import { RoleResponseDto } from "@/shared/types/responseDTOs";
 
 interface DeleteRoleModalProps {
   isOpen: boolean;

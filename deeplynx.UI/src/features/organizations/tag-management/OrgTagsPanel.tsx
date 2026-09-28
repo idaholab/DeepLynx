@@ -6,10 +6,10 @@ import {
   MagnifyingGlassIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
-import type { TagResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "../../components/PaginationControls";
+import type { TagResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 interface Props {
   tags: TagResponseDto[];

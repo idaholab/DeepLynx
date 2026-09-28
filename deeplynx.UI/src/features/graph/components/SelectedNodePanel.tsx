@@ -1,6 +1,6 @@
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
-import { RecordResponseDto } from "@/app/(home)/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { RecordResponseDto } from "@/shared/types/responseDTOs";
 import { GraphNodeSummary } from "./graphTypes";
 
 interface SelectedNodePanelProps {

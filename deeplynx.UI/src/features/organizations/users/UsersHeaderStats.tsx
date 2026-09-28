@@ -8,8 +8,8 @@ import {
   UserGroupIcon,
   UserIcon,
 } from "@heroicons/react/24/outline";
-import { useLanguage } from "@/app/contexts/Language";
-import { UserActivityCountsDto } from "../../types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { UserActivityCountsDto } from "@/shared/types/responseDTOs";
 
 /* -------------------------------------------------------------------------- */
 /*                             Header & Stats Block                           */

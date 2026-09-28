@@ -3,8 +3,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   archiveProject,
   fetchProjectLogo,
@@ -12,7 +12,7 @@ import {
   removeProjectLogo,
   updateProject,
   uploadProjectLogo,
-} from "@/app/lib/client_service/projects_services.client";
+} from "@/shared/api/projectsServices";
 import {
   getAllProjectObjectStorages,
   setDefaultProjectObjectStorage,
@@ -23,16 +23,16 @@ import {
   archiveProjectObjectStorage,
   getDefaultProjectObjectStorage,
   getDefaultOrganizationObjectStorage,
-} from "@/app/lib/client_service/object_storage_services.client";
+} from "@/shared/api/objectStorageServices";
 import {
   ProjectResponseDto,
   ObjectStorageResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   CreateObjectStorageRequestDto,
   UpdateObjectStorageRequestDto,
   UpdateProjectRequestDto,
-} from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 import ProjectSettingsLeftColumn from "./components/ProjectSettingsLeftColumn";
 import StorageSettingsSection from "./components/StorageSettingsSection";
 import ProjectInsightModelTemplateSection from "./components/ProjectInsightModelTemplateSection";
@@ -41,9 +41,9 @@ import EditStorageModal from "./components/EditStorageModal";
 import DeleteStorageModal from "./components/DeleteStorageModal";
 import ArchiveStorageModal from "./components/ArchiveStorageModal";
 import RemoveLogoModal from "./components/RemoveLogoModal";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { isInsightHidden } from "@/app/lib/feature_flags";
+import { isInsightHidden } from "@/shared/lib/featureFlags";
 import { v4 as uuidv4 } from 'uuid';
 
 interface ProjectSettingsProps {

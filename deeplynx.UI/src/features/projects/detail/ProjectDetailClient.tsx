@@ -7,14 +7,14 @@ import { useEffect, useState, useCallback } from "react";
 import { format } from "date-fns";
 import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 
-import SearchBar from "@/app/(home)/components/SearchBar";
-import WidgetCard from "@/app/(home)/components/Widgets";
-import { WidgetType } from "@/app/(home)/types/types";
-import RecentRecordsCard from "@/app/(home)/components/RecentRecordsCard";
-import { ProjectResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { useProjectTour } from "@/app/(home)/tours/useProjectTour";
+import SearchBar from "@/shared/components/SearchBar";
+import WidgetCard from "@/features/projects/components/Widgets";
+import { WidgetType } from "@/shared/types/types";
+import RecentRecordsCard from "@/features/projects/components/RecentRecordsCard";
+import { ProjectResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { useProjectTour } from "@/features/tours/useProjectTour";
 
 type Props = {
   initialProject: ProjectResponseDto | null;

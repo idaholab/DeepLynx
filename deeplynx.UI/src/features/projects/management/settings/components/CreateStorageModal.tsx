@@ -1,7 +1,7 @@
 // src/app/(home)/project_management/[id]/settings/components/CreateStorageModal.tsx
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import {
   ChevronDownIcon,
   ChevronUpIcon,

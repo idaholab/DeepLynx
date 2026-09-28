@@ -1,8 +1,8 @@
 // src/app/(home)/record/RecordViewClient.tsx
 
 "use client";
-import Tabs from "@/app/(home)/components/Tabs";
-import { BetaBadge } from "@/app/(home)/components/BetaBadge";
+import Tabs from "@/shared/components/Tabs";
+import { BetaBadge } from "@/shared/components/BetaBadge";
 import {
   ArrowTopRightOnSquareIcon,
   PencilIcon,
@@ -23,25 +23,25 @@ import {
   HistoricalRecordResponseDto,
   SensitivityLabelsDto,
   TagResponseDto,
-} from "../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import PropertyTable, { uriPermission } from "./components/PropertyTable";
-import RecordLoading from "./loading";
+import RecordLoading from "./RecordLoading";
 
 // Components
-import ConfirmationModal from "@/app/(home)/components/ConfirmationModal";
+import ConfirmationModal from "@/features/records/components/ConfirmationModal";
 import RelatedRecordsCard, {
   CardColumn,
 } from "./components/RelatedRecordsCard";
-import ArchiveDelete from "../components/ArchiveDelete";
+import ArchiveDelete from "@/shared/components/ArchiveDelete";
 
 // Types & Context
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   createClass,
   getAllClasses,
   getClass,
-} from "@/app/lib/client_service/class_services.client";
+} from "@/shared/api/classServices";
 import {
   archiveRecord,
   getHistoricalRecord,
@@ -49,13 +49,13 @@ import {
   unattachSensitivityLabelFromRecord,
   unattachTagFromRecord,
   updateRecord,
-} from "@/app/lib/client_service/record_services.client";
-import { getAllSensitivityLabelsProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
-import { getAllTags } from "@/app/lib/client_service/tag_services.client";
-import { formatLocalDateTime } from "@/app/lib/date_time";
-import { isInsightSupportedFileType } from "@/app/lib/insight_file_support";
-import GraphClientPage from "../graph/GraphClientPage";
-import { ClassResponseDto } from "../types/responseDTOs";
+} from "@/shared/api/recordServices";
+import { getAllSensitivityLabelsProject } from "@/shared/api/sensitivityLabelsServices";
+import { getAllTags } from "@/shared/api/tagServices";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
+import { isInsightSupportedFileType } from "@/shared/lib/insightFileSupport";
+import GraphClientPage from "@/features/graph/GraphClientPage";
+import { ClassResponseDto } from "@/shared/types/responseDTOs";
 import AddEdgeModal from "./components/AddEdgeModal";
 import AdditionalPropertiesEditor from "./components/AdditionalPropertiesEditor";
 import ClassSelectorModal from "./components/ClassSelectorModal";
@@ -73,8 +73,8 @@ import {
   triggerLatticeExtraction,
   getEmbeddingStatus,
   queueOntologyEmbeddings,
-} from "@/app/lib/client_service/lattice_services.client";
-import { EmbeddingStatusResponseDTO } from "@/app/(home)/types/latticeDTOs";
+} from "@/shared/api/latticeServices";
+import { EmbeddingStatusResponseDTO } from "@/shared/types/latticeDTOs";
 import {
   fetchInsightEndpointHealth,
   fetchInsightIngestionStatus,
@@ -82,11 +82,11 @@ import {
   queueInsightUpload,
   type InsightEndpointHealthByRole,
   type InsightModelHealthState,
-} from "@/app/lib/client_service/insight_services.client";
-import { isInsightHidden } from "@/app/lib/feature_flags";
-import { useInsightModelSelection } from "@/app/(home)/components/insight/useInsightModelSelection";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { getProject } from "@/app/lib/client_service/projects_services.client";
+} from "@/shared/api/insightServices";
+import { isInsightHidden } from "@/shared/lib/featureFlags";
+import { useInsightModelSelection } from "@/shared/components/insight/useInsightModelSelection";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { getProject } from "@/shared/api/projectsServices";
 
 // ============= HELPER FUNCTIONS =============
 interface PropertyRow {

@@ -5,11 +5,11 @@
 // The session read goes through the app's auth seam (useSafeSession) instead
 // of NextAuth's server-only auth() — same seam AuthGuard/RBACContext already use.
 import { Navigate, useLoaderData, type LoaderFunction } from "react-router-dom";
-import SelectOrgClient from "@/app/(orgSelection)/select-org/SelectOrgClient";
-import { UserResponseDto } from "@/app/(home)/types/responseDTOs";
-import { getAllOrganizationsForUser } from "@/app/lib/client_service/organization_services.client";
-import { getAllUsers } from "@/app/lib/client_service/user_services.client";
-import { useSafeSession } from "@/app/hooks/useSafeSession";
+import SelectOrgClient from "@/features/auth/select-org/SelectOrgClient";
+import { UserResponseDto } from "@/shared/types/responseDTOs";
+import { getAllOrganizationsForUser } from "@/shared/api/organizationServices";
+import { getAllUsers } from "@/shared/api/userServices";
+import { useSafeSession } from "@/core/auth/useSafeSession";
 
 type LoaderData = {
   organizations: Awaited<ReturnType<typeof getAllOrganizationsForUser>>["items"];

@@ -1,11 +1,11 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { getAllSensitivityLabelsProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
-import { getAllTags } from "@/app/lib/client_service/tag_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { getAllSensitivityLabelsProject } from "@/shared/api/sensitivityLabelsServices";
+import { getAllTags } from "@/shared/api/tagServices";
 import { useEffect, useState } from "react";
-import { SensitivityLabelsDto, TagResponseDto } from "../../types/responseDTOs";
-import { useToast } from "@/app/contexts/ToastProvider";
+import { SensitivityLabelsDto, TagResponseDto } from "@/shared/types/responseDTOs";
+import { useToast } from "@/core/providers/ToastProvider";
 
 export function useProjectCollectionOptions(projectId: number) {
   const { t } = useLanguage();

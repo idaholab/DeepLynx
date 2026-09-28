@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import toast from "react-hot-toast";
 
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   addUserToGroup,
   archiveGroup,
@@ -13,18 +13,18 @@ import {
   getGroupMembers,
   removeUserFromGroup,
   updateGroup,
-} from "@/app/lib/client_service/group_services.client";
+} from "@/shared/api/groupServices";
 
 import {
   CreateGroupRequestDto,
   UpdateGroupRequestDto,
-} from "../../types/requestDTOs";
-import { GroupResponseDto, UserResponseDto } from "../../types/responseDTOs";
+} from "@/shared/types/requestDTOs";
+import { GroupResponseDto, UserResponseDto } from "@/shared/types/responseDTOs";
 
 import GroupArchiveModal from "./GroupArchiveModal";
 import CreateGroupInlineForm from "./CreateGroupInlineForm";
 import GroupsTable from "./GroupsTable";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

@@ -4,10 +4,10 @@ import {
   UserResponseDto,
   RoleResponseDto,
   ProjectMemberResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
+} from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 /* -------------------------------------------------------------------------- */
 /*                     Bulk Invite/Add Users to Project Modal                */

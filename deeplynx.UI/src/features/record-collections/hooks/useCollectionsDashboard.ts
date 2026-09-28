@@ -1,14 +1,14 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { getAllRecordCollections } from "@/app/lib/client_service/record_collection_services.client";
-import { getAllSensitivityLabelsProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
-import { getAllTags } from "@/app/lib/client_service/tag_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { getAllRecordCollections } from "@/shared/api/recordCollectionServices";
+import { getAllSensitivityLabelsProject } from "@/shared/api/sensitivityLabelsServices";
+import { getAllTags } from "@/shared/api/tagServices";
 import {
   SensitivityLabelsDto,
   TagResponseDto,
   PaginatedRecordCollectionsResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   type ChangeEvent,
   useCallback,

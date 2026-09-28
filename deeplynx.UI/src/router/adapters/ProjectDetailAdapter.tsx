@@ -3,12 +3,12 @@
 // getAllProjectsServer and finds the matching project, notFound() if absent;
 // renders <ProjectDetailClient initialProject projectId />.
 import { redirect, useLoaderData, type LoaderFunction } from "react-router-dom";
-import ProjectDetailClient from "@/app/(home)/project/[id]/ProjectDetailClient";
-import { mapToProjectResponseDtos } from "@/app/(home)/dtoMappers";
-import { ProjectResponseDto } from "@/app/(home)/types/responseDTOs";
-import { getAllProjects } from "@/app/lib/client_service/projects_services.client";
-import { readOrganizationId } from "@/router/session";
-import NotFound from "@/router/NotFound";
+import ProjectDetailClient from "@/features/projects/detail/ProjectDetailClient";
+import { mapToProjectResponseDtos } from "@/shared/types/dtoMappers";
+import { ProjectResponseDto } from "@/shared/types/responseDTOs";
+import { getAllProjects } from "@/shared/api/projectsServices";
+import { readOrganizationId } from "@/core/router/session";
+import NotFound from "@/core/router/NotFound";
 
 type LoaderData =
   | { notFound: true }

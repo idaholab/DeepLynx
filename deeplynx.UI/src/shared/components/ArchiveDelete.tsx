@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 type ActionType = "archive" | "delete";
 

@@ -4,33 +4,33 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
-import EditSysUser from "../../components/SiteManagementPortal/EditSysUser";
+import EditSysUser from "../components/SiteManagementPortal/EditSysUser";
 import {
   OrganizationResponseDto,
   UserActivityCountsDto,
   UserResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   removeUserFromOrganization,
   inviteUserToOrganization,
-} from "@/app/lib/client_service/organization_services.client";
+} from "@/shared/api/organizationServices";
 import {
   archiveUser,
   getActiveUserCounts,
   getAllUsers,
-} from "@/app/lib/client_service/user_services.client";
-import { InviteUserToOrganizationRequestDto } from "../../types/requestDTOs";
+} from "@/shared/api/userServices";
+import { InviteUserToOrganizationRequestDto } from "@/shared/types/requestDTOs";
 import DeleteModal from "./DeleteModal";
 import InviteUserModal from "./InviteUserModal";
 import UsersHeaderStats from "./UsersHeaderStats";
 import UsersListTable from "./UsersListTable";
-import { UsersTableRow } from "../../types/types";
-import { useLanguage } from "@/app/contexts/Language";
-import Tabs from "@/app/(home)/components/Tabs";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
+import { UsersTableRow } from "@/shared/types/types";
+import { useLanguage } from "@/core/providers/Language";
+import Tabs from "@/shared/components/Tabs";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
 /* -------------------------------------------------------------------------- */

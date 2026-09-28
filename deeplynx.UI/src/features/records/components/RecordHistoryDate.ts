@@ -1,6 +1,6 @@
 "use client";
 
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 
 export function formatRecordHistoryDate(
   value?: string | null,

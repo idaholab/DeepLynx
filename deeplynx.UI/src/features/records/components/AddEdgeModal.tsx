@@ -7,10 +7,10 @@ import {
   MagnifyingGlassIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import SearchBar from "../../components/SearchBar";
-import { useLanguage } from "@/app/contexts/Language";
-import { getAllRelationships } from "@/app/lib/client_service/relationship_services.client";
-import type { RelationshipResponseDto } from "../../types/responseDTOs";
+import SearchBar from "@/shared/components/SearchBar";
+import { useLanguage } from "@/core/providers/Language";
+import { getAllRelationships } from "@/shared/api/relationshipServices";
+import type { RelationshipResponseDto } from "@/shared/types/responseDTOs";
 
 // ============================================================================
 // TYPE DEFINITIONS

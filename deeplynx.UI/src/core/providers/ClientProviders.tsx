@@ -1,7 +1,7 @@
 // src/app/contexts/ClientProviders.tsx
 "use client";
 
-import { AuthProvider } from "@/app/lib/auth/authClient";
+import { AuthProvider } from "@/core/auth/authClient";
 import { LanguageProvider } from "./Language";
 import { ToastProvider } from "./ToastProvider";
 import { Toaster } from "react-hot-toast";

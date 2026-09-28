@@ -1,5 +1,5 @@
 import React from "react";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { CompareMode } from "./RecordHistoryDifferenceUtils";
 
 interface Props {

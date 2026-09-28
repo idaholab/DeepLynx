@@ -1,6 +1,6 @@
-import { Column } from "../../types/types";
+import { Column } from "@/shared/types/types";
 import { useState } from "react";
-import PaginationControls from "../PaginationControls"
+import PaginationControls from "@/shared/components/PaginationControls"
 type SiteManagementTableProps<T extends { id: string | number }> = {
     columns: Column<T>[];
     data: T[];

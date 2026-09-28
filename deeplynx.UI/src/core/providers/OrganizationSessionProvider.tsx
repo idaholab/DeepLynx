@@ -13,8 +13,8 @@ import type { ReactNode, Context } from "react";
 import {
   fetchOrganizationLogo,
   getOrganization,
-} from "@/app/lib/client_service/organization_services.client";
-import { applyOrganizationTheme } from "@/app/lib/themes/themeMode";
+} from "@/shared/api/organizationServices";
+import { applyOrganizationTheme } from "@/shared/themes/themeMode";
 
 export interface OrganizationSession {
   organizationId: string | number;

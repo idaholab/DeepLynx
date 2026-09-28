@@ -1,10 +1,10 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { getAllDags } from "@/app/lib/client_service/airflow_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { getAllDags } from "@/features/run/api/airflowServices";
 import { PlayIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
-import { AirflowDagResponseDto } from "../types/responseDTOs";
+import { AirflowDagResponseDto } from "@/shared/types/responseDTOs";
 import TriggerDagModal from "./TriggerDagModal";
 
 export default function RunClient() {

@@ -3,9 +3,9 @@
 import type {
   CreateAiModelConfigRequestDto,
   UpdateAiModelConfigRequestDto,
-} from "@/app/(home)/types/requestDTOs";
-import type { AiModelConfigResponseDto } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/requestDTOs";
+import type { AiModelConfigResponseDto } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 function buildProjectAiModelConfigRoute(
   organizationId: number,

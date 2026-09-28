@@ -13,11 +13,11 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 
-import AvatarCell from "../../components/Avatar";
-import { GroupResponseDto, UserResponseDto } from "../../types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
-import { useLocalPagination } from "@/app/hooks/useLocalPagination";
-import PaginationControls from "../../components/PaginationControls";
+import AvatarCell from "@/shared/components/Avatar";
+import { GroupResponseDto, UserResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

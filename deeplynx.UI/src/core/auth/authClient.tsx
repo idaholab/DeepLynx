@@ -9,7 +9,7 @@
 
 import { SessionProvider, signIn, signOut } from "next-auth/react";
 import type { ReactNode } from "react";
-import { useSafeSession } from "@/app/hooks/useSafeSession";
+import { useSafeSession } from "@/core/auth/useSafeSession";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Always render SessionProvider to avoid hook errors — same as the

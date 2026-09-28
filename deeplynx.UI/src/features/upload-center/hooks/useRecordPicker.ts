@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getAllRecords } from "@/app/lib/client_service/record_services.client";
-import { fullTextSearchPaginated } from "@/app/lib/client_service/query_services.client";
-import type { ExistingFile } from "../../types/types";
+import { getAllRecords } from "@/shared/api/recordServices";
+import { fullTextSearchPaginated } from "@/shared/api/queryServices";
+import type { ExistingFile } from "@/shared/types/types";
 
 function mapRecordToExistingFile(record: {
   id?: number | string | null;

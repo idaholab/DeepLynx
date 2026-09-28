@@ -1,7 +1,7 @@
 // src/app/(home)/components/SelectedFilesCard.tsx
 
 "use client";
-import {useLanguage} from "@/app/contexts/Language";
+import {useLanguage} from "@/core/providers/Language";
 
 type Props = {
   files: File[];

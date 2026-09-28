@@ -6,7 +6,7 @@ import {
   ProjectMemberTableRow,
   MemberType,
 } from "../../types/projectUsersTypes";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 /* -------------------------------------------------------------------------- */
 /*                          Users & Groups Data Table                         */

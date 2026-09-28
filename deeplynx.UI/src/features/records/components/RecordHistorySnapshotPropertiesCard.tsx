@@ -1,7 +1,7 @@
 "use client";
 
-import { HistoricalRecordResponseDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+import { HistoricalRecordResponseDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 import { formatRecordHistoryDate } from "./RecordHistoryDate";
 
 interface Props {

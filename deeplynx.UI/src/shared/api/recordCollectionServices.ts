@@ -4,14 +4,14 @@ import {
   CreateRecordCollectionRequestDto,
   RecordCollectionQueryRequestDto,
   UpdateRecordCollectionRequestDto,
-} from "@/app/(home)/types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 import {
   PaginatedRecordCollectionsResponseDto,
   PaginatedResponse,
   RecordCollectionResponseDto,
   RecordResponseDto,
-} from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+} from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 const recordCollectionsPath = (organizationId: number, projectId: number) =>
   `/organizations/${organizationId}/projects/${projectId}/record-collections`;

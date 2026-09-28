@@ -1,4 +1,4 @@
-import { HistoricalRecordResponseDto } from "@/app/(home)/types/responseDTOs";
+import { HistoricalRecordResponseDto } from "@/shared/types/responseDTOs";
 
 // Comparison mode used by history controls.
 export type CompareMode = "previous" | "latest" | "manual";

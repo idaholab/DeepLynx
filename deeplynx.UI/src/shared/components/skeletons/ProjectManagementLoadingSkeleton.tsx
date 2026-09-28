@@ -3,8 +3,8 @@
 // so without this the prior route's content would otherwise sit on screen
 // unchanged for that whole window, reading like a stalled/failed navigation.
 import Skeleton from "react-loading-skeleton";
-import { useLanguage } from "@/app/contexts/Language";
-import ProjectSettingsMemberSkeleton from "./projectsettingsmemberskeleton";
+import { useLanguage } from "@/core/providers/Language";
+import ProjectSettingsMemberSkeleton from "./ProjectSettingsMemberSkeleton";
 
 function ProjectManagementLoadingSkeleton() {
   const { t } = useLanguage();

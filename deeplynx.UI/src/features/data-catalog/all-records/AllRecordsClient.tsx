@@ -16,20 +16,20 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import SearchBar from "@/app/(home)/components/SearchBar";
-import { RecordTableRow } from "@/app/(home)/types/types";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { queryBuilder } from "@/app/lib/client_service/query_services.client";
-import { getAllTagsOrg } from "@/app/lib/client_service/tag_services.client";
-import { QueryRecordViewResponseDto } from "@/app/(home)/types/responseDTOs";
-import ProjectDropdown from "@/app/(home)/components/ProjectDropdown";
-import { useLanguage } from "@/app/contexts/Language";
+import SearchBar from "@/shared/components/SearchBar";
+import { RecordTableRow } from "@/shared/types/types";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { queryBuilder } from "@/shared/api/queryServices";
+import { getAllTagsOrg } from "@/shared/api/tagServices";
+import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
+import ProjectDropdown from "@/shared/components/ProjectDropdown";
+import { useLanguage } from "@/core/providers/Language";
 import {
   ArchiveBoxIcon,
   DocumentTextIcon,
 } from "@heroicons/react/24/outline";
-import PaginationControls from "@/app/(home)/components/PaginationControls";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 import ActiveFiltersBar from "./components/ActiveFiltersBar";
 import FilterSidebar, { RecordStatusFilter } from "./components/FilterSidebar";
@@ -40,10 +40,10 @@ import { parseRecordTags } from "./components/utils";
 import {
   bulkAttachTagsToRecords,
   bulkUnattachTagsFromRecords,
-} from "@/app/lib/client_service/record_services.client";
+} from "@/shared/api/recordServices";
 import Skeleton from "react-loading-skeleton";
-import { CustomQueryRequestDto } from "../../types/requestDTOs";
-import { getAllClassesOrg } from "@/app/lib/client_service/class_services.client";
+import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
+import { getAllClassesOrg } from "@/shared/api/classServices";
 
 type BuildRecordQueryFiltersParams = {
   statusFilter: RecordStatusFilter;

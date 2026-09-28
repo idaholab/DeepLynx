@@ -1,8 +1,8 @@
 // page.tsx today: notFound() if no :id (roleId/fromProject/search parsed but
 // unused/dead); renders <RoleSettingsClient projectId={id} />.
 import { useParams } from "react-router-dom";
-import RoleSettingsClient from "@/app/(home)/project/[id]/project_settings/project_roles/RoleSettingsClient";
-import NotFound from "@/router/NotFound";
+import RoleSettingsClient from "@/features/projects/detail/project-settings/project-roles/RoleSettingsClient";
+import NotFound from "@/core/router/NotFound";
 
 export default function ProjectRolesAdapter() {
   const { id } = useParams<{ id: string }>();

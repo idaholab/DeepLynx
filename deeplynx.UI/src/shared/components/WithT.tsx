@@ -1,6 +1,6 @@
 // app/components/WithT.tsx
 "use client";
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 type Translation = { translations: Record<string, string> };
 
 export default function WithT({

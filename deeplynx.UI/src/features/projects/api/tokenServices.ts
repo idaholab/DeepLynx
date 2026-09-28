@@ -1,5 +1,5 @@
-import api from "./api";
-import type { PaginatedResponse } from "@/app/(home)/types/responseDTOs";
+import api from "@/core/api/api";
+import type { PaginatedResponse } from "@/shared/types/responseDTOs";
 
 export async function getUserApiKeys(): Promise<string[]> {
   try {

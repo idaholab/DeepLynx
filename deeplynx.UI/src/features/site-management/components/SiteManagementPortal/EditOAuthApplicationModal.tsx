@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useLanguage } from "@/app/contexts/Language";
-import { updateOauthApplication } from "@/app/lib/client_service/oauth_services.client";
+import { useLanguage } from "@/core/providers/Language";
+import { updateOauthApplication } from "@/shared/api/oauthServices";
 import toast from "react-hot-toast";
 
 interface EditOAuthApplicationProps {

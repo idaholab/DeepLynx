@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { translations } from "@/app/lib/translations";
+import { translations } from "@/shared/lib/translations";
 
 type Lang = "en" | "es";
 type Ctx = {

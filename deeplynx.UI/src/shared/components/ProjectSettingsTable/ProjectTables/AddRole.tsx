@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { useLanguage } from "@/app/contexts/Language";
-import { CreateRoleRequestDto, PermissionRequestDto } from "../../../types/requestDTOs";
+import { useLanguage } from "@/core/providers/Language";
+import { CreateRoleRequestDto, PermissionRequestDto } from "@/shared/types/requestDTOs";
 interface AddRoleProps {
   role: CreateRoleRequestDto;
   setRole: (role: CreateRoleRequestDto) => void;

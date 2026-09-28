@@ -2,32 +2,32 @@
 
 "use client";
 
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import {
   archiveRole,
   createRole,
   getAllRoles,
   setPermissionsForRole,
   updateRole,
-} from "@/app/lib/client_service/role_services.client";
+} from "@/shared/api/roleServices";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   PermissionResponseDto,
   RoleResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import {
   CreateRoleRequestDto,
   UpdateRoleRequestDto,
-} from "../../../types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useToast } from "@/app/contexts/ToastProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useToast } from "@/core/providers/ToastProvider";
 import {
   getAllPermissions,
   getPermissionsForRole,
-} from "@/app/lib/client_service/permission_services.client";
+} from "@/shared/api/permissionServices";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 import MatrixViewLayout from "./MatrixViewLayout";
 import ProjectCreateRoleModal from "./ProjectCreateRoleModal";

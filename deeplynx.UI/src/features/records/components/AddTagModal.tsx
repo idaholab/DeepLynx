@@ -4,11 +4,11 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 
-import { TagResponseDto } from "@/app/(home)/types/responseDTOs";
-import { createTag } from "@/app/lib/client_service/tag_services.client";
+import { TagResponseDto } from "@/shared/types/responseDTOs";
+import { createTag } from "@/shared/api/tagServices";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */

@@ -1,6 +1,6 @@
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { GraphConnectionSummary, GraphNodeSummary } from "./graphTypes";
-import { RecordResponseDto } from "@/app/(home)/types/responseDTOs";
+import { RecordResponseDto } from "@/shared/types/responseDTOs";
 
 interface RelationshipTableProps {
   selectedNode: GraphNodeSummary | null;

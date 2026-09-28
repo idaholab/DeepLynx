@@ -1,7 +1,7 @@
 "use client";
 
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 export const Banner = () => {

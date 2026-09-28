@@ -2,13 +2,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import {
   applyOrganizationTheme,
   getStoredThemeMode,
   THEME_MODE_STORAGE_KEY,
   type ThemeMode,
-} from "@/app/lib/themes/themeMode";
+} from "@/shared/themes/themeMode";
 
 const THEME_KEY = THEME_MODE_STORAGE_KEY;
 

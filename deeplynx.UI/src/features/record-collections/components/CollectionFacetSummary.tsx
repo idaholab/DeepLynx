@@ -1,10 +1,10 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { XCircleIcon } from "@heroicons/react/24/outline";
 import React from "react";
 import { FacetOption } from "./recordCollections.types";
-import { interpolateTemplate } from "@/app/lib/record_helpers";
+import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
 
 type Props = {
   labelFacets: FacetOption[];

@@ -1,18 +1,18 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
-import { parseCsvFile } from "@/app/lib/client_service/csv_parser";
-import { validateCsvRecords } from "@/app/lib/validate_records";
+import { useLanguage } from "@/core/providers/Language";
+import { parseCsvFile } from "@/features/upload-center/api/csvParser";
+import { validateCsvRecords } from "@/features/upload-center/lib/validateRecords";
 import type {
   ParsedCsvRow,
   ValidationResult,
-} from "@/app/(home)/types/bulk_upload_types";
+} from "@/features/upload-center/types/bulkUploadTypes";
 import type {
   DataSourceResponseDto,
   ProjectResponseDto,
-} from "@/app/(home)/types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 import toast from "react-hot-toast";
-import CsvTemplateDownload from "../../components/CsvTemplateDownload";
+import CsvTemplateDownload from "./CsvTemplateDownload";
 import ValidationResults from "./ValidationResults";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 

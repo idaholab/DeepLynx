@@ -1,8 +1,8 @@
 'use client';
 
-import { CreateEdgeRequestDto, UpdateEdgeRequestDto } from "@/app/(home)/types/requestDTOs";
-import { EdgeResponseDto, PaginatedResponse } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { CreateEdgeRequestDto, UpdateEdgeRequestDto } from "@/shared/types/requestDTOs";
+import { EdgeResponseDto, PaginatedResponse } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 
 /**

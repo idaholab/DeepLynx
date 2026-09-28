@@ -1,12 +1,12 @@
 "use client";
 
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 import { ClockIcon, TagIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { QueryRecordViewResponseDto, TagResponseDto } from "../types/responseDTOs";
-import PaginationControls from "./PaginationControls";
+import { QueryRecordViewResponseDto, TagResponseDto } from "@/shared/types/responseDTOs";
+import PaginationControls from "@/shared/components/PaginationControls";
 
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
 

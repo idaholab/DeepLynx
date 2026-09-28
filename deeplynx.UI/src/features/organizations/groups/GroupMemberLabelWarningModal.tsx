@@ -3,8 +3,8 @@
 
 import React from "react";
 import { ExclamationTriangleIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
-import type { SensitivityLabelsDto } from "@/app/(home)/types/responseDTOs";
-import { useLanguage } from "@/app/contexts/Language";
+import type { SensitivityLabelsDto } from "@/shared/types/responseDTOs";
+import { useLanguage } from "@/core/providers/Language";
 
 interface GroupMemberLabelWarningModalProps {
   isOpen: boolean;

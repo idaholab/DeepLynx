@@ -1,6 +1,6 @@
-import { CreateTokenDto } from "@/app/(home)/types/requestDTOs";
-import { PaginatedResponse } from "@/app/(home)/types/responseDTOs";
-import api from "./api";
+import { CreateTokenDto } from "@/shared/types/requestDTOs";
+import { PaginatedResponse } from "@/shared/types/responseDTOs";
+import api from "@/core/api/api";
 
 
 /**

@@ -1,17 +1,17 @@
 // src/app/(login)/login/signin/page.tsx
 
 "use client";
-import ArrowButton from "@/app/(home)/components/ArrowButton";
-import { links, LinkT } from "@/app/(home)/links";
-import { useLanguage } from "@/app/contexts/Language";
-import "@/app/globals.css";
+import ArrowButton from "@/features/auth/components/ArrowButton";
+import { links, LinkT } from "@/features/dashboard/links";
+import { useLanguage } from "@/core/providers/Language";
+import "@/globals.css";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
-import { signInOkta } from "@/app/lib/auth/authClient";
+import { signInOkta } from "@/core/auth/authClient";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSafeSession } from "@/app/hooks/useSafeSession";
-import TopBanner from "@/app/(home)/components/VulnerabilityBanner";
+import { useSafeSession } from "@/core/auth/useSafeSession";
+import TopBanner from "@/shared/components/VulnerabilityBanner";
 
 function SigninContent() {
   const [isChecked, setChecked] = useState(true);

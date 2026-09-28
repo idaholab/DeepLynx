@@ -1,5 +1,5 @@
 // src/app/(home)/project_management/[id]/data_source/DataSourceHeader.tsx
-import { useLanguage } from "@/app/contexts/Language";
+import { useLanguage } from "@/core/providers/Language";
 
 type HeaderProps = {
   hideArchived: boolean;

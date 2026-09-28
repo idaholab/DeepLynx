@@ -1,12 +1,12 @@
 "use client";
 
-import PaginationControls from "@/app/(home)/components/PaginationControls";
-import SearchInput from "@/app/(home)/components/SearchInput";
-import { useLanguage } from "@/app/contexts/Language";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import PaginationControls from "@/shared/components/PaginationControls";
+import SearchInput from "@/shared/components/SearchInput";
+import { useLanguage } from "@/core/providers/Language";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import React from "react";
 import { NewCollectionSelectedRecord } from "./recordCollections.types";
-import { interpolateTemplate } from "@/app/lib/record_helpers";
+import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
 
 type Props = {
   title: string;

@@ -7,10 +7,10 @@ import {
   CheckIcon,
   DocumentDuplicateIcon,
 } from "@heroicons/react/24/outline";
-import type { ProjectMemberResponseDto, SensitivityLabelPermissionActionResponseDto } from "@/app/(home)/types/responseDTOs";
-import { getAvailablePermissionActionsForProject, grantSensitivityLabelAccessProject } from "@/app/lib/client_service/sensitivity_labels_services.client";
-import AvatarCell from "@/app/(home)/components/Avatar";
-import { useLanguage } from "@/app/contexts/Language";
+import type { ProjectMemberResponseDto, SensitivityLabelPermissionActionResponseDto } from "@/shared/types/responseDTOs";
+import { getAvailablePermissionActionsForProject, grantSensitivityLabelAccessProject } from "@/shared/api/sensitivityLabelsServices";
+import AvatarCell from "@/shared/components/Avatar";
+import { useLanguage } from "@/core/providers/Language";
 
 interface NormalizedUser {
   id: number;

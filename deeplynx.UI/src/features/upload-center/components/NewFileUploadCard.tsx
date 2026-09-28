@@ -1,8 +1,8 @@
 // src/app/(home)/components/NewFileUploadCard.tsx
 
 "use client";
-import { FileMetadata } from "../../types/types";
-import { useLanguage } from "@/app/contexts/Language";
+import { FileMetadata } from "@/shared/types/types";
+import { useLanguage } from "@/core/providers/Language";
 import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import {
   useCallback,
@@ -12,12 +12,12 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
-import type { ClassResponseDto } from "../../types/responseDTOs";
-import SearchBar from "../../components/SearchBar";
-import PaginationControls from "../../components/PaginationControls";
-import { formatLocalDateTime } from "@/app/lib/date_time";
+import type { ClassResponseDto } from "@/shared/types/responseDTOs";
+import SearchBar from "@/shared/components/SearchBar";
+import PaginationControls from "@/shared/components/PaginationControls";
+import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import { createMetadataUploadSchema } from "./metadataUploadSchema";
-import { getClass } from "@/app/lib/client_service/class_services.client";
+import { getClass } from "@/shared/api/classServices";
 import { useRecordPicker } from "../hooks/useRecordPicker";
 
 const interpolate = (

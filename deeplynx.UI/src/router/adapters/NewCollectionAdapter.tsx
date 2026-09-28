@@ -2,8 +2,8 @@
 // getRecordCollectionsRouteContext(); renders
 // <NewCollectionClient organizationId projectId />.
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
-import NewCollectionClient from "@/app/(home)/record_collections/new_collection/NewCollectionClient";
-import { requireRecordCollectionsContext } from "@/router/session";
+import NewCollectionClient from "@/features/record-collections/new-collection/NewCollectionClient";
+import { requireRecordCollectionsContext } from "@/core/router/session";
 
 type LoaderData = { organizationId: number; projectId: number };
 

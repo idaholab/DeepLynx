@@ -1,27 +1,27 @@
 // src/app/(home)/organization_management/roles_and_permissions/RolesAndPermissions.tsx
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useOrganizationSession } from "@/app/contexts/OrganizationSessionProvider";
-import { useProjectSession } from "@/app/contexts/ProjectSessionProvider";
-import { useLanguage } from "@/app/contexts/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { useLanguage } from "@/core/providers/Language";
 import {
   archiveOrgRole,
   createOrgRole,
   getOrgRolePermissions,
   setPermissionsForOrgRole,
   updateOrgRole,
-} from "@/app/lib/client_service/role_services.client";
+} from "@/shared/api/roleServices";
 import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
-import { useToast } from "@/app/contexts/ToastProvider";
+import { useToast } from "@/core/providers/ToastProvider";
 
 import {
   CreateRoleRequestDto,
   UpdateRoleRequestDto,
-} from "../../types/requestDTOs";
+} from "@/shared/types/requestDTOs";
 import {
   PermissionResponseDto,
   RoleResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
 import CreateRoleModal from "./CreateRoleModal";
 import DeleteRoleModal from "./DeleteRoleModal";

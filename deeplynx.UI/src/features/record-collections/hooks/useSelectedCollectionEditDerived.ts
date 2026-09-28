@@ -7,7 +7,7 @@ import {
   RecordResponseDto,
   SensitivityLabelsDto,
   TagResponseDto,
-} from "../../types/responseDTOs";
+} from "@/shared/types/responseDTOs";
 
 type Params = {
   selectedCollectionDraft: RecordCollectionResponseDto | null;
