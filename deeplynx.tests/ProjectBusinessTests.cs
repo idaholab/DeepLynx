@@ -3112,6 +3112,212 @@ public class ProjectBusinessTests : IntegrationTestBase
     }
 
     #endregion
+    
+    #region UpdateServiceAccount Tests
+
+    [Fact]
+    public async Task UpdateServiceAccount_Success_UpdatesName()
+    {
+        // Arrange
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Original Name");
+        var dto = new UpdateServiceAccountRequestDto { Name = "Renamed Service Account" };
+
+        // Act
+        var result = await _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto);
+
+        // Assert
+        Assert.Equal("Renamed Service Account", result.Name);
+        var persisted = await Context.Users.FindAsync(serviceAccount.Id);
+        Assert.Equal("Renamed Service Account", persisted!.Name);
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Success_UpdatesRoleAndAdminStatus()
+    {
+        // Arrange
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Role Update Target");
+        var dto = new UpdateServiceAccountRequestDto { RoleId = rid, IsProjectAdmin = true };
+
+        // Act
+        var result = await _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto);
+
+        // Assert
+        Assert.NotNull(result);
+        var membership = await Context.ProjectMembers
+            .FirstOrDefaultAsync(pm => pm.ProjectId == pid && pm.UserId == serviceAccount.Id);
+        Assert.NotNull(membership);
+        Assert.Equal(rid, membership!.RoleId);
+        Assert.True(membership.IsProjectAdmin);
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_PartialUpdate_OnlyRoleId_LeavesNameAndAdminUnchanged()
+    {
+        // Arrange
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Stable Name");
+        var dto = new UpdateServiceAccountRequestDto { RoleId = rid };
+
+        // Act
+        var result = await _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto);
+
+        // Assert
+        Assert.Equal("Stable Name", result.Name); // untouched, dto.Name was null
+        var membership = await Context.ProjectMembers
+            .FirstOrDefaultAsync(pm => pm.ProjectId == pid && pm.UserId == serviceAccount.Id);
+        Assert.Equal(rid, membership!.RoleId);
+        Assert.False(membership.IsProjectAdmin); // untouched, dto.IsProjectAdmin was null
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_NoRoleFieldsSupplied_DoesNotTouchMembership()
+    {
+        // Arrange - fixture starts with RoleId = rid, IsProjectAdmin = false
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Membership Untouched", roleId: rid);
+        var dto = new UpdateServiceAccountRequestDto { Name = "New Name Only" };
+
+        // Act
+        var result = await _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto);
+
+        // Assert
+        Assert.Equal("New Name Only", result.Name);
+        var membership = await Context.ProjectMembers
+            .FirstOrDefaultAsync(pm => pm.ProjectId == pid && pm.UserId == serviceAccount.Id);
+        Assert.Equal(rid, membership!.RoleId); // unchanged
+        Assert.False(membership.IsProjectAdmin); // unchanged
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Fails_WhenAccountNotFound()
+    {
+        // Arrange
+        const long nonExistentId = 999999;
+        var dto = new UpdateServiceAccountRequestDto { Name = "Doesn't Matter" };
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.UpdateServiceAccount(oid, pid, nonExistentId, dto));
+        Assert.Contains($"Service account {nonExistentId} not found", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Fails_WhenAccountNotInGivenProject()
+    {
+        // Arrange - service account belongs to pid, not pid2
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Scoped Service Account");
+        var dto = new UpdateServiceAccountRequestDto { Name = "Attempted Rename" };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.UpdateServiceAccount(oid, pid2, serviceAccount.Id, dto));
+
+        var persisted = await Context.Users.FindAsync(serviceAccount.Id);
+        Assert.Equal("Scoped Service Account", persisted!.Name); // untouched
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Fails_WhenAccountNotInGivenOrg()
+    {
+        // Arrange - service account belongs to oid, not oid2
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Org Scoped Service Account");
+        var dto = new UpdateServiceAccountRequestDto { Name = "Attempted Rename" };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.UpdateServiceAccount(oid2, pid, serviceAccount.Id, dto));
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Fails_WhenTargetIsNotAServiceAccount()
+    {
+        // Arrange - uid is a standard user, add them to the org/project directly
+        Context.OrganizationUsers.Add(new OrganizationUser { OrganizationId = oid, UserId = uid });
+        Context.ProjectMembers.Add(new ProjectMember { ProjectId = pid, UserId = uid });
+        await Context.SaveChangesAsync();
+        var dto = new UpdateServiceAccountRequestDto { Name = "Should Not Apply" };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.UpdateServiceAccount(oid, pid, uid, dto));
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Fails_WhenRoleDoesNotExist()
+    {
+        // Arrange
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Bad Role Target");
+        const long nonExistentRoleId = 999999;
+        var dto = new UpdateServiceAccountRequestDto { RoleId = nonExistentRoleId };
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto));
+        Assert.Contains($"Role with id {nonExistentRoleId} not found", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Fails_WhenRoleDoesNotExist_RollsBackNameChange()
+    {
+        // Arrange - proves the single-transaction guarantee: an invalid role update must not
+        // leave a partially-applied Name change behind. Requires a real relational provider
+        // (transactions are a no-op/unsupported on EF Core's InMemory provider).
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Original Name");
+        const long nonExistentRoleId = 999999;
+        var dto = new UpdateServiceAccountRequestDto { Name = "Should Not Persist", RoleId = nonExistentRoleId };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto));
+
+        Context.ChangeTracker.Clear();
+        var persisted = await Context.Users.FindAsync(serviceAccount.Id);
+        Assert.Equal("Original Name", persisted!.Name); // rolled back, not "Should Not Persist"
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_UpdatesProjectAdminCache_WhenAdminStatusChanges()
+    {
+        // Arrange - proves the refactor correctly delegates to UpdateProjectMemberRole's cache
+        // invalidation rather than bypassing it via direct ProjectMembers mutation.
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Cache Test Target");
+        var cacheKey = CacheKeys.ProjectAdmin(serviceAccount.Id, pid);
+        await CacheService.Instance.SetAsync(cacheKey, false, TimeSpan.FromMinutes(2));
+
+        var dto = new UpdateServiceAccountRequestDto { RoleId = rid, IsProjectAdmin = true };
+
+        // Act
+        await _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto);
+
+        // Assert
+        Assert.Equal(true, await CacheService.Instance.GetAsync<bool?>(cacheKey));
+
+        await CacheService.Instance.DeleteAsync(cacheKey);
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_UpdatesProjectAdminCache_WhenOnlyAdminStatusChanges_NoRoleGiven()
+    {
+        // Arrange - proves the SetProjectAdminStatus fallback branch is reached, and its cache
+        // invalidation fires, when IsProjectAdmin is supplied without a RoleId.
+        var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Admin Only Target", roleId: rid);
+        var cacheKey = CacheKeys.ProjectAdmin(serviceAccount.Id, pid);
+        await CacheService.Instance.SetAsync(cacheKey, false, TimeSpan.FromMinutes(2));
+
+        var dto = new UpdateServiceAccountRequestDto { IsProjectAdmin = true };
+
+        // Act
+        await _projectBusiness.UpdateServiceAccount(oid, pid, serviceAccount.Id, dto);
+
+        // Assert - admin flag flipped, existing role left untouched, cache invalidated
+        var membership = await Context.ProjectMembers
+            .FirstOrDefaultAsync(pm => pm.ProjectId == pid && pm.UserId == serviceAccount.Id);
+        Assert.True(membership!.IsProjectAdmin);
+        Assert.Equal(rid, membership.RoleId);
+        Assert.Equal(true, await CacheService.Instance.GetAsync<bool?>(cacheKey));
+
+        await CacheService.Instance.DeleteAsync(cacheKey);
+    }
+
+    #endregion
 
     // Helper method to create an IFormFile from a string or byte array
     private IFormFile CreateTestFormFile(string fileName, string content, string contentType = "image/png")
@@ -3122,6 +3328,36 @@ public class ProjectBusinessTests : IntegrationTestBase
             Headers = new HeaderDictionary(),
             ContentType = contentType
         };
+    }
+
+    // Helper method to create a service account 
+    private async Task<User> CreateServiceAccountFixture(
+        long organizationId, long projectId, string name, long? roleId = null)
+    {
+        var serviceAccount = new User
+        {
+            Name = name,
+            Email = $"service_{Guid.NewGuid()}",
+            Username = $"service_{Guid.NewGuid()}",
+            AccountType = AccountType.Service
+        };
+        Context.Users.Add(serviceAccount);
+        await Context.SaveChangesAsync();
+
+        Context.OrganizationUsers.Add(new OrganizationUser
+        {
+            OrganizationId = organizationId,
+            UserId = serviceAccount.Id
+        });
+        Context.ProjectMembers.Add(new ProjectMember
+        {
+            ProjectId = projectId,
+            UserId = serviceAccount.Id,
+            RoleId = roleId
+        });
+        await Context.SaveChangesAsync();
+
+        return serviceAccount;
     }
 
 }
