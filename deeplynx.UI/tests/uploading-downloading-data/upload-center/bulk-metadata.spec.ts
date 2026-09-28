@@ -96,7 +96,7 @@ test.describe("Bulk Metadata", () => {
             });
 
             // Verify in Project Dashboard
-            await page.getByRole("link", { name: "Project Dashboard" }).click();
+            await page.getByTestId("nav-project-dashboard").click();
             await page.waitForURL(/\/project/);
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             for (const fileName of bulkFileNames) {
@@ -424,7 +424,7 @@ test.describe("Bulk Metadata", () => {
                 await page.getByRole('button', { name: 'Confirm Upload' }).click();
 
                 // Verify in Project Dashboard
-                await page.getByRole("link", { name: "Project Dashboard" }).click();
+                await page.getByTestId("nav-project-dashboard").click();
                 await page.waitForURL(/\/project/);
                 await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
 
@@ -728,7 +728,7 @@ test.describe("Bulk Metadata", () => {
                         await page.getByRole('button', { name: 'Confirm Upload' }).click();
 
                         // Verify in Project Dashboard
-                        await page.getByRole("link", { name: "Project Dashboard" }).click();
+                        await page.getByTestId("nav-project-dashboard").click();
                         await page.waitForURL(/\/project/);
                         await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
 
@@ -835,7 +835,7 @@ test.describe("Bulk Metadata", () => {
                 await page.getByRole('button', { name: 'Confirm Upload' }).click();
 
                 // Verify in Project Dashboard
-                await page.getByRole("link", { name: "Project Dashboard" }).click();
+                await page.getByTestId("nav-project-dashboard").click();
                 await page.waitForURL(/\/project/);
                 await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
 

@@ -132,6 +132,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
           <ul className="mt-1 space-y-1">
             <li>
               <Link
+                data-testid="nav-org-dashboard"
                 href="/"
                 onClick={(e) => {
                   clearProject();
@@ -140,7 +141,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
                 className={getItemClass("/")}
               >
                 <UserGroupIcon className="size-4" />
-                <p className="ml-1.5">{t.translations.DASHBOARD}</p>
+                <p
+                  className="ml-1.5">{t.translations.DASHBOARD}
+                </p>
               </Link>
             </li>
             <OrgAdminRoute>
@@ -151,7 +154,10 @@ const SideMenu: React.FC<SideMenuProps> = ({
                   className={getItemClass("/organization_management")}
                 >
                   <AdjustmentsHorizontalIcon className="size-4" />
-                  <p className="ml-1.5">{t.translations.MANAGEMENT}</p>
+                  <p 
+                    data-testid="nav-organization-management" 
+                    className="ml-1.5">{t.translations.MANAGEMENT}
+                  </p>
                 </Link>
               </li>
             </OrgAdminRoute>
@@ -242,6 +248,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
               <ul className="mt-1 space-y-1">
                 <li>
                   <Link
+                    data-testid="nav-project-dashboard"
                     href={`/project/${project?.projectId}`}
                     prefetch={false}
                     onClick={(e) =>
@@ -250,7 +257,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
                     className={getItemClass(`/project/${project?.projectId}`)}
                   >
                     <HomeIcon className="size-4" />
-                    <p className="ml-1.5">{t.translations.DASHBOARD}</p>
+                    <p
+                      className="ml-1.5">{t.translations.DASHBOARD}
+                    </p>
                   </Link>
                 </li>
 
@@ -258,6 +267,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
                   <li>
                     <Link
                       aria-label="Project Management"
+                      data-testid="nav-project-management"
                       href={`/project_management/${projectSettingsId}`}
                       onClick={(e) =>
                         handleItemClick(

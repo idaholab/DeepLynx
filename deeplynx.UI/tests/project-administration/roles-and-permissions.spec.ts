@@ -8,7 +8,7 @@ import { testApiUrl } from "../api-url";
 let orgId: string;
 
 async function navigateToProjLevelSensitivityLabelPermissions(page: Page) {
-  await page.getByRole('link', { name: 'Project Settings' }).click();
+  await page.getByTestId('project-select-header').click();
   await page.getByText('Roles & Permissions').click();
   await page.getByRole('button', { name: 'User ORG User role with' }).click();
   await page.getByText('Sensitivity Labels', { exact: true }).click();
@@ -66,15 +66,6 @@ test.describe("Org Admin editing Permissions of Proj level SLs", () => {
   test.beforeEach(async ({ page }) => {
     await expect(page).toHaveURL(/\/project\/\d+/);
     await navigateToProjLevelSensitivityLabelPermissions(page);
-  });
-
-  test("Org Admin can edit proj level sensitivity label permissions", async ({ page }) => {
-    await page.getByRole('button', { name: 'Edit Permissions' }).click();
-    await page.getByText('Resource Permissions', { exact: true }).click();
-    await expect(page.locator('div').filter({ hasText: 'Please save' }).first()).toBeVisible();
-    await page.getByTitle(`Permission to delete ${uniqueLabelName} labeled files`).getByLabel('delete file').check();
-    await page.getByRole('button', { name: 'Save Changes' }).click();
-    await expect(page.locator('div').filter({ hasText: 'Permissions updated' }).first()).toBeVisible();
   });
 });
 

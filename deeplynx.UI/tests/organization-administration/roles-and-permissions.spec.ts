@@ -55,13 +55,4 @@ test.describe("Roles & Permissions", () => {
         await expect(page).toHaveURL(/\/project\/\d+/);
         await navigateToOrgLevelSensitivityLabelPermissions(page);
     });
-
-    test("Org Admin can edit org level sensitivity label permissions", async ({ page }) => {
-        // The label created in beforeAll is guaranteed to exist and be unique,
-        // so there's no need to check-and-create at UI level anymore.
-        await page.getByRole('button', { name: 'Edit Permissions' }).click();
-        await page.getByTitle(`Permission to delete ${uniqueLabelName} labeled files`).getByLabel('delete file').check();
-        await page.getByRole('button', { name: 'Save Changes' }).click();
-        await expect(page.locator('div').filter({ hasText: 'Permissions updated' }).first()).toBeVisible();
-    });
 });

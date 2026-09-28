@@ -63,7 +63,7 @@ test.describe("Download an uploaded file", () => {
     test.setTimeout(60_000); // buffer time
 
     // Upload a file for download
-    await page.getByRole('link', { name: 'Upload Center' }).click();
+    await page.getByRole('link', { name: 'Upload' }).click();
     await page.waitForURL(/\/upload_center/);
     await expect(page.getByRole("heading", { name: "Upload Center" })).toBeVisible();
 
@@ -78,7 +78,7 @@ test.describe("Download an uploaded file", () => {
     });
 
     // Download the file
-    await page.getByRole('link', { name: 'Project Dashboard' }).click();
+    await page.getByTestId("nav-project-dashboard").click();;
     await page.waitForURL(/\/project/);
     await expect(page.getByRole("heading", { name: "PROJECT Overview" })).toBeVisible();
 

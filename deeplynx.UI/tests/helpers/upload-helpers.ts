@@ -449,7 +449,7 @@ export async function dragAndDrop(
   }
 
   // Verify in Project Dashboard
-  await page.getByRole("link", { name: "Project Dashboard" }).click();
+  await page.getByTestId("nav-project-dashboard").click();
   await page.waitForURL(/\/project/);
   await expect(
     page.getByRole("heading", { name: "Project Overview" }),
@@ -524,7 +524,7 @@ export async function clickToBrowse(
   }
 
   // Verify in Project Dashboard
-  await page.getByRole("link", { name: "Project Dashboard" }).click();
+  await page.getByTestId("nav-project-dashboard").click();
   const resolvedName = options ? String(options.Name) : baseFileName;
   await page.waitForURL(/\/project/);
   await expect(
@@ -550,7 +550,7 @@ export async function clickToBrowse(
     await expect(row.locator(".col-span-7")).toHaveText(
       String(options?.OriginalId),
     );
-    await page.getByRole("link", { name: "Project Dashboard" }).click();
+    await page.getByTestId("nav-project-dashboard").click();
   } else if (
     error &&
     error.type === "none" &&
@@ -564,7 +564,7 @@ export async function clickToBrowse(
 
     await expect(page.getByText(propertyKey)).toBeVisible();
     await expect(page.getByText(propertyValue)).toBeVisible();
-    await page.getByRole("link", { name: "Project Dashboard" }).click();
+    await page.getByTestId("nav-project-dashboard").click();
   } else if (error && error.type === "none" && error.message === "includes tags") {
     await page.getByText(resolvedName).first().click();
     await expect(page.getByRole('heading', { name: resolvedName, exact: true })).toBeVisible();
@@ -856,7 +856,7 @@ export async function extractProjectIdFromURL(page: Page) {
 
 export async function navigateToUploadCenter(page: Page) {
   // Navigate to Upload Center via sidebar
-  await page.getByRole("link", { name: "Upload Center", exact: true }).click();
+  await page.getByRole("link", { name: "Upload", exact: true }).click();
   // Wait for the Upload Center heading to confirm client-side render is done
   try {
     await expect(
