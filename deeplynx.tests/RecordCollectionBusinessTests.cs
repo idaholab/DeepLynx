@@ -1438,6 +1438,68 @@ public class RecordCollectionBusinessTests : IntegrationTestBase
         Assert.Equal(_userId, result.LastUpdatedBy);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task UpdateRecordCollection_RejectsEmptyOrWhitespaceName(string invalidName)
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Name = invalidName
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _recordCollectionBusiness.UpdateRecordCollection(
+                _userId, _organizationId, _projectId, _collectionId, dto));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task UpdateRecordCollection_RejectsEmptyOrWhitespaceDescription(string invalidDescription)
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Description = invalidDescription
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _recordCollectionBusiness.UpdateRecordCollection(
+                _userId, _organizationId, _projectId, _collectionId, dto));
+    }
+
+    [Fact]
+    public async Task UpdateRecordCollection_NullNameAndDescription_LeavesExistingValuesUnchanged()
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Name = null,
+            Description = null
+        };
+
+        var result = await _recordCollectionBusiness.UpdateRecordCollection(
+            _userId, _organizationId, _projectId, _collectionId, dto);
+
+        Assert.Equal("Active Collection", result.Name);
+        Assert.Equal("active collection", result.Description);
+    }
+
+    [Fact]
+    public async Task UpdateRecordCollection_ValidNameAndDescription_UpdatesSuccessfully()
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Name = "Updated Name",
+            Description = "Updated description"
+        };
+
+        var result = await _recordCollectionBusiness.UpdateRecordCollection(
+            _userId, _organizationId, _projectId, _collectionId, dto);
+
+        Assert.Equal("Updated Name", result.Name);
+        Assert.Equal("Updated description", result.Description);
+    }
+
     #endregion
 
     #region Attach/Unattach Tags
