@@ -921,6 +921,193 @@ namespace deeplynx.tests
 
         #endregion
 
+        #region GetAllServiceAccountKeysPaginated Tests
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_ReturnsOnlyKeys_ForServiceAccountsInOrgAndProject()
+        {
+            // Arrange - a key on the seeded service account, and a key on a regular user (uid1), both in scope
+            Context.ApiKeys.AddRange(
+                new ApiKey { Key = "SA1", Secret = "s1", UserId = serviceAccountId },
+                new ApiKey { Key = "SA2", Secret = "s2", UserId = serviceAccountId }
+            );
+            await Context.SaveChangesAsync();
+
+            // Act
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+
+            // Assert - only the service account's keys come back; uid1's baseline "api-key-123" is excluded
+            Assert.Equal(2, result.TotalCount);
+            Assert.Contains("SA1", result.Items);
+            Assert.Contains("SA2", result.Items);
+            Assert.DoesNotContain("api-key-123", result.Items);
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_NeverReturnsSecret()
+        {
+            // Arrange
+            Context.ApiKeys.Add(
+                new ApiKey { Key = "SA1", Secret = "super-secret-value", UserId = serviceAccountId });
+            await Context.SaveChangesAsync();
+
+            // Act
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+
+            // Assert - Items is List<string> of keys only; secret values must never surface
+            Assert.All(result.Items, key => Assert.DoesNotContain("secret", key, StringComparison.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_ExcludesKeys_WhenAccountNotInProject()
+        {
+            // Arrange - a project the service account is NOT a member of
+            var otherProject = new Project { Name = "Other Project", OrganizationId = orgId };
+            Context.Projects.Add(otherProject);
+            await Context.SaveChangesAsync();
+
+            Context.ApiKeys.Add(new ApiKey { Key = "SA1", Secret = "s1", UserId = serviceAccountId });
+            await Context.SaveChangesAsync();
+
+            // Act
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, otherProject.Id, DefaultPagination());
+
+            // Assert
+            Assert.Empty(result.Items);
+            Assert.Equal(0, result.TotalCount);
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_ExcludesKeys_WhenAccountNotInOrganization()
+        {
+            // Arrange - an org the service account is NOT a member of
+            var otherOrg = new Organization { Name = "Other Org" };
+            Context.Organizations.Add(otherOrg);
+            await Context.SaveChangesAsync();
+
+            Context.ApiKeys.Add(new ApiKey { Key = "SA1", Secret = "s1", UserId = serviceAccountId });
+            await Context.SaveChangesAsync();
+
+            // Act
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(otherOrg.Id, projectId, DefaultPagination());
+
+            // Assert
+            Assert.Empty(result.Items);
+            Assert.Equal(0, result.TotalCount);
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_ExcludesKeys_WhenAccountIsNotServiceType()
+        {
+            // Arrange - a regular user with valid org/project memberships and a key
+            var regularUser = new User
+            {
+                Email = "regular-getall@example.com",
+                Name = "Regular User",
+                AccountType = AccountType.Standard
+            };
+            Context.Users.Add(regularUser);
+            await Context.SaveChangesAsync();
+
+            Context.OrganizationUsers.Add(new OrganizationUser
+            {
+                OrganizationId = orgId,
+                UserId = regularUser.Id
+            });
+            Context.ProjectMembers.Add(new ProjectMember
+            {
+                ProjectId = projectId,
+                UserId = regularUser.Id
+            });
+            Context.ApiKeys.Add(new ApiKey { Key = "REG1", Secret = "s1", UserId = regularUser.Id });
+            await Context.SaveChangesAsync();
+
+            // Act - memberships are valid, but it's not a service account
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+
+            // Assert
+            Assert.DoesNotContain("REG1", result.Items);
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_NoKeys_ReturnsEmptyPaginatedResponse()
+        {
+            // Act - the seeded service account has no keys in this test's arrange
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Empty(result.Items);
+            Assert.Equal(0, result.TotalCount);
+            Assert.Equal(1, result.PageNumber);
+            Assert.Equal(100, result.PageSize);
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_Paginates_Correctly()
+        {
+            // Arrange - 4 keys total for the seeded service account
+            Context.ApiKeys.AddRange(
+                new ApiKey { Key = "SA1", Secret = "s1", UserId = serviceAccountId },
+                new ApiKey { Key = "SA2", Secret = "s2", UserId = serviceAccountId },
+                new ApiKey { Key = "SA3", Secret = "s3", UserId = serviceAccountId },
+                new ApiKey { Key = "SA4", Secret = "s4", UserId = serviceAccountId }
+            );
+            await Context.SaveChangesAsync();
+
+            var pageOne = DefaultPagination(pageNumber: 1, pageSize: 3);
+            var pageTwo = DefaultPagination(pageNumber: 2, pageSize: 3);
+
+            // Act
+            var firstPage = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, pageOne);
+            var secondPage = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, pageTwo);
+
+            // Assert
+            Assert.Equal(4, firstPage.TotalCount);
+            Assert.Equal(3, firstPage.Items.Count);
+            Assert.Equal(4, secondPage.TotalCount);
+            Assert.Single(secondPage.Items);
+
+            // No overlap between pages
+            var firstPageSet = firstPage.Items.ToHashSet();
+            var secondPageSet = secondPage.Items.ToHashSet();
+            Assert.Empty(firstPageSet.Intersect(secondPageSet));
+        }
+
+        [Fact]
+        public async Task GetAllServiceAccountKeysPaginated_OrdersByAscendingId()
+        {
+            // Arrange - add keys out of Id order isn't possible directly, but insertion order == Id order here;
+            // assert the returned order matches ascending Id rather than insertion/string order.
+            var third = new ApiKey { Key = "SA-C", Secret = "s3", UserId = serviceAccountId };
+            var first = new ApiKey { Key = "SA-A", Secret = "s1", UserId = serviceAccountId };
+            var second = new ApiKey { Key = "SA-B", Secret = "s2", UserId = serviceAccountId };
+            Context.ApiKeys.Add(third);
+            await Context.SaveChangesAsync();
+            Context.ApiKeys.Add(first);
+            await Context.SaveChangesAsync();
+            Context.ApiKeys.Add(second);
+            await Context.SaveChangesAsync();
+
+            // Act
+            var result = await ((interfaces.ITokenBusiness)_tokenBusiness)
+                .GetAllServiceAccountKeysPaginated(orgId, projectId, DefaultPagination());
+
+            // Assert - ordered by Id ascending (insertion order), not by key string
+            var expectedOrder = new[] { third.Key, first.Key, second.Key };
+            Assert.Equal(expectedOrder, result.Items);
+        }
+
+        #endregion
+
         # region Helper Methods
 
         // Helper methods (copied directly from OauthApplicationBusiness)

@@ -184,6 +184,31 @@ public class TokenController : ControllerBase
 
 
     /// <summary>
+    ///     Get All API Keys Associated with Service Accounts in a Project
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service accounts belong to</param>
+    /// <param name="projectId">ID of the project the service accounts belong to</param>
+    /// <param name="paginatedRequestDto">Pagination parameters</param>
+    /// <returns>A paginated list of API keys ordered by ID; secrets are never returned.</returns>
+    [Tags("Service Accounts")]
+    [HttpGet("organizations/{organizationId}/projects/{projectId}/keys/service",
+        Name = "api_get_all_service_account_keys")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [ProjectAdmin]
+    public async Task<ActionResult<PaginatedResponse<string>>> GetAllServiceAccountKeys(
+        long organizationId,
+        long projectId,
+        [FromQuery] PaginatedRequestDto? paginatedRequestDto = null
+    )
+    {
+        paginatedRequestDto ??= new PaginatedRequestDto();
+        var keys = await _tokenBusiness.GetAllServiceAccountKeysPaginated(organizationId, projectId, paginatedRequestDto);
+        return Ok(keys);
+    }
+
+
+
+    /// <summary>
     ///     Revoke All Active Tokens for the Current User
     /// </summary>
     /// <returns>The number of tokens revoked.</returns>

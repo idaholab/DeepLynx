@@ -397,6 +397,26 @@ public class TokenBusiness : ITokenBusiness
             .ToPaginatedAsync(paginatedRequestDto);
     }
 
+    /// <summary>
+    /// Admin only: List all API keys belonging to service accounts in a project, ordered by ID.
+    /// Accessible by Project, Org, or SysAdmin.
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service accounts belong to</param>
+    /// <param name="projectId">ID of the project the service accounts belong to</param>
+    /// <param name="paginatedRequestDto">(optional) Pagination parameters; if null, all matching keys are returned unpaginated</param>
+    /// <returns>A paginated list of API keys, ordered by ID</returns>
+    async Task<PaginatedResponse<string>> ITokenBusiness.GetAllServiceAccountKeysPaginated(
+        long organizationId, long projectId, PaginatedRequestDto paginatedRequestDto)
+    {
+        return await _context.ApiKeys
+            .Where(r => r.User.AccountType == AccountType.Service
+                && r.User.ProjectMembers.Any(pm => pm.ProjectId == projectId)
+                && r.User.OrganizationUsers.Any(om => om.OrganizationId == organizationId))
+            .OrderBy(k => k.Id)
+            .Select(k => k.Key)
+            .ToPaginatedAsync(paginatedRequestDto);
+    }
+
     #region Deprecated
 
     /// <summary>
