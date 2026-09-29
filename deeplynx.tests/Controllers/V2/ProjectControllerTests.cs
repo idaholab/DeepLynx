@@ -944,6 +944,68 @@ public class ProjectControllerTests : IDisposable
     }
 
     #endregion
+    
+    #region UpdateServiceAccount Tests
+
+    [Fact]
+    public async Task UpdateServiceAccount_Returns200_WithUpdatedAccount()
+    {
+        var dto = new UpdateServiceAccountRequestDto { Name = "Renamed" };
+        var expected = new UserResponseDto { Id = ServiceAccountId, Name = "Renamed" };
+
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto))
+                    .ReturnsAsync(expected);
+
+        var result = (await _controller.UpdateServiceAccount(
+            OrgId, ProjectId, ServiceAccountId, dto)).Result as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+        Assert.Equal(expected, result.Value);
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Throws_WhenServiceAccountNotFound()
+    {
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(
+                        It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(),
+                        It.IsAny<UpdateServiceAccountRequestDto>()))
+                    .ThrowsAsync(new KeyNotFoundException("Service account not found."));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _controller.UpdateServiceAccount(
+            OrgId, ProjectId, ServiceAccountId, new UpdateServiceAccountRequestDto()));
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Throws_WhenRoleNotFound()
+    {
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(
+                        It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(),
+                        It.IsAny<UpdateServiceAccountRequestDto>()))
+                    .ThrowsAsync(new KeyNotFoundException("Role with id 999999 not found"));
+
+        var dto = new UpdateServiceAccountRequestDto { RoleId = 999999 };
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _controller.UpdateServiceAccount(
+            OrgId, ProjectId, ServiceAccountId, dto));
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_PassesParametersToProjectBusinessLayer()
+    {
+        var dto = new UpdateServiceAccountRequestDto { Name = "New Name", RoleId = RoleId, IsProjectAdmin = true };
+
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto))
+                    .ReturnsAsync(new UserResponseDto());
+
+        await _controller.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto);
+
+        _mockBusiness.Verify(
+            b => b.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto),
+            Times.Once);
+    }
+
+    #endregion
 
     // =========================================================================
     // Auth / Middleware Metadata Tests
@@ -1173,6 +1235,22 @@ public class ProjectControllerTests : IDisposable
             "serviceAccountId");
 
         AssertHasHttpAttribute(method, "HttpDeleteAttribute");
+        AssertHasAttribute(method, "ForbidServiceAccountsAttribute");
+        AssertHasProjectAdminAttribute(method);
+        AssertDoesNotHaveSensitivityEnabledAuthAttribute(method);
+    }
+    
+    [Fact]
+    public void UpdateServiceAccount_HasRequiredAuthAttributes()
+    {
+        var method = GetControllerMethod(
+            nameof(ProjectController.UpdateServiceAccount),
+            "organizationId",
+            "projectId",
+            "serviceAccountId",
+            "dto");
+
+        AssertHasHttpAttribute(method, "HttpPutAttribute");
         AssertHasAttribute(method, "ForbidServiceAccountsAttribute");
         AssertHasProjectAdminAttribute(method);
         AssertDoesNotHaveSensitivityEnabledAuthAttribute(method);

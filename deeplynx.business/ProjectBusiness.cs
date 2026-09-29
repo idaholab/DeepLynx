@@ -1327,6 +1327,78 @@ public class ProjectBusiness : IProjectBusiness
     }
 
     /// <summary>
+    ///     Update an existing service account's name and/or its role/admin status on the given project.
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service account belongs to.</param>
+    /// <param name="projectId">ID of the project the service account belongs to.</param>
+    /// <param name="serviceAccountId">ID of the service account to update.</param>
+    /// <param name="dto">Fields to update. Null fields are left unchanged.</param>
+    /// <returns>The updated service account.</returns>
+    /// <exception cref="KeyNotFoundException">
+    ///     Thrown if the service account is not found in the given org/project, or if it has no membership row on the project.
+    /// </exception>
+    public async Task<UserResponseDto> UpdateServiceAccount(
+        long organizationId, long projectId, long serviceAccountId, UpdateServiceAccountRequestDto dto)
+    {
+        var serviceAccount = await _context.Users
+            .Where(u => u.Id == serviceAccountId
+                && u.AccountType == AccountType.Service
+                && u.ProjectMembers.Any(pm => pm.ProjectId == projectId)
+                && u.OrganizationUsers.Any(ou => ou.OrganizationId == organizationId))
+            .FirstOrDefaultAsync();
+
+        if (serviceAccount == null)
+            throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
+
+        string? trimmedName = null;
+        if (dto.Name != null)
+        {
+            trimmedName = dto.Name.Trim();
+            if (trimmedName.Length < 1 || trimmedName.Length > 255)
+                throw new Exception("Name must be between 1 and 255 characters");
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            serviceAccount.Name = trimmedName ?? serviceAccount.Name;
+            _context.Users.Update(serviceAccount);
+            await _context.SaveChangesAsync();
+
+            if (dto.RoleId.HasValue)
+            {
+                await UpdateProjectMemberRole(
+                    projectId, dto.RoleId.Value, serviceAccount.Id, groupId: null, isProjectAdmin: dto.IsProjectAdmin);
+            }
+            else if (dto.IsProjectAdmin.HasValue)
+            {
+                await SetProjectAdminStatus(
+                    projectId, serviceAccount.Id, groupId: null, isAdmin: dto.IsProjectAdmin.Value);
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        return new UserResponseDto
+        {
+            Id = serviceAccount.Id,
+            Name = serviceAccount.Name,
+            Email = serviceAccount.Email,
+            Username = serviceAccount.Username,
+            AccountType = serviceAccount.AccountType,
+            IsSysAdmin = serviceAccount.IsSysAdmin,
+            IsArchived = serviceAccount.IsArchived,
+            IsActive = serviceAccount.IsActive,
+            LastLogin = serviceAccount.LastLogin
+        };
+    }
+
+    /// <summary>
     ///     Retrieves all records for multiple projects.
     /// </summary>
     /// <param name="projects">Array of project ids whose records are to be retrieved</param>

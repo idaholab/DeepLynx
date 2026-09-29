@@ -411,6 +411,29 @@ public class ProjectController : ControllerBase
     }
 
     /// <summary>
+    /// Update a service account
+    /// </summary>
+    /// <param name="organizationId"></param>
+    /// <param name="projectId"></param>
+    /// <param name="serviceAccountId"></param>
+    /// <param name="dto"></param>
+    /// <returns>The updated service account</returns>
+    [HttpPut("{projectId:long}/serviceAccount/{serviceAccountId:long}", Name = "api_update_service_account")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [Tags("Service Accounts")]
+    [ForbidServiceAccounts]
+    [ProjectAdmin]
+    public async Task<ActionResult<UserResponseDto>> UpdateServiceAccount(
+        long organizationId,
+        long projectId,
+        long serviceAccountId,
+        UpdateServiceAccountRequestDto dto)
+    {
+        var response = await _projectBusiness.UpdateServiceAccount(organizationId, projectId, serviceAccountId, dto);
+        return Ok(response);
+    }
+
+    /// <summary>
     ///     Upload a Project Logo
     /// </summary>
     /// <param name="organizationId">The ID of the organization to which the project belongs</param>
