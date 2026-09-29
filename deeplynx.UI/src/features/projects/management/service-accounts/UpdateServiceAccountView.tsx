@@ -67,8 +67,13 @@ const UpdateServiceAccountView: React.FC<UpdateServiceAccountViewProps> = ({
     return roles.filter((role) => role.name.toLowerCase().includes(term));
   }, [roles, roleSearchTerm]);
 
+  const trimmedName = accountName.trim();
+  const nameTooLong = trimmedName.length > 255;
+  const nameEmpty = trimmedName.length === 0;
+
   const saveDisabled =
-    !accountName.trim() ||
+    nameEmpty ||
+    nameTooLong ||
     (!isProjectAdmin && !selectedRoleId) ||
     saveLoading;
 
@@ -100,6 +105,7 @@ const UpdateServiceAccountView: React.FC<UpdateServiceAccountViewProps> = ({
                   value={accountName}
                   onChange={(e) => onChangeAccountName(e.target.value)}
                   disabled={saveLoading}
+                  maxLength={255}
                   autoFocus
                 />
                 <p className="label-text-alt text-base-content/60 mt-1 break-words">
