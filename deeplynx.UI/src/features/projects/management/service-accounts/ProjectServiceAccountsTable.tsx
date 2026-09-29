@@ -293,6 +293,7 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
     try {
       await deleteServiceAccountApiKey(organizationId, projectId, selectedAccount.id, key);
       setApiKeys((prev) => prev.filter((k) => k !== key));
+      toast.success(t.translations.API_KEYPAIR_DELETED_SUCCESS);
     } catch (error) {
       console.error("Failed to delete API key:", error);
       toast.error(t.translations.API_KEYPAIR_DELETION_FAILED);
