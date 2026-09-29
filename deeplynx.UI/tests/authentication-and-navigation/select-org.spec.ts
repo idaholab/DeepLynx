@@ -8,7 +8,7 @@ test.describe("Select Organization", () => {
   });
 
   const getOrgTrigger = (page: Page) =>
-    page.getByTestId("project-select-header").getByRole("button");
+    page.getByTestId("org-select-header").getByRole("button");
 
   test("Organization dropdown trigger is visible in the header", async ({
     page,
