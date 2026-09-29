@@ -63,7 +63,7 @@ test.describe("Download an uploaded file", () => {
     test.setTimeout(60_000); // buffer time
 
     // Upload a file for download
-    await page.getByRole('link', { name: 'Upload' }).click();
+    await page.getByTestId("nav-upload-center").click();
     await page.waitForURL(/\/upload_center/);
     await expect(page.getByRole("heading", { name: "Upload Center" })).toBeVisible();
 
