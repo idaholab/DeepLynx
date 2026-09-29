@@ -360,7 +360,7 @@ export async function selectProjectWithRetry(
       if (attempt === maxAttempts) throw e;
 
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.getByTestId("project-select").click();
+      await page.getByTestId("project-select-header").click();
     }
   }
 }
@@ -444,8 +444,12 @@ export async function dragAndDrop(
   await expect(page.getByText("File uploaded successfully!")).toBeVisible();
 
   if (projectNav) {
-    await page.getByTestId("project-select").click();
-    await page.getByRole("button", { name: projectNav }).first().click();
+    await page.getByTestId("project-select-header").click();
+    await page
+      .getByTestId("project-switcher-option")
+      .filter({ hasText: projectNav })
+      .first()
+      .click();
   }
 
   // Verify in Project Dashboard
@@ -519,8 +523,12 @@ export async function clickToBrowse(
   );
 
   if (projectNav) {
-    await page.getByTestId("project-select").click();
-    await page.getByRole("button", { name: projectNav }).first().click();
+    await page.getByTestId("project-select-header").click();
+    await page
+      .getByTestId("project-switcher-option")
+      .filter({ hasText: projectNav })
+      .first()
+      .click();
   }
 
   // Verify in Project Dashboard
@@ -837,7 +845,7 @@ export function createFakeTdms(): Buffer {
 }
 
 export async function navigateToProjectDashboard(page: Page) {
-  await page.getByTestId("project-select").click();
+  await page.getByTestId("project-select-header").click();
 
   await selectProjectWithRetry(page, "PW Project X");
 
