@@ -210,10 +210,6 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
       ]);
       setProjectRoles(items);
 
-      // ASSUMPTION: ProjectMemberResponseDto only exposes the role's name, not
-      // its id, so the account's current role is matched by name against the
-      // freshly-loaded role list. Breaks if two roles in the project share a
-      // name — ideally the backend exposes roleId directly on the member DTO.
       const matchedRole = items.find((r) => r.name === account.role);
       setEditSelectedRoleId(matchedRole ? matchedRole.id.toString() : "");
       setApiKeys(keys);

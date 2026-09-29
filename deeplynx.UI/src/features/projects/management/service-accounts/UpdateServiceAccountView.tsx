@@ -114,21 +114,9 @@ const UpdateServiceAccountView: React.FC<UpdateServiceAccountViewProps> = ({
               </div>
             </div>
           </div>
-
-          <div className="alert alert-warning items-start">
-            <ShieldExclamationIcon className="w-6 h-6 shrink-0" />
-            <div>
-              <h4 className="font-semibold">
-                {t.translations.SECURITY_REQUIREMENT}
-              </h4>
-              <p className="text-sm">
-                {t.translations.SECURITY_REQUIREMENT_DESCRIPTION}
-              </p>
-            </div>
-          </div>
         </div>
 
-        {/* Right column: Project Role Assignment (identical to create) */}
+        {/* Right column: Project Role Assignment */}
         <div className="card bg-base-100 border border-base-300 h-full min-w-0">
           <div className="card-body flex flex-col h-full">
             <h4 className="font-bold text-base">
@@ -155,7 +143,7 @@ const UpdateServiceAccountView: React.FC<UpdateServiceAccountViewProps> = ({
               </div>
             </div>
 
-            <div className="h-[max(340px,40vh)] flex flex-col mt-4">
+            <div className="mt-4 flex min-h-0 flex-1 flex-col">
               {isProjectAdmin ? (
                 <div className="flex-1 flex items-center justify-center text-center text-base-content/60 text-sm border border-dashed border-base-300 rounded-lg px-4">
                   {t.translations.PROJECT_ADMIN_GRANTS_FULL_ACCESS}
@@ -286,7 +274,7 @@ const UpdateServiceAccountView: React.FC<UpdateServiceAccountViewProps> = ({
         </div>
       </div>
 
-      {/* Danger zone */}
+      {/* Delete Service Account */}
       <div className="card bg-base-100 border border-error/40 mt-6">
         <div className="card-body">
           <div className="mt-2 flex items-center justify-between gap-4 flex-wrap">
