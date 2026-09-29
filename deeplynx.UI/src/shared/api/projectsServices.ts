@@ -466,7 +466,6 @@ export async function updateServiceAccount(
   }
 }
 
-
 /**
  * Permanently delete a service account.
  * @param organizationId - The ID of the organization
