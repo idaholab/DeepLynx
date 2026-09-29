@@ -6,6 +6,7 @@ import {
   scopeCacheFile, testUserCacheFile, readJsonCache,
 } from './deeplynx-config';
 import { TEST_API_BASE_URL } from './api-url';
+import { projectPath } from '@/core/router/paths';
 const API_URL = TEST_API_BASE_URL;
 
 loadEnvConfig(process.cwd());
@@ -115,7 +116,7 @@ export async function gotoScope(page: Page, org: TestOrg, project?: TestProject)
   if (project) {
     const projectId = getCachedProjectId(project.name);
     await selectProject(page, projectId, project.name);
-    await page.goto(`/project/${projectId}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(projectPath(orgId, projectId), { waitUntil: 'domcontentloaded' });
   } else {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
   }

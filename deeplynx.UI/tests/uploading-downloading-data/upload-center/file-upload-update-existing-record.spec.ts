@@ -141,7 +141,7 @@ test.describe("File Upload -> Update Existing Record", () => {
             // Navigate into the record (data-catalog -> record page) so we can
             // read the recordId/projectId out of the URL for cleanup.
             await recordLink.click();
-            await page.waitForURL(/\/record\?/);
+            await page.waitForURL(/\/records\/\d+/);
 
             createdRecordMetadata = parseRecordFromUrl(page.url());
         });
