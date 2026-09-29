@@ -1350,10 +1350,18 @@ public class ProjectBusiness : IProjectBusiness
         if (serviceAccount == null)
             throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
 
+        string? trimmedName = null;
+        if (dto.Name != null)
+        {
+            trimmedName = dto.Name.Trim();
+            if (trimmedName.Length < 1 || trimmedName.Length > 255)
+                throw new Exception("Name must be between 1 and 255 characters");
+        }
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            serviceAccount.Name = dto.Name ?? serviceAccount.Name;
+            serviceAccount.Name = trimmedName ?? serviceAccount.Name;
             _context.Users.Update(serviceAccount);
             await _context.SaveChangesAsync();
 
