@@ -3258,8 +3258,7 @@ public class ProjectBusinessTests : IntegrationTestBase
     public async Task UpdateServiceAccount_Fails_WhenRoleDoesNotExist_RollsBackNameChange()
     {
         // Arrange - proves the single-transaction guarantee: an invalid role update must not
-        // leave a partially-applied Name change behind. Requires a real relational provider
-        // (transactions are a no-op/unsupported on EF Core's InMemory provider).
+        // leave a partially-applied Name change behind. 
         var serviceAccount = await CreateServiceAccountFixture(oid, pid, "Original Name");
         const long nonExistentRoleId = 999999;
         var dto = new UpdateServiceAccountRequestDto { Name = "Should Not Persist", RoleId = nonExistentRoleId };
