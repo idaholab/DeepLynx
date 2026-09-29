@@ -209,13 +209,14 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             onSwitch={handleOrganizationSwitch}
           />
 
-          {/* Project switcher */}
-          <div className="dropdown min-w-0 group relative z-0 focus-within:z-[110]">
-            <div
-              tabIndex={0}
-              role="button"
-              className="flex items-center gap-1.5 min-w-0 cursor-pointer py-1.5 px-3 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
-            >
+            {/* Project switcher */}
+            <div className="dropdown min-w-0 group relative z-0 focus-within:z-[110]">
+              <div
+                tabIndex={0}
+                role="button"
+                data-testid="project-select-header"
+                className="flex items-center gap-1.5 min-w-0 cursor-pointer py-1.5 px-3 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
+              >
               <span className="text-sm font-medium text-neutral-content truncate max-w-40">
                 {project?.projectName ?? "Select Project"}
               </span>
