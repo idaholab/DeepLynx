@@ -184,7 +184,7 @@ public class TokenController : ControllerBase
 
 
     /// <summary>
-    ///     Get All API Keys Associated with Service Accounts in a Project
+    ///     Get All API Keys Associated with a Service Account
     /// </summary>
     /// <param name="organizationId">ID of the organization the service accounts belong to</param>
     /// <param name="projectId">ID of the project the service accounts belong to</param>
