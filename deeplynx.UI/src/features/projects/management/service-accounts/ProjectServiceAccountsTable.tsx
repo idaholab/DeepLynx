@@ -245,10 +245,10 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
       setView("list");
       setSelectedAccount(null);
       await loadServiceAccounts();
-      toast.success(t.translations.SERVICE_ACCOUNT_CREATED_SUCCESS);
+      toast.success(t.translations.SERVICE_ACCOUNT_UPDATED_SUCCESS);
     } catch (error) {
       console.error("Failed to update service account:", error);
-      toast.error(t.translations.SERVICE_ACCOUNT_CREATION_FAILED);
+      toast.error(t.translations.SERVICE_ACCOUNT_UPDATE_FAILED);
     } finally {
       setSaveLoading(false);
     }
@@ -385,7 +385,7 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
   return (
     <div className="p-6">
       <div className="card bg-base-100 border border-primary">
-        <div className="card-body">=
+        <div className="card-body">
           {view === "create" ? (
             <CreateServiceAccountView
               accountName={newAccountName}
