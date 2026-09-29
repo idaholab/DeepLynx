@@ -411,7 +411,7 @@ public class ProjectController : ControllerBase
     }
 
     /// <summary>
-    /// Update a service account's name and/or its project role
+    /// Update a service account
     /// </summary>
     /// <param name="organizationId"></param>
     /// <param name="projectId"></param>
