@@ -30,6 +30,7 @@ import {
  } from "@/features/settings/api/settingsServices";
 import CreateServiceAccountView from "./CreateServiceAccountView";
 import UpdateServiceAccountView from "./UpdateServiceAccountView";
+import DeleteServiceAccountModal from "./DeleteServiceAccountModal";
 
 type ServiceAccountsView = "list" | "create" | "update";
 
@@ -82,6 +83,10 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
   const [editRoleSearchTerm, setEditRoleSearchTerm] = useState("");
   const [saveLoading, setSaveLoading] = useState(false);
   const [deleteAccountLoading, setDeleteAccountLoading] = useState(false);
+  const [deleteAccountModal, setDeleteAccountModal] = useState<{
+    isOpen: boolean;
+    accountName: string;
+  }>({ isOpen: false, accountName: "" });
 
   const [apiKeys, setApiKeys] = useState<string[]>([]);
   const [apiKeysLoading, setApiKeysLoading] = useState(false);
@@ -301,20 +306,23 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
       setDeleteKeyLoading(null);
     }
   };
+  
+  const openDeleteServiceAccountModal = () => {
+    if (!selectedAccount) return;
+    setDeleteAccountModal({ isOpen: true, accountName: selectedAccount.name });
+  };
 
-  // PLACEHOLDER CONFIRMATION: replace window.confirm with your existing modal
-  // pattern if you have one (the pagination-migration notes mention
-  // SiteOrganizationManagement already uses a modal + onDeleted-callback flow
-  // for a similar destructive action — worth reusing here for consistency).
-  const handleDeleteServiceAccount = async () => {
+  const cancelDeleteServiceAccountModal = () => {
+    setDeleteAccountModal({ isOpen: false, accountName: "" });
+  };
+
+  const confirmDeleteServiceAccount = async () => {
     if (!organizationId || !projectId || !selectedAccount) return;
-
-    const confirmed = window.confirm(t.translations.DELETE_SERVICE_ACCOUNT_CONFIRM);
-    if (!confirmed) return;
 
     setDeleteAccountLoading(true);
     try {
       await deleteServiceAccount(organizationId, projectId, selectedAccount.id);
+      setDeleteAccountModal({ isOpen: false, accountName: "" });
       setView("list");
       setSelectedAccount(null);
       await loadServiceAccounts();
@@ -425,7 +433,7 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
               onChangeRoleSearchTerm={setEditRoleSearchTerm}
               onGenerateNewKey={handleGenerateNewKey}
               onDeleteKey={handleDeleteKey}
-              onDeleteServiceAccount={handleDeleteServiceAccount}
+              onDeleteServiceAccount={openDeleteServiceAccountModal}
             />
           ) : (
             <>
@@ -525,6 +533,12 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
           )}
         </div>
       </div>
+      <DeleteServiceAccountModal
+        confirmModal={deleteAccountModal}
+        loading={deleteAccountLoading}
+        onCancel={cancelDeleteServiceAccountModal}
+        onConfirm={confirmDeleteServiceAccount}
+      />
     </div>
   );
 };
