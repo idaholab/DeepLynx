@@ -112,8 +112,19 @@ export const ProjectSessionProvider = ({
     if (!hasLoaded) return;
 
     if (!urlProjectId) {
-      if (project) clearProject();
-      return;
+      if (!project) return;
+      // A route transition briefly renders with the *previous* route's
+      // params (useParams() lags the just-initiated navigation by a tick)
+      // while `project` already reflects an optimistic setProject() from a
+      // switcher click. Treating that transient render as "left the
+      // project" clears state that's about to be correct again as soon as
+      // the new route's params land. Deferring — and letting the next
+      // effect run cancel it — means a genuine project-less route still
+      // clears, just a beat later, while a same-tick navigation never does.
+      const timeoutId = setTimeout(() => {
+        clearProject();
+      }, 300);
+      return () => clearTimeout(timeoutId);
     }
 
     if (project && String(project.projectId) === String(urlProjectId)) {
