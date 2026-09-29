@@ -82,7 +82,7 @@ export async function getServiceAccountApiKeys(
 ): Promise<string[]> {
   try {
     const res = await api.get<PaginatedResponse<string>>(
-      `/organizations/${organizationId}/projects/${projectId}/service/${serviceAccountId}/keys`,
+      `/oauth/organizations/${organizationId}/projects/${projectId}/service/${serviceAccountId}/keys`,
       { params: { pageSize: -1 } }
     );
     return res.data.items;
@@ -107,7 +107,7 @@ export async function deleteServiceAccountApiKey(
 ): Promise<boolean> {
   try {
     const res = await api.delete(
-      `/organizations/${organizationId}/projects/${projectId}/keys/service/${serviceAccountId}/${encodeURIComponent(key)}`
+      `/oauth/organizations/${organizationId}/projects/${projectId}/keys/service/${serviceAccountId}/${encodeURIComponent(key)}`
     );
     return res.data;
   } catch (error) {
