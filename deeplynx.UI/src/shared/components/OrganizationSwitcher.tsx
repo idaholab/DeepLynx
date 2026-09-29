@@ -38,7 +38,7 @@ const OrganizationSwitcher = memo(function OrganizationSwitcher({
 
   return (
     <div
-      data-testid="project-select-header"
+      data-testid="org-select-header"
       className="dropdown min-w-0 group relative z-0 focus-within:z-[110]"
     >
       <div
