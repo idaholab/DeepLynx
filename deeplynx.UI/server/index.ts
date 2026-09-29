@@ -16,7 +16,6 @@ import { ExpressAuth } from "@auth/express";
 import { authConfig } from "./auth.express";
 import { authRequestContext } from "./authContext";
 import { oauthRouter } from "./routes/oauth";
-import { insightRouter } from "./routes/insight";
 import { orgLogoRouter } from "./routes/orgLogo";
 import { projectLogoRouter } from "./routes/projectLogo";
 import { debugRouter } from "./routes/debug";
@@ -54,7 +53,7 @@ app.use(express.json());
 // Open the AsyncLocalStorage scope so auth.express.ts's jwt/redirect
 // callbacks, and any route below that reads getServerSession(req), can read
 // the current request's cookies (see authContext.ts).
-app.use(["/api/auth", "/api/oauth", "/api/insight", "/api/debug"], (req, res, next) => {
+app.use(["/api/auth", "/api/oauth", "/api/debug"], (req, res, next) => {
   authRequestContext.run({ req }, next);
 });
 
@@ -62,7 +61,6 @@ app.use("/api/auth", ExpressAuth(authConfig));
 
 // Phase 7: residual Next API routes, ported 1:1 onto this host.
 app.use("/api", oauthRouter);
-app.use("/api", insightRouter);
 app.use("/api", orgLogoRouter);
 app.use("/api", projectLogoRouter);
 if (process.env.NODE_ENV !== "production") {

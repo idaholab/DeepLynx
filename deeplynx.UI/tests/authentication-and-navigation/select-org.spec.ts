@@ -1,5 +1,5 @@
-import { test, expect } from "../fixtures";
-import { sysAdmin, ORGS, PROJECTS } from "../deeplynx-config";
+import { test, expect, type Page } from "../fixtures";
+import { sysAdmin, ORGS } from "../deeplynx-config";
 
 test.describe("Select Organization", () => {
   test.use({
@@ -7,49 +7,47 @@ test.describe("Select Organization", () => {
     actingOrg: ORGS.orgA,
   });
 
+  const getOrgTrigger = (page: Page) =>
+    page.getByTestId("org-select-header").getByRole("button");
+
   test("Organization dropdown trigger is visible in the header", async ({
     page,
   }) => {
-    const orgDropdown = page
-      .getByTestId("project-select-header")
-      .locator('[role="button"]');
-    await expect(orgDropdown).toBeVisible();
+    await expect(getOrgTrigger(page)).toBeVisible();
   });
 
-  test("clicking the Organization dropdown shows the Switch Organization label", async ({
-    page,
-  }) => {
-    const dropdownTrigger = page
-      .getByTestId("project-select-header")
-      .locator('[role="button"]');
-    await dropdownTrigger.click();
+  test("dropdown shows the Switch Organization header", async ({ page }) => {
+    await getOrgTrigger(page).click();
 
     await expect(page.getByText("Switch Organization")).toBeVisible();
+  });
+
+  test("clicking the Organization dropdown shows the current organization", async ({
+    page,
+  }) => {
+    await getOrgTrigger(page).click();
+
+    const currentOrgRow = page.locator(
+      '[data-testid="org-switcher-option"][data-current="true"]',
+    );
+    await expect(currentOrgRow).toBeVisible();
+    await expect(currentOrgRow).toContainText(ORGS.orgA.name);
   });
 
   test("Organization dropdown has a button to view all organizations", async ({
     page,
   }) => {
-    const dropdownTrigger = page
-      .getByTestId("project-select-header")
-      .locator('[role="button"]');
-    await dropdownTrigger.click();
+    await getOrgTrigger(page).click();
 
-    const dropdownContent = page.getByRole("link", {
-      name: "View All Organizations",
-    });
-    await expect(dropdownContent).toBeVisible();
+    await expect(page.getByTestId("org-switcher-view-all")).toBeVisible();
   });
 
   test("Clicking the View All Organizations button opens Select Org", async ({
     page,
   }) => {
-    const dropdownTrigger = page
-      .getByTestId("project-select-header")
-      .locator('[role="button"]');
-    await dropdownTrigger.click();
-    await page.getByRole("link", { name: "View All Organizations" }).click();
-    await page.waitForLoadState("networkidle");
+    await getOrgTrigger(page).click();
+
+    await page.getByTestId("org-switcher-view-all").click();
     await expect(page).toHaveURL("/select-org");
   });
 });

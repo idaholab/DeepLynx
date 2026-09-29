@@ -322,7 +322,7 @@ public class EdgeBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task CreateEdgeUnarchiveEdgeCreateEdge_Success_ReturnsCorrectValues()
+    public async Task CreateEdge_AfterArchivedMatchingEdge_ReturnsCorrectValues()
     {
         // Arrange
         var now = DateTime.UtcNow;
@@ -334,12 +334,15 @@ public class EdgeBusinessTests : IntegrationTestBase
         };
 
         // Act
-        await _edgeBusiness.CreateEdge(uid1, oid, pid, dsid, dto);
+        var firstEdge = await _edgeBusiness.CreateEdge(uid1, oid, pid, dsid, dto);
         await _edgeBusiness.ArchiveEdge(uid1, oid, pid, null, dto.OriginId, dto.DestinationId);
+
         var result = await _edgeBusiness.CreateEdge(uid1, oid, pid, dsid, dto);
 
         // Assert
         Assert.True(result.Id > 0);
+        Assert.Equal(firstEdge.Id, result.Id);
+
         Assert.True(result.LastUpdatedAt >= now);
         Assert.Equal(relationshipId, result.RelationshipId);
         Assert.Equal(originRecordId, result.OriginId);
@@ -348,16 +351,18 @@ public class EdgeBusinessTests : IntegrationTestBase
         Assert.Equal(dsid, result.DataSourceId);
         Assert.Equal(uid1, result.LastUpdatedBy);
 
-        // Ensure that edge create event was logged
-        var eventList = await Context.Events.ToListAsync();
-        Assert.NotEmpty(eventList);
-
-        var actualEvent = eventList[0];
+        // Ensure that the original edge create event was logged.
+        var actualEvent = await Context.Events
+            .SingleAsync(e =>
+                e.ProjectId == pid &&
+                e.Operation == "create" &&
+                e.EntityType == "edge" &&
+                e.EntityId == firstEdge.Id);
 
         Assert.Equal(pid, actualEvent.ProjectId);
         Assert.Equal("create", actualEvent.Operation);
         Assert.Equal("edge", actualEvent.EntityType);
-        Assert.Equal(result.Id, actualEvent.EntityId);
+        Assert.Equal(firstEdge.Id, actualEvent.EntityId);
     }
 
     [Fact]

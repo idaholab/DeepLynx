@@ -38,7 +38,7 @@ const OrganizationSwitcher = memo(function OrganizationSwitcher({
 
   return (
     <div
-      data-testid="project-select-header"
+      data-testid="org-select-header"
       className="dropdown min-w-0 group relative z-0 focus-within:z-[110]"
     >
       <div
@@ -111,12 +111,20 @@ const OrganizationSwitcher = memo(function OrganizationSwitcher({
               </div>
             </div>
             <ul className="menu w-full min-w-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain flex-nowrap px-2 py-1">
-              {organizations.map((org) => (
+              {organizations.map((org) => {
+              const isCurrent =
+                organization?.organizationId != null &&
+                String(organization.organizationId) === String(org.id);
+
+              return (
                 <li key={org.id} className="w-full block">
                   <a
+                    data-testid="org-switcher-option"
+                    data-org-id={org.id}
+                    data-current={isCurrent}
                     onClick={() => onSwitch(org)}
                     className={`flex items-center gap-2 !w-full max-w-full ${
-                      organization?.organizationId === org.id ? "active bg-info/60" : ""
+                      isCurrent ? "active bg-info/60" : ""
                     }`}
                   >
                     <div className="min-w-0 flex-1 overflow-hidden">
@@ -125,18 +133,23 @@ const OrganizationSwitcher = memo(function OrganizationSwitcher({
                         <div className="text-xs opacity-70 truncate">{org.description}</div>
                       )}
                     </div>
-                    {organization?.organizationId === org.id && (
-                      <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
+                    {isCurrent && (
+                      <span
+                        data-testid="org-switcher-current-badge"
+                        className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content"
+                      >
                         {t.translations.CURRENT}
                       </span>
                     )}
                   </a>
                 </li>
-              ))}
+              );
+            })}
             </ul>
             <div className="shrink-0 border-t border-base-300 bg-base-100 p-2">
               <Link
                 href="/select-org"
+                data-testid="org-switcher-view-all"
                 className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm hover:bg-base-200"
               >
                 <UserGroupIcon className="size-5" />

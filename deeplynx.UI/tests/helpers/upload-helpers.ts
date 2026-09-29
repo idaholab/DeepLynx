@@ -360,7 +360,7 @@ export async function selectProjectWithRetry(
       if (attempt === maxAttempts) throw e;
 
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.getByTestId("project-select").click();
+      await page.getByTestId("project-select-header").click();
     }
   }
 }
@@ -444,12 +444,16 @@ export async function dragAndDrop(
   await expect(page.getByText("File uploaded successfully!")).toBeVisible();
 
   if (projectNav) {
-    await page.getByTestId("project-select").click();
-    await page.getByRole("button", { name: projectNav }).first().click();
+    await page.getByTestId("project-select-header").click();
+    await page
+      .getByTestId("project-switcher-option")
+      .filter({ hasText: projectNav })
+      .first()
+      .click();
   }
 
   // Verify in Project Dashboard
-  await page.getByRole("link", { name: "Project Dashboard" }).click();
+  await page.getByTestId("nav-project-dashboard").click();
   await page.waitForURL(/\/project/);
   await expect(
     page.getByRole("heading", { name: "Project Overview" }),
@@ -519,12 +523,16 @@ export async function clickToBrowse(
   );
 
   if (projectNav) {
-    await page.getByTestId("project-select").click();
-    await page.getByRole("button", { name: projectNav }).first().click();
+    await page.getByTestId("project-select-header").click();
+    await page
+      .getByTestId("project-switcher-option")
+      .filter({ hasText: projectNav })
+      .first()
+      .click();
   }
 
   // Verify in Project Dashboard
-  await page.getByRole("link", { name: "Project Dashboard" }).click();
+  await page.getByTestId("nav-project-dashboard").click();
   const resolvedName = options ? String(options.Name) : baseFileName;
   await page.waitForURL(/\/project/);
   await expect(
@@ -550,7 +558,7 @@ export async function clickToBrowse(
     await expect(row.locator(".col-span-7")).toHaveText(
       String(options?.OriginalId),
     );
-    await page.getByRole("link", { name: "Project Dashboard" }).click();
+    await page.getByTestId("nav-project-dashboard").click();
   } else if (
     error &&
     error.type === "none" &&
@@ -564,7 +572,7 @@ export async function clickToBrowse(
 
     await expect(page.getByText(propertyKey)).toBeVisible();
     await expect(page.getByText(propertyValue)).toBeVisible();
-    await page.getByRole("link", { name: "Project Dashboard" }).click();
+    await page.getByTestId("nav-project-dashboard").click();
   } else if (error && error.type === "none" && error.message === "includes tags") {
     await page.getByText(resolvedName).first().click();
     await expect(page.getByRole('heading', { name: resolvedName, exact: true })).toBeVisible();
@@ -837,7 +845,7 @@ export function createFakeTdms(): Buffer {
 }
 
 export async function navigateToProjectDashboard(page: Page) {
-  await page.getByTestId("project-select").click();
+  await page.getByTestId("project-select-header").click();
 
   await selectProjectWithRetry(page, "PW Project X");
 
@@ -856,7 +864,7 @@ export async function extractProjectIdFromURL(page: Page) {
 
 export async function navigateToUploadCenter(page: Page) {
   // Navigate to Upload Center via sidebar
-  await page.getByRole("link", { name: "Upload Center", exact: true }).click();
+  await page.getByRole("link", { name: "Upload", exact: true }).click();
   // Wait for the Upload Center heading to confirm client-side render is done
   try {
     await expect(

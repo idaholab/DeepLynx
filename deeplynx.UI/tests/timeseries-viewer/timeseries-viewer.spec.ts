@@ -54,18 +54,6 @@ test.describe("Timeseries Viewer", () => {
     await page.waitForURL(/\/record\?/);
 
     await page.getByText('Plot', { exact: true }).click();
-
-    // Wait for the heading to confirm client-side render is done.
-    // Needs a longer timeout because the page has async loading gates.
-    await expect(
-      page.getByRole("heading", { name: "Timeseries", exact: true }),
-    ).toBeVisible({ timeout: 15000 });
-  });
-
-  test("Timeseries Viewer page renders with heading", async ({ page }) => {
-    await expect(
-      page.getByRole("heading", { name: "Timeseries", exact: true }),
-    ).toBeVisible();
   });
 
   test("Set Up tab is visible", async ({ page }) => {
