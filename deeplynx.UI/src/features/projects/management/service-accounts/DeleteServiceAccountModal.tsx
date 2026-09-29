@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/core/providers/Language";
 import React from "react";
 
 interface DeleteServiceAccountModalState {
@@ -20,20 +21,20 @@ const DeleteServiceAccountModal: React.FC<DeleteServiceAccountModalProps> = ({
   onCancel,
   onConfirm,
 }) => {
+  const { t } = useLanguage();
+
   if (!confirmModal.isOpen) return null;
 
   return (
     <dialog className="modal modal-open">
       <div className="modal-box">
-        <h3 className="font-bold text-lg">Delete Service Account?</h3>
+        <h3 className="font-bold text-lg">{t.translations.DELETE_SERVICE_ACCOUNT}?</h3>
         <p className="py-4">
-          Are you sure you want to permanently delete{" "}
-          <span className="font-semibold">{confirmModal.accountName}</span>?
-          This will revoke all of its API keys. This action cannot be undone.
+          {t.translations.DELETE_SERVICE_ACCOUNT_CONFIRM}
         </p>
         <div className="modal-action">
           <button className="btn btn-ghost" onClick={onCancel} disabled={loading}>
-            Cancel
+            {t.translations.CANCEL}
           </button>
           <button
             className="btn btn-error"
