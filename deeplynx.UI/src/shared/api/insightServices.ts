@@ -69,12 +69,14 @@ export interface InsightEndpointHealthResponse {
 }
 
 export interface InsightPipelineStatusResponse {
-  file_id: number;
+  record_id: number;
   job_id?: string | null;
   status: string;
   stage?: string | null;
+  worker?: string | null;
   progress?: number | null;
   error?: string | null;
+  updated_at?: string | null;
 }
 
 export type InsightModelHealthState = {
