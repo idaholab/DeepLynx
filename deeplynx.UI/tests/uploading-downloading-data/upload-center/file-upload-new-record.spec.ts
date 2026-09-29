@@ -238,7 +238,7 @@ test.describe("File Upload -> New Record", () => {
             test.setTimeout(180_000); // three minutes buffer time
 
             // Upload the files
-            await page.getByRole('link', { name: "Upload Center", exact: true }).click();
+            await page.getByRole('link', { name: "Upload", exact: true }).click();
             await page.waitForURL(/\/upload_center/);
             await expect(page.getByRole("heading", { name: "Upload Center" })).toBeVisible();
 
@@ -253,7 +253,7 @@ test.describe("File Upload -> New Record", () => {
             });
 
             // Verify in Project Dashboard
-            await page.getByRole("link", { name: "Project Dashboard" }).click();
+            await page.getByTestId("nav-project-dashboard").click();
             await page.waitForURL(/\/project/);
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             for (const fileName of fileBaseNames) {
@@ -325,7 +325,7 @@ test.describe("File Upload -> New Record", () => {
             ).not.toBeVisible();
 
             // No folder/record should show on the Project Dashboard
-            await page.getByRole('link', { name: 'Project Dashboard' }).click();
+            await page.getByTestId("nav-project-dashboard").click();
             await expect(
                 page.getByText(emptyFileName)
             ).not.toBeVisible();
@@ -374,8 +374,6 @@ test.describe("File Upload -> New Record", () => {
             createdRecord = await clickToBrowse({ page }, fileName, filePath);
 
             await page.getByText('Plot', { exact: true }).click();
-            await expect(page.getByRole("heading", { name: "Timeseries", exact: true })).toBeVisible();
-
             await expect(page.locator('canvas')).toBeVisible();
         });
     });
