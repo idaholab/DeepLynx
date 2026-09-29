@@ -105,8 +105,8 @@ const ArchiveDelete: React.FC<ArchiveDeleteProps> = ({
                 </h3>
                 <p className="text-sm text-black mt-2">
                   {isArchive
-                    ? t.translations.ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_THIS_PROJECT_RESTORE_LATER
-                    : t.translations.ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_PROJECT}
+                    ? t.translations.ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE
+                    : t.translations.ARE_YOU_SURE_YOU_WANT_TO_DELETE}
                 </p>
               </div>
             </div>

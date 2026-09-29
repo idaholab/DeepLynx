@@ -122,8 +122,9 @@ export const translations = {
       ARE_YOU_SURE_TO_REMOVE_LOGO_FROM_ORG:
         "Are you sure you want to remove the organization logo?",
       ARE_YOU_SURE_YOU_WANT_TO_: "Are you sure you want to",
-      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE: "Are you sure you want to archive",
-      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_: "Are you sure you want to archive",
+      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE: "Are you sure you want to archive?",
+      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_: "Are you sure you want to archive?",
+      ARE_YOU_SURE_YOU_WANT_TO_DELETE: "Are you sure you want to delete?",
       ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_STORAGE:
         "Are you sure you want to delete this storage? This action cannot be undone.",
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_: "Are you sure you want to remove",
@@ -2525,6 +2526,7 @@ export const translations = {
       ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE: "¿Seguro que deseas archivar",
       ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_:
         "¿Estás seguro de que deseas archivar a",
+      ARE_YOU_SURE_YOU_WANT_TO_DELETE: "¿Estás seguro de que deseas eliminar",
       ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_STORAGE:
         "¿Estás seguro de que deseas eliminar este almacenamiento? Esta acción no se puede deshacer.",
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_:
