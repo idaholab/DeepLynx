@@ -1,5 +1,7 @@
 "use client";
 import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { recordPath } from "@/core/router/paths";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState, useMemo } from "react";
 import CatalogViewSkeleton from "./skeletons/CatalogViewSkeleton";
@@ -207,9 +209,11 @@ function BasicSortSelect({ value, options, onChange }: BasicSortSelectProps) {
 function RecordView({ record, activeClassNames }: RecordViewProps) {
     const { t } = useLanguage();
     const router = useRouter();
+    const { organization } = useOrganizationSession();
 
     const handleRecordClick = () => {
-        router.push(`/record?recordId=${record.id}&projectId=${record.projectId}`);
+        if (record.id == null || record.projectId == null) return;
+        router.push(recordPath(organization?.organizationId ?? "", record.projectId, record.id));
     };
 
     const normalizedClassName =

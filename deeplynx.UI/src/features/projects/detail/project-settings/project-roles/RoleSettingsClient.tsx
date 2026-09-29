@@ -5,6 +5,8 @@ import { useLanguage } from "@/core/providers/Language";
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import RoleSettings from "@/features/projects/components/ProjectSettingsTable/ProjectTables/RoleSettings";
 import { useRouter } from "next/navigation";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { projectSettingsPath } from "@/core/router/paths";
 
 type Props = {
     projectId: string | string[];
@@ -13,9 +15,12 @@ type Props = {
 export default function RoleSettingsClient({ projectId }: Props) {
     const { t } = useLanguage();
     const router = useRouter();
+    const { organization } = useOrganizationSession();
 
     const handleReturnToRoles = () => {
-        router.push(`/project/${projectId}/project_settings?tab=Roles`);
+        router.push(
+            `${projectSettingsPath(organization?.organizationId ?? "", String(projectId ?? ""))}?tab=Roles`,
+        );
     };
 
     return (

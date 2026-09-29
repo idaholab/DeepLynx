@@ -9,6 +9,8 @@ import { MetadataRow } from "./recordCollections.types";
 import SectionCard from "./SectionCard";
 import { interpolateTemplate } from "@/features/record-collections/lib/record_helpers";
 import CollectionRecordSearchResultsTable from "./CollectionRecordSearchResultsTable";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { recordPath } from "@/core/router/paths";
 
 type NamedItem = {
   id: number | string;
@@ -111,6 +113,7 @@ export default function CollectionDetailsReadonlyView({
   recordsSectionClassName,
 }: Props) {
   const { t } = useLanguage();
+  const { organization } = useOrganizationSession();
   const collectionLabels = collection.labels ?? [];
   const collectionTags = collection.tags ?? [];
 
@@ -290,7 +293,11 @@ export default function CollectionDetailsReadonlyView({
                 key: record.id ?? record.name ?? `${collection.id}-${index}`,
                 name: record.id ? (
                   <Link
-                    href={`/record?recordId=${record.id}&projectId=${record.projectId ?? projectId}`}
+                    href={recordPath(
+                      organization?.organizationId ?? "",
+                      record.projectId ?? projectId,
+                      record.id,
+                    )}
                     className="link text-base-content hover:text-base-content/80"
                   >
                     {recordName}

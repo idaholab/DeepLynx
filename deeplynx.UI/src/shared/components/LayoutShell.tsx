@@ -16,6 +16,7 @@ import {
   WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
 import { signOutTo } from "@/core/auth/authClient";
+import { projectPath } from "@/core/router/paths";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -169,9 +170,9 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
         projectId: proj.id,
         projectName: proj.name,
       });
-      router.push(`/project/${proj.id}`);
+      router.push(projectPath(organization?.organizationId ?? "", proj.id));
     },
-    [setProject, router],
+    [setProject, router, organization?.organizationId],
   );
 
   const handleLogoError = useCallback(() => {

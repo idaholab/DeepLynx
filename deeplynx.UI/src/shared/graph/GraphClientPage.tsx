@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RecordResponseDto } from "@/shared/types/responseDTOs";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { recordPath } from "@/core/router/paths";
 import { useLanguage } from "@/core/providers/Language";
 import { getRecord } from "@/shared/api/recordServices";
 import { useFilteredNodes } from "./hooks/useFilteredNodes";
@@ -176,9 +177,9 @@ const GraphClientPage = ({
   // not refetch when parent renders change.
   const handleOpenRecord = useCallback(
     (nodeId: number) => {
-      router.push(`/record?recordId=${nodeId}&projectId=${projectId}`);
+      router.push(recordPath(organization?.organizationId ?? "", projectId, nodeId));
     },
-    [projectId, router],
+    [projectId, router, organization?.organizationId],
   );
 
   const handleSelectNode = useCallback((nodeId: number | null) => {

@@ -9,7 +9,6 @@ import {
   getRecordCollectionById,
   getRecordsInRecordCollection,
 } from "@/shared/api/recordCollectionServices";
-import { requireRecordCollectionsContext } from "@/core/router/session";
 import NotFound from "@/core/router/NotFound";
 
 type LoaderData =
@@ -28,7 +27,8 @@ export const collectionDetailsLoader: LoaderFunction = async ({ params }) => {
     return { notFound: true } satisfies LoaderData;
   }
 
-  const { organizationId, projectId } = requireRecordCollectionsContext();
+  const organizationId = Number(params.orgId);
+  const projectId = Number(params.projectId);
   const initialCollection = await getRecordCollectionById(organizationId, projectId, parsedCollectionId);
 
   if (!initialCollection) {

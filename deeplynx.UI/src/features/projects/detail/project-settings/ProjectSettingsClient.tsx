@@ -11,6 +11,7 @@ import {
 } from "@/shared/types/responseDTOs";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { newProjectRolePath } from "@/core/router/paths";
 import { getProjectMembers } from "@/shared/api/projectsServices";
 import { getAllRoles } from "@/shared/api/roleServices";
 import { PlusIcon } from "@heroicons/react/24/outline";
@@ -102,8 +103,9 @@ export default function ProjectSettingsClient({
   const handleAddButtonClick = (event: React.MouseEvent<HTMLElement>) => {
     event.preventDefault();
     if (activeTab === "Roles") {
+      if (!selectedProjectId) return;
       router.push(
-        `/project/${selectedProjectId}/project_settings/project_roles/new_role`
+        newProjectRolePath(organization?.organizationId ?? "", selectedProjectId)
       );
     } else if (activeTab === "Members") {
       setAddProjectMemberModal(true);

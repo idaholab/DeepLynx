@@ -12,6 +12,7 @@ import {
 import SelectedCollectionDetailsTab from "../components/SelectedCollectionDetailsTab";
 import SelectedCollectionRecordsTab from "../components/SelectedCollectionRecordsTab";
 import { useCollectionDetails } from "./hooks/useCollectionDetails";
+import { recordCollectionsPath } from "@/core/router/paths";
 
 type Props = {
   organizationId: number;
@@ -33,7 +34,7 @@ export default function CollectionDetailsClient({
   const backHref =
     returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")
       ? returnTo
-      : "/record_collections";
+      : recordCollectionsPath(organizationId, projectId);
   const { workspace, detailsController, recordsController, propertiesEditor } =
     useCollectionDetails({
       organizationId,

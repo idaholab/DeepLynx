@@ -16,7 +16,6 @@ import { getAllPermissions } from "@/shared/api/permissionServices";
 import { getProject, getProjectMembers } from "@/shared/api/projectsServices";
 import { getAllRoles } from "@/shared/api/roleServices";
 import { getCurrentUser } from "@/shared/api/userServices";
-import { readOrganizationId } from "@/core/router/session";
 import NotFound from "@/core/router/NotFound";
 
 type LoaderData =
@@ -30,18 +29,8 @@ type LoaderData =
     };
 
 export const projectManagementLoader: LoaderFunction = async ({ params }) => {
-  const id = params.id;
-  if (!id) return { notFound: true } satisfies LoaderData;
-
-  const projectId = Number(id);
-  if (isNaN(projectId)) {
-    throw redirect("/");
-  }
-
-  const organizationId = readOrganizationId();
-  if (organizationId == null) {
-    throw redirect("/select-org");
-  }
+  const projectId = Number(params.projectId);
+  const organizationId = Number(params.orgId);
 
   const currentUser = await getCurrentUser(organizationId, projectId);
   if (!currentUser.isSysAdmin && !currentUser.isOrgAdmin && !currentUser.isProjectAdmin) {

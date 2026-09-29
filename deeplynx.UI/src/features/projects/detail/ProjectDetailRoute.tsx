@@ -2,12 +2,11 @@
 // cookie (redirect /select-org if missing/unparseable); fetches
 // getAllProjectsServer and finds the matching project, notFound() if absent;
 // renders <ProjectDetailClient initialProject projectId />.
-import { redirect, useLoaderData, type LoaderFunction } from "react-router-dom";
+import { useLoaderData, type LoaderFunction } from "react-router-dom";
 import ProjectDetailClient from "@/features/projects/detail/ProjectDetailClient";
 import { mapToProjectResponseDtos } from "@/shared/types/dtoMappers";
 import { ProjectResponseDto } from "@/shared/types/responseDTOs";
 import { getAllProjects } from "@/shared/api/projectsServices";
-import { readOrganizationId } from "@/core/router/session";
 import NotFound from "@/core/router/NotFound";
 
 type LoaderData =
@@ -15,20 +14,15 @@ type LoaderData =
   | { notFound: false; initialProject: ProjectResponseDto; projectId: string };
 
 export const projectDetailLoader: LoaderFunction = async ({ params }) => {
-  const id = params.id;
-  if (!id) return { notFound: true } satisfies LoaderData;
-
-  const organizationId = readOrganizationId();
-  if (organizationId == null) {
-    throw redirect("/select-org");
-  }
+  const projectId = params.projectId as string;
+  const organizationId = Number(params.orgId);
 
   const { items } = await getAllProjects(organizationId, true);
   const initialProjects = items.map(mapToProjectResponseDtos);
-  const initialProject = initialProjects.find((p) => p.id === id);
+  const initialProject = initialProjects.find((p) => p.id === projectId);
 
   if (!initialProject) return { notFound: true } satisfies LoaderData;
-  return { notFound: false, initialProject, projectId: id } satisfies LoaderData;
+  return { notFound: false, initialProject, projectId } satisfies LoaderData;
 };
 
 export default function ProjectDetailRoute() {

@@ -6,7 +6,6 @@ import RecordCollectionsClient from "@/features/record-collections/RecordCollect
 import { COLLECTIONS_DASHBOARD_PER_PAGE } from "@/features/record-collections/components/recordCollections.constants";
 import { PaginatedRecordCollectionsResponseDto } from "@/shared/types/responseDTOs";
 import { getAllRecordCollections } from "@/shared/api/recordCollectionServices";
-import { requireRecordCollectionsContext } from "@/core/router/session";
 
 type LoaderData = {
   organizationId: number;
@@ -14,8 +13,9 @@ type LoaderData = {
   initialRecordCollectionsPage: PaginatedRecordCollectionsResponseDto;
 };
 
-export const recordCollectionsLoader: LoaderFunction = async () => {
-  const { organizationId, projectId } = requireRecordCollectionsContext();
+export const recordCollectionsLoader: LoaderFunction = async ({ params }) => {
+  const organizationId = Number(params.orgId);
+  const projectId = Number(params.projectId);
   const initialRecordCollectionsPage = await getAllRecordCollections(organizationId, projectId, {
     pageNumber: 1,
     pageSize: COLLECTIONS_DASHBOARD_PER_PAGE,

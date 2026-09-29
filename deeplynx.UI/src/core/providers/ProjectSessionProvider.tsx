@@ -11,7 +11,8 @@ import React, {
   useRef,
 } from "react";
 import type { ReactNode, Context } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
+import { getProject } from "@/shared/api/projectsServices";
 
 export interface ProjectSession {
   projectId: string | number;
@@ -39,51 +40,18 @@ export const useProjectSession = (): ProjectSessionContextType => {
   return context;
 };
 
-const PROJECT_SCOPED_PREFIXES = [
-  "/project/",
-  "/project_management/",
-  "/upload_center",
-  "/record_collections",
-  "/project_insight",
-  "/lattice/",
-  "/data_schema/",
-  "/record",
-];
-
-const isProjectScopedPath = (pathname: string): boolean =>
-  PROJECT_SCOPED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(prefix),
-  );
-
-const extractProjectIdFromPath = (
-  pathname: string,
-  searchParams?: URLSearchParams | ReturnType<typeof useSearchParams> | null,
-): string | null => {
-  const projectMatch = pathname.match(/^\/project\/([^/]+)/);
-  if (projectMatch) return projectMatch[1];
-
-  const managementMatch = pathname.match(/^\/project_management\/([^/]+)/);
-  if (managementMatch) return managementMatch[1];
-
-  if (pathname === "/record") {
-    const fromQuery = searchParams?.get("projectId");
-    if (fromQuery) return fromQuery;
-  }
-
-  return null;
-};
-
 export const ProjectSessionProvider = ({
   children,
 }: {
   children: ReactNode;
 }): React.JSX.Element => {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { orgId: urlOrgId, projectId: urlProjectId } = useParams<{
+    orgId?: string;
+    projectId?: string;
+  }>();
   const [project, setProjectState] = useState<ProjectSession | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
   const isClearingProjectRef = useRef(false);
-  const prevPathnameRef = useRef<string | null>(null);
 
   const setProject = useCallback((proj: ProjectSession) => {
     if (isClearingProjectRef.current) return;
@@ -108,7 +76,10 @@ export const ProjectSessionProvider = ({
     }, 250);
   }, []);
 
-  // Initial hydration
+  // Initial hydration — just restore whatever was last stored; the
+  // URL-driven effect below reconciles it against the current route on the
+  // very next render (including clearing it if the route isn't scoped to a
+  // project at all).
   useEffect(() => {
     const storedLocal = localStorage.getItem("projectSession");
     const storedCookie = document.cookie
@@ -122,52 +93,53 @@ export const ProjectSessionProvider = ({
     if (stored) {
       try {
         const parsed: ProjectSession | null = JSON.parse(stored);
-        const currentPath = pathname ?? "";
-
         if (parsed && parsed.projectId) {
-          const scoped = isProjectScopedPath(currentPath);
-          const urlProjectId = extractProjectIdFromPath(currentPath, searchParams);
-          const mismatched =
-            urlProjectId !== null &&
-            String(urlProjectId) !== String(parsed.projectId);
-
-          if (scoped && !mismatched) {
-            setProjectState(parsed);
-          } else {
-            localStorage.removeItem("projectSession");
-            document.cookie = "projectSession=; path=/; max-age=0";
-          }
+          setProjectState(parsed);
         }
       } catch {
         console.warn("Failed to parse stored project session.");
       }
     }
 
-    prevPathnameRef.current = pathname ?? null;
     setHasLoaded(true);
   }, []);
 
-  // Navigation listener. Handles browser back/forward (and any other pathname change) 
+  // URL is the source of truth for which project is "current": no
+  // :projectId in the route clears it, a :projectId that disagrees with
+  // what's stored fetches and replaces it (covers deep links, org/project
+  // switch, and browser back/forward alike — no per-path allowlist needed).
   useEffect(() => {
     if (!hasLoaded) return;
-    if (!pathname) return;
-    if (prevPathnameRef.current === pathname) return;
-    prevPathnameRef.current = pathname;
 
-    if (!isProjectScopedPath(pathname)) {
+    if (!urlProjectId) {
       if (project) clearProject();
       return;
     }
 
-    const urlProjectId = extractProjectIdFromPath(pathname, searchParams);
-    if (
-      urlProjectId !== null &&
-      project &&
-      String(project.projectId) !== String(urlProjectId)
-    ) {
-      clearProject();
+    if (project && String(project.projectId) === String(urlProjectId)) {
+      return;
     }
-  }, [pathname, searchParams, hasLoaded]);
+
+    if (!urlOrgId) return;
+
+    let cancelled = false;
+    getProject(Number(urlOrgId), Number(urlProjectId))
+      .then((fetched) => {
+        if (cancelled) return;
+        setProject({
+          projectId: fetched.id,
+          projectName: fetched.name,
+          banner: fetched.banner ?? null,
+        });
+      })
+      .catch((error) => {
+        console.error("Failed to load project from URL:", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [urlOrgId, urlProjectId, hasLoaded, project, setProject, clearProject]);
 
   const value = useMemo(
     () => ({ project, setProject, clearProject, hasLoaded }),

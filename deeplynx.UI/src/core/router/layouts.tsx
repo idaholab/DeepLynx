@@ -23,7 +23,7 @@ export function HomeLayout() {
   // that whole window, reading like a stalled/failed navigation.
   const isLoadingProjectSettings =
     navigation.state === "loading" &&
-    navigation.location?.pathname.startsWith("/project_management");
+    navigation.location?.pathname.includes("/project_management");
 
   return (
     <AuthGuard>
@@ -54,4 +54,18 @@ export function OrgSelectionLayout() {
       </OrganizationSessionProvider>
     </RBACProvider>
   );
+}
+
+// Path-owning parent routes for the `/organizations/:orgId[/projects/:projectId]`
+// hierarchy (see routes.tsx). Pure <Outlet/> passthroughs — org/project
+// context sync happens inside OrganizationSessionProvider/ProjectSessionProvider
+// (both already mounted once, above these, in HomeLayout) by reading
+// useParams(); these components exist only so the route tree has somewhere
+// to hang the :orgId/:projectId segments and their loaders.
+export function OrganizationLayout() {
+  return <Outlet />;
+}
+
+export function ProjectLayout() {
+  return <Outlet />;
 }

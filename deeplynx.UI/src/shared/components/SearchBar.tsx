@@ -4,6 +4,8 @@
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import React, { useRef, useState } from "react";
 import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { queryBuilderPath } from "@/core/router/paths";
 
 interface Filter {
   id: number;
@@ -54,6 +56,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   aditionalFilters = true,
 }) => {
   const { t } = useLanguage();
+  const { organization } = useOrganizationSession();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Handle controlled/uncontrolled input
@@ -122,7 +125,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
           <div className="text-right mt-1">
             <a
-              href="/data_catalog/query_builder"
+              href={queryBuilderPath(organization?.organizationId ?? "")}
               className="text-sm underline text-primary hover:underline"
             >
               {aditionalFilters && t.translations.ADDITIONAL_FILTERS}
