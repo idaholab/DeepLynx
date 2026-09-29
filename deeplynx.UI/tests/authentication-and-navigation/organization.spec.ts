@@ -8,7 +8,7 @@ test.describe("Organizations", () => {
   });
 
   const getOrgTrigger = (page: Page) =>
-    page.getByTestId("project-select-header").getByRole("button");
+    page.getByTestId("org-select-header").getByRole("button");
 
   test("user is automatically assigned an organization on startup", async ({
     page,
