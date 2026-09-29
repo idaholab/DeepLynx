@@ -7,12 +7,12 @@ test.describe("Project Management", () => {
     actingOrg: ORGS.orgA,
     actingProject: PROJECTS.projectX,
   });
+
   test.beforeEach(async ({ page }) => {
     await expect(page).toHaveURL(/\/project\/\d+/);
-    // Navigate to Project Management via sidebar
-    await page.locator("aside a", { hasText: "Project Settings" }).click();
+
+    await page.getByTestId("nav-project-management").click();
     await page.waitForURL(/\/project_management\/\d+/);
-    // Wait for the heading to confirm client-side render is done
     await expect(
       page.getByRole("heading", { name: "Project Management" }),
     ).toBeVisible();
@@ -49,9 +49,9 @@ test.describe("Project Management", () => {
     ).toBeVisible();
   });
 
-  test("Tags & Sensitivity Labels tab is visible", async ({ page }) => {
+  test("Sensitivity Labels tab is visible", async ({ page }) => {
     await expect(
-      page.locator("a.tab", { hasText: "Tags & Sensitivity Labels" }),
+      page.locator("a.tab", { hasText: "Sensitivity Labels" }),
     ).toBeVisible();
   });
 

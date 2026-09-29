@@ -114,7 +114,7 @@ test.describe("File Upload -> Update Existing Record", () => {
             await page.getByRole('button', { name: 'Upload', exact: true }).click();
 
             // Verify in Project Dashboard
-            await page.getByRole("link", { name: "Project Dashboard" }).click();
+            await page.getByTestId("nav-project-dashboard").click();
             await page.waitForURL(/\/project/);
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             await verifyInProject(page, fileName);
@@ -226,7 +226,7 @@ test.describe("File Upload -> Update Existing Record", () => {
 
             // Return to Upload Center.
             await page
-                .getByRole("link", { name: "Upload Center", exact: true })
+                .getByRole("link", { name: "Upload", exact: true })
                 .click();
 
             await page.waitForURL(/\/upload_center/);
@@ -282,7 +282,7 @@ test.describe("File Upload -> Update Existing Record", () => {
             ).toBeVisible({ timeout: 15_000 });
 
             // Verify in Project Dashboard
-            await page.getByRole("link", { name: "Project Dashboard" }).click();
+            await page.getByTestId("nav-project-dashboard").click();
             await page.waitForURL(/\/project/);
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             await verifyInProject(page, replacementFileName);

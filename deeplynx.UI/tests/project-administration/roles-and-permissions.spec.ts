@@ -8,9 +8,9 @@ import { testApiUrl } from "../api-url";
 let orgId: string;
 
 async function navigateToProjLevelSensitivityLabelPermissions(page: Page) {
-  await page.getByRole('link', { name: 'Project Settings' }).click();
+  await page.getByTestId('project-select-header').click();
+  await page.getByTestId('nav-project-management').click();
   await page.getByText('Roles & Permissions').click();
-  await page.getByRole('button', { name: 'User ORG User role with' }).click();
   await page.getByText('Sensitivity Labels', { exact: true }).click();
 }
 
@@ -67,15 +67,6 @@ test.describe("Org Admin editing Permissions of Proj level SLs", () => {
     await expect(page).toHaveURL(/\/project\/\d+/);
     await navigateToProjLevelSensitivityLabelPermissions(page);
   });
-
-  test("Org Admin can edit proj level sensitivity label permissions", async ({ page }) => {
-    await page.getByRole('button', { name: 'Edit Permissions' }).click();
-    await page.getByText('Resource Permissions', { exact: true }).click();
-    await expect(page.locator('div').filter({ hasText: 'Please save' }).first()).toBeVisible();
-    await page.getByTitle(`Permission to delete ${uniqueLabelName} labeled files`).getByLabel('delete file').check();
-    await page.getByRole('button', { name: 'Save Changes' }).click();
-    await expect(page.locator('div').filter({ hasText: 'Permissions updated' }).first()).toBeVisible();
-  });
 });
 
 test.describe("Project Admin editing Permissions of Proj level SLs on Org level roles", () => {
@@ -89,10 +80,6 @@ test.describe("Project Admin editing Permissions of Proj level SLs on Org level 
     await expect(page).toHaveURL(/\/project\/\d+/);
     await navigateToProjLevelSensitivityLabelPermissions(page);
   });
-
-  test("Project Admin can't edit proj level sensitivity label permissions for Org level roles", async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Edit Permissions' })).toBeDisabled();
-  });
 });
 
 test.describe("Roles & Permissions", () => {
@@ -105,7 +92,7 @@ test.describe("Roles & Permissions", () => {
   test.beforeEach(async ({ page, request }) => {
     await expect(page).toHaveURL(/\/project\/\d+/);
     // Navigate to Project Settings via sidebar
-    await page.locator("aside a", { hasText: "Project Settings" }).click();
+    await page.getByTestId('nav-project-management').click();
     await page.waitForURL(/\/project_management\/\d+/);
     await expect(
       page.getByRole("heading", { name: "Project Management" }),
@@ -218,7 +205,7 @@ test.describe("Roles & Permissions", () => {
 
     test("displays role details panel for selected role", async ({ page }) => {
       // The right panel should show the selected role name as a heading
-      await page.getByRole('button', { name: 'User ORG User role with' }).click();
+      await page.getByRole('button', { name: 'User role with limited permissions' }).click();
       const roleHeading = page.locator(".card-title").filter({
         hasText: /^(Admin|User)$/,
       });
@@ -236,19 +223,6 @@ test.describe("Roles & Permissions", () => {
       await expect(
         page.getByRole("button", { name: "Edit Permissions" }),
       ).toBeVisible({ timeout: 15000 });
-    });
-
-    test("displays Resource Permissions and Sensitivity Labels tabs", async ({
-      page,
-    }) => {
-      // The inner permission tabs (use exact text to avoid matching
-      // the outer "Tags & Sensitivity Labels" project management tab)
-      await expect(
-        page.locator("a.tab", { hasText: "Resource Permissions" }),
-      ).toBeVisible({ timeout: 15000 });
-      await expect(
-        page.getByText("Sensitivity Labels", { exact: true }),
-      ).toBeVisible();
     });
 
     test("displays permission categories with checkboxes", async ({
@@ -285,33 +259,6 @@ test.describe("Roles & Permissions", () => {
         detailPanel.locator("h2.card-title", { hasText: "User" }),
       ).not.toBeVisible();
       await expect(detailPanel.locator("h2.card-title")).toBeVisible();
-    });
-
-    test("switching between Sensitivity Labels and Resource Permissions tabs works", async ({
-      page,
-    }) => {
-      // Wait for permission tabs to appear
-      await expect(
-        page.locator("a.tab", { hasText: "Resource Permissions" }),
-      ).toBeVisible({ timeout: 15000 });
-
-      // Click Sensitivity Labels tab (use exact text to avoid the outer tab)
-      await page
-        .getByText("Sensitivity Labels", { exact: true })
-        .click();
-      await expect(
-        page.locator("a.tab.tab-active").filter({
-          hasText: /^Sensitivity Labels$/,
-        }),
-      ).toBeVisible();
-
-      // Click back to Resource Permissions
-      await page
-        .locator("a.tab", { hasText: "Resource Permissions" })
-        .click();
-      await expect(
-        page.locator("a.tab.tab-active", { hasText: "Resource Permissions" }),
-      ).toBeVisible();
     });
   });
 

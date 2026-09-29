@@ -1,4 +1,4 @@
-import { test, expect, Page } from "../fixtures";
+import { test, expect, type Page } from "../fixtures";
 import { sysAdmin, orgAdminA, projectAdminX, standardUserX, ORGS, PROJECTS } from "../deeplynx-config";
 
 // Each describe block below acts as a different account to verify that
@@ -7,14 +7,18 @@ import { sysAdmin, orgAdminA, projectAdminX, standardUserX, ORGS, PROJECTS } fro
 //
 // sysAdmin and orgAdminA have no provisioned project of their own, so
 // actingProject is used to put them on a project dashboard — otherwise
-// "Project Settings" would never be reachable to check for either of them.
+// the project management link would never be reachable for either of them.
 
 async function openUserMenu(page: Page) {
   await page.getByRole("button", { name: "User menu" }).click();
 }
 
-const siteManagementLink = (page: Page) => page.locator('a[href="/site_management"]');
-const organizationManagementLink = (page: Page) => page.locator('a[href="/organization_management"]');
+const siteManagementLink = (page: Page) =>
+  page.locator('a[href="/site_management"]');
+const organizationManagementLink = (page: Page) =>
+  page.getByTestId("nav-organization-management");
+const projectManagementLink = (page: Page) =>
+  page.getByTestId("nav-project-management");
 
 // SysAdmin Acting
 test.describe("SysAdmin settings visibility", () => {
@@ -30,7 +34,7 @@ test.describe("SysAdmin settings visibility", () => {
   });
 
   test("sees the project settings link", async ({ page }) => {
-    await expect(page.getByRole("link", { name: "Project Settings" })).toBeVisible();
+    await expect(projectManagementLink(page)).toBeVisible();
   });
 });
 
@@ -48,7 +52,7 @@ test.describe("Org admin settings visibility", () => {
   });
 
   test("sees the project settings link", async ({ page }) => {
-    await expect(page.getByRole("link", { name: "Project Settings" })).toBeVisible();
+    await expect(projectManagementLink(page)).toBeVisible();
   });
 });
 
@@ -66,7 +70,7 @@ test.describe("Project admin settings visibility", () => {
   });
 
   test("sees the project settings link", async ({ page }) => {
-    await expect(page.getByRole("link", { name: "Project Settings" })).toBeVisible();
+    await expect(projectManagementLink(page)).toBeVisible();
   });
 });
 
@@ -78,6 +82,6 @@ test.describe("Standard user settings visibility", () => {
     await openUserMenu(page);
     await expect(siteManagementLink(page)).not.toBeVisible();
     await expect(organizationManagementLink(page)).not.toBeVisible();
-    await expect(page.getByRole("link", { name: "Project Settings" })).not.toBeVisible();
+    await expect(projectManagementLink(page)).not.toBeVisible();
   });
 });

@@ -9,7 +9,7 @@ test.describe("Project Insight", () => {
   });
   test.beforeEach(async ({ page }) => {
     // Navigate to Project Insight via sidebar
-    await page.locator("aside a", { hasText: "Insight" }).click();
+    await page.locator("aside a", { hasText: "AI Chat" }).click();
     await page.waitForURL(/\/project_insight/);
     // Wait for the heading to confirm client-side render is done.
     // The Project Insight page has multiple async gates (org + project context

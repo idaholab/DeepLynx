@@ -146,7 +146,7 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
 
   const handleOrganizationSwitch = useCallback(
     (org: OrganizationResponseDto) => {
-      if (org.id === organization?.organizationId) return; // already selected — no-op
+      if (String(org.id) === String(organization?.organizationId)) return; // already selected — no-op
 
       clearProject();
 
@@ -209,13 +209,14 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
             onSwitch={handleOrganizationSwitch}
           />
 
-          {/* Project switcher */}
-          <div className="dropdown min-w-0 group relative z-0 focus-within:z-[110]">
-            <div
-              tabIndex={0}
-              role="button"
-              className="flex items-center gap-1.5 min-w-0 cursor-pointer py-1.5 px-3 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
-            >
+            {/* Project switcher */}
+            <div className="dropdown min-w-0 group relative z-0 focus-within:z-[110]">
+              <div
+                tabIndex={0}
+                role="button"
+                data-testid="project-select-header"
+                className="flex items-center gap-1.5 min-w-0 cursor-pointer py-1.5 px-3 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
+              >
               <span className="text-sm font-medium text-neutral-content truncate max-w-40">
                 {project?.projectName ?? "Select Project"}
               </span>
@@ -255,29 +256,37 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                   </li>
                 ) : (
                   <>
-                    {visibleProjects.map((proj) => (
+                  {visibleProjects.map((proj) => {
+                    const isCurrent =
+                      project?.projectId != null &&
+                      String(project.projectId) === String(proj.id);
+
+                    return (
                       <li key={proj.id} className="w-full block">
                         <a
+                          data-testid="project-switcher-option"
+                          data-project-id={proj.id}
+                          data-current={isCurrent}
                           onClick={() => handleProjectSwitch(proj)}
                           className={`flex items-center gap-2 !w-full max-w-full ${
-                            project?.projectId === proj.id
-                              ? "active bg-info/60"
-                              : ""
+                            isCurrent ? "active bg-info/60" : ""
                           }`}
                         >
                           <div className="min-w-0 flex-1 overflow-hidden">
-                            <div className="font-medium truncate">
-                              {proj.name}
-                            </div>
+                            <div className="font-medium truncate">{proj.name}</div>
                           </div>
-                          {project?.projectId === proj.id && (
-                            <span className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content">
+                          {isCurrent && (
+                            <span
+                              data-testid="project-switcher-current-badge"
+                              className="badge badge-sm shrink-0 whitespace-nowrap !text-base-content"
+                            >
                               {t.translations.CURRENT}
                             </span>
                           )}
                         </a>
                       </li>
-                    ))}
+                    );
+                  })}
                     {hiddenProjectCount > 0 && (
                       <li className="menu-title justify-center">
                         <span className="text-xs text-base-content/50">
