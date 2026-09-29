@@ -181,6 +181,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
               <>
                 <li>
                   <Link
+                    data-testid="nav-upload-center"
                     href="/upload_center"
                     onClick={(e) => handleItemClick("/upload_center", e)}
                     className={getItemClass("/upload_center")}
