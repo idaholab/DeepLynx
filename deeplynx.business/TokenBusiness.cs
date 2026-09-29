@@ -397,6 +397,36 @@ public class TokenBusiness : ITokenBusiness
             .ToPaginatedAsync(paginatedRequestDto);
     }
 
+    /// <summary>
+    /// Admin only: List all API keys belonging to a specific service account, ordered by ID.
+    /// Accessible by Project, Org, or SysAdmin.
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service account belongs to</param>
+    /// <param name="projectId">ID of the project the service account belongs to</param>
+    /// <param name="serviceAccountId">ID of the service account to list keys for</param>
+    /// <param name="paginatedRequestDto">(optional) Pagination parameters; if null, all matching keys are returned unpaginated</param>
+    /// <returns>A paginated list of API keys, ordered by ID</returns>
+    async Task<PaginatedResponse<string>> ITokenBusiness.GetAllServiceAccountKeysPaginated(
+        long organizationId, long projectId, long serviceAccountId, PaginatedRequestDto paginatedRequestDto)
+    {
+        // Middleware ensures the requesting user is an admin and a member of the provided org and project.
+        // Now ensure the service account in question belongs to that same org and project.
+        var isValidServiceAccount = await _context.Users
+            .AnyAsync(u => u.Id == serviceAccountId
+                           && u.AccountType == AccountType.Service
+                           && u.ProjectMembers.Any(pm => pm.ProjectId == projectId)
+                           && u.OrganizationUsers.Any(om => om.OrganizationId == organizationId));
+
+        if (!isValidServiceAccount)
+            throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
+
+        return await _context.ApiKeys
+            .Where(r => r.UserId == serviceAccountId)
+            .OrderBy(k => k.Id)
+            .Select(k => k.Key)
+            .ToPaginatedAsync(paginatedRequestDto);
+    }
+
     #region Deprecated
 
     /// <summary>
