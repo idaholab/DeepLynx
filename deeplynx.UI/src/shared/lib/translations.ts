@@ -403,6 +403,9 @@ export const translations = {
       DELETE_ALL_FILTERS: "Delete all filters",
       DELETE_ORGANIZATION: "Delete Organization",
       DELETE_ROLE: "Delete Role",
+      DELETE_SERVICE_ACCOUNT: "Delete service account",
+      DELETE_SERVICE_ACCOUNT_CONFIRM: "Are you sure you want to delete this service account? This will permanently remove it and revoke all of its API keys. This action cannot be undone.",
+      DELETE_SERVICE_ACCOUNT_WARNING: "Permanently delete this service account and revoke all of its API keys. This action cannot be undone.",
       DELETING: "Deleting...",
       DESCRIPTION: "Description",
       DESCRIPTION_OPTIONAL: "Description (optional)",
@@ -446,6 +449,7 @@ export const translations = {
       EDIT_TAG: "Edit Tag",
       EDIT_SELECTED_CLASS_COMPARE_LINKED_RELATIONSHIPS:
         "Edit the selected class, then compare its linked relationships.",
+      EDIT_SERVICE_ACCOUNT: "Edit Service Account",
       EXAMPLE_ASSET: "Example: Asset",
       EXAMPLE_INSTALLED_IN: "Example: Installed In",
       EDIT_USER: "Edit User",
@@ -2002,6 +2006,8 @@ export const translations = {
       SERVICE_ACCOUNT_CREATED_SUCCESS:
         "Service account created successfully! Keep these credentials somewhere safe:",
       SERVICE_ACCOUNT_CREATION_FAILED: "Service account creation failed.",
+      SERVICE_ACCOUNT_DELETED_SUCCESS: "Service account deleted.",
+      SERVICE_ACCOUNT_DELETE_FAILED: "Service account deletion failed.",
       ASSIGNED_USERS: "Assigned Users",
       ASSIGN_USERS: "Assign Users",
       LABEL_ACCESS_BEHAVIOR: "Access behavior",
@@ -2812,6 +2818,9 @@ export const translations = {
       DELETE_ALL_FILTERS: "Eliminar todos los filtros",
       DELETE_ORGANIZATION: "Eliminar Organización",
       DELETE_ROLE: "Eliminar Rol",
+      DELETE_SERVICE_ACCOUNT: "Eliminar cuenta de servicio.",
+      DELETE_SERVICE_ACCOUNT_CONFIRM: "¿Está seguro de que desea eliminar esta cuenta de servicio? Esto la eliminará permanentemente y revocará todas sus claves de API. Esta acción no se puede deshacer.",
+      DELETE_SERVICE_ACCOUNT_WARNING: "Eliminar permanentemente esta cuenta de servicio y revocar todas sus claves de API. Esta acción no se puede deshacer.",
       DELETING: "Eliminando...",
       DESCRIPTION: "Descripción",
       DESCRIPTION_OPTIONAL: "Descripción (opcional)",
@@ -2875,6 +2884,7 @@ export const translations = {
       EVENTS: "Eventos",
       EDIT_SELECTED_CLASS_COMPARE_LINKED_RELATIONSHIPS:
         "Edita la clase seleccionada y compara sus relaciones vinculadas.",
+      EDIT_SERVICE_ACCOUNT: "Editar cuenta de servicio",
       EXAMPLE_ASSET: "Ejemplo: Activo",
       EXAMPLE_INSTALLED_IN: "Ejemplo: Instalado en",
       EDIT_GROUP_DETAILS: "Editar detalles del grupo",
@@ -4498,6 +4508,8 @@ export const translations = {
       SERVICE_ACCOUNT_CREATED_SUCCESS:
         "¡Cuenta de servicio creada exitosamente! Guarde estas credenciales en un lugar seguro:",
       SERVICE_ACCOUNT_CREATION_FAILED: "Error al crear la cuenta de servicio.",
+      SERVICE_ACCOUNT_DELETED_SUCCESS: "Cuenta de servicio eliminada.",
+      SERVICE_ACCOUNT_DELETE_FAILED: "No se pudo eliminar la cuenta de servicio.",
       ASSIGNED_USERS: "Usuarios asignados",
       ASSIGN_USERS: "Asignar usuarios",
       LABEL_ACCESS_BEHAVIOR: "Comportamiento de acceso",

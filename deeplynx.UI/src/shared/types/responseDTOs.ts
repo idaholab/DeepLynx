@@ -493,6 +493,12 @@ export type ProjectMemberResponseDto = {
   isProjectAdmin?: boolean;
 };
 
+export interface ServiceAccountApiKeyResponseDto {
+  id: number;
+  key: string;
+  createdAt?: string;
+}
+
 export type AiModelConfigResponseDto = {
   id: number;
   organizationId: number;

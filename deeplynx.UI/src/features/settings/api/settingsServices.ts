@@ -70,6 +70,53 @@ export async function createServiceAccountApiKey(
 }
 
 /**
+ * Get all API keys for a service account. 
+ * @param organizationId - The ID of the organization
+ * @param projectId - The ID of the project
+ * @param serviceAccountId - The ID of the service account
+ */
+export async function getServiceAccountApiKeys(
+  organizationId: number,
+  projectId: number,
+  serviceAccountId: number
+): Promise<string[]> {
+  try {
+    const res = await api.get<PaginatedResponse<string>>(
+      `/organizations/${organizationId}/projects/${projectId}/service/${serviceAccountId}/keys`,
+      { params: { pageSize: -1 } }
+    );
+    return res.data.items;
+  } catch (error) {
+    console.error(`Error fetching API keys for service account ${serviceAccountId}:`, error);
+    throw error;
+  }
+}
+
+/**
+ * Delete a single API key belonging to a service account.
+ * @param organizationId - The ID of the organization
+ * @param projectId - The ID of the project
+ * @param serviceAccountId - The ID of the service account
+ * @param key - The value of the API key to delete
+ */
+export async function deleteServiceAccountApiKey(
+  organizationId: number,
+  projectId: number,
+  serviceAccountId: number,
+  key: string
+): Promise<boolean> {
+  try {
+    const res = await api.delete(
+      `/organizations/${organizationId}/projects/${projectId}/keys/service/${serviceAccountId}/${encodeURIComponent(key)}`
+    );
+    return res.data;
+  } catch (error) {
+    console.error(`Error deleting API key for service account ${serviceAccountId}:`, error);
+    throw error;
+  }
+}
+
+/**
  * Delete an API key
  * @param key - API key to be deleted
  * @returns Promise with success message

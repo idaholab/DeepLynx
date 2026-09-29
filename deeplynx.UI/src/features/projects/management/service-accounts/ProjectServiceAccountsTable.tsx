@@ -18,11 +18,20 @@ import {
 } from "@/shared/types/responseDTOs";
 import { getAllUsers } from "@/shared/api/userServices";
 import { getAllRoles } from "@/shared/api/roleServices";
-import { addServiceAccountToProject, getProjectMembers } from "@/shared/api/projectsServices";
-import { createServiceAccountApiKey } from "@/features/settings/api/settingsServices";
+import { addServiceAccountToProject, 
+  getProjectMembers, 
+  updateServiceAccount, 
+  deleteServiceAccount 
+} from "@/shared/api/projectsServices";
+import { 
+  createServiceAccountApiKey,
+  getServiceAccountApiKeys,
+  deleteServiceAccountApiKey
+ } from "@/features/settings/api/settingsServices";
 import CreateServiceAccountView from "./CreateServiceAccountView";
+import UpdateServiceAccountView from "./UpdateServiceAccountView";
 
-type ServiceAccountsView = "list" | "create";
+type ServiceAccountsView = "list" | "create" | "update";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -65,6 +74,19 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
   const [projectRoles, setProjectRoles] = useState<RoleResponseDto[]>([]);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
+  
+  const [selectedAccount, setSelectedAccount] = useState<ServiceAccountRow | null>(null);
+  const [editAccountName, setEditAccountName] = useState("");
+  const [editIsProjectAdmin, setEditIsProjectAdmin] = useState(false);
+  const [editSelectedRoleId, setEditSelectedRoleId] = useState("");
+  const [editRoleSearchTerm, setEditRoleSearchTerm] = useState("");
+  const [saveLoading, setSaveLoading] = useState(false);
+  const [deleteAccountLoading, setDeleteAccountLoading] = useState(false);
+
+  const [apiKeys, setApiKeys] = useState<string[]>([]);
+  const [apiKeysLoading, setApiKeysLoading] = useState(false);
+  const [generateKeyLoading, setGenerateKeyLoading] = useState(false);
+  const [deleteKeyLoading, setDeleteKeyLoading] = useState<string | null>(null);
 
   const resetCreateViewState = () => {
     setNewAccountName("");
@@ -165,6 +187,145 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
     }
   };
 
+  const openUpdateView = async (account: ServiceAccountRow) => {
+    setSelectedAccount(account);
+    setEditAccountName(account.name);
+    setEditIsProjectAdmin(account.isProjectAdmin);
+    setEditRoleSearchTerm("");
+    setView("update");
+
+    if (!organizationId || !projectId) return;
+
+    setRolesLoading(true);
+    setApiKeysLoading(true);
+    try {
+      const [{ items }, keys] = await Promise.all([
+        getAllRoles(organizationId, projectId),
+        getServiceAccountApiKeys(organizationId, projectId, account.id),
+      ]);
+      setProjectRoles(items);
+
+      // ASSUMPTION: ProjectMemberResponseDto only exposes the role's name, not
+      // its id, so the account's current role is matched by name against the
+      // freshly-loaded role list. Breaks if two roles in the project share a
+      // name — ideally the backend exposes roleId directly on the member DTO.
+      const matchedRole = items.find((r) => r.name === account.role);
+      setEditSelectedRoleId(matchedRole ? matchedRole.id.toString() : "");
+      setApiKeys(keys);
+    } catch (error) {
+      console.error("Failed to load data for service account update:", error);
+      toast.error(t.translations.UNABLE_TO_LOAD_SERVICE_ACCOUNTS);
+    } finally {
+      setRolesLoading(false);
+      setApiKeysLoading(false);
+    }
+  };
+
+  const cancelUpdateView = () => {
+    setView("list");
+    setSelectedAccount(null);
+  };
+
+  const handleToggleEditProjectAdmin = () => {
+    setEditIsProjectAdmin((prev) => !prev);
+    setEditSelectedRoleId("");
+  };
+
+  const handleSaveServiceAccount = async () => {
+    if (!organizationId || !projectId || !selectedAccount) return;
+
+    setSaveLoading(true);
+    try {
+      await updateServiceAccount(organizationId, projectId, selectedAccount.id, {
+        name: editAccountName.trim(),
+        roleId: editIsProjectAdmin ? undefined : Number(editSelectedRoleId),
+        isProjectAdmin: editIsProjectAdmin,
+      });
+
+      setView("list");
+      setSelectedAccount(null);
+      await loadServiceAccounts();
+      toast.success(t.translations.SERVICE_ACCOUNT_CREATED_SUCCESS);
+    } catch (error) {
+      console.error("Failed to update service account:", error);
+      toast.error(t.translations.SERVICE_ACCOUNT_CREATION_FAILED);
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
+  const handleGenerateNewKey = async () => {
+    if (!organizationId || !projectId || !selectedAccount) return;
+
+    setGenerateKeyLoading(true);
+    try {
+      const { apiKey, apiSecret } = await createServiceAccountApiKey(
+        organizationId,
+        projectId,
+        selectedAccount.id,
+      );
+
+      toast.success(
+        (toastInstance) => (
+          <ToastInfoModal
+            title={t.translations.API_KEYPAIR_CREATED_SUCCESS}
+            toastId={toastInstance.id}
+            infoDisplay={[`Key: ${apiKey}`, `Secret: ${apiSecret}`]}
+          />
+        ),
+        { duration: Infinity, style: { maxWidth: "none" } },
+      );
+
+      const keys = await getServiceAccountApiKeys(organizationId, projectId, selectedAccount.id);
+      setApiKeys(keys);
+    } catch (error) {
+      console.error("Failed to generate new API key:", error);
+      toast.error(t.translations.API_KEYPAIR_CREATION_FAILED);
+    } finally {
+      setGenerateKeyLoading(false);
+    }
+  };
+
+  const handleDeleteKey = async (key: string) => {
+    if (!organizationId || !projectId || !selectedAccount) return;
+
+    setDeleteKeyLoading(key);
+    try {
+      await deleteServiceAccountApiKey(organizationId, projectId, selectedAccount.id, key);
+      setApiKeys((prev) => prev.filter((k) => k !== key));
+    } catch (error) {
+      console.error("Failed to delete API key:", error);
+      toast.error(t.translations.API_KEYPAIR_DELETION_FAILED);
+    } finally {
+      setDeleteKeyLoading(null);
+    }
+  };
+
+  // PLACEHOLDER CONFIRMATION: replace window.confirm with your existing modal
+  // pattern if you have one (the pagination-migration notes mention
+  // SiteOrganizationManagement already uses a modal + onDeleted-callback flow
+  // for a similar destructive action — worth reusing here for consistency).
+  const handleDeleteServiceAccount = async () => {
+    if (!organizationId || !projectId || !selectedAccount) return;
+
+    const confirmed = window.confirm(t.translations.DELETE_SERVICE_ACCOUNT_CONFIRM);
+    if (!confirmed) return;
+
+    setDeleteAccountLoading(true);
+    try {
+      await deleteServiceAccount(organizationId, projectId, selectedAccount.id);
+      setView("list");
+      setSelectedAccount(null);
+      await loadServiceAccounts();
+      toast.success(t.translations.SERVICE_ACCOUNT_DELETED_SUCCESS);
+    } catch (error) {
+      console.error("Failed to delete service account:", error);
+      toast.error(t.translations.SERVICE_ACCOUNT_DELETE_FAILED);
+    } finally {
+      setDeleteAccountLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadServiceAccounts();
   }, [loadServiceAccounts]);
@@ -224,7 +385,7 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
   return (
     <div className="p-6">
       <div className="card bg-base-100 border border-primary">
-        <div className="card-body">
+        <div className="card-body">=
           {view === "create" ? (
             <CreateServiceAccountView
               accountName={newAccountName}
@@ -240,6 +401,30 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
               onToggleProjectAdmin={handleToggleProjectAdmin}
               onChangeSelectedRole={setSelectedRoleId}
               onChangeRoleSearchTerm={setRoleSearchTerm}
+            />
+          ) : view === "update" && selectedAccount ? (
+            <UpdateServiceAccountView
+              accountName={editAccountName}
+              isProjectAdmin={editIsProjectAdmin}
+              selectedRoleId={editSelectedRoleId}
+              roleSearchTerm={editRoleSearchTerm}
+              roles={projectRoles}
+              rolesLoading={rolesLoading}
+              saveLoading={saveLoading}
+              apiKeys={apiKeys}
+              apiKeysLoading={apiKeysLoading}
+              generateKeyLoading={generateKeyLoading}
+              deleteKeyLoading={deleteKeyLoading}
+              deleteAccountLoading={deleteAccountLoading}
+              onCancel={cancelUpdateView}
+              onSave={handleSaveServiceAccount}
+              onChangeAccountName={setEditAccountName}
+              onToggleProjectAdmin={handleToggleEditProjectAdmin}
+              onChangeSelectedRole={setEditSelectedRoleId}
+              onChangeRoleSearchTerm={setEditRoleSearchTerm}
+              onGenerateNewKey={handleGenerateNewKey}
+              onDeleteKey={handleDeleteKey}
+              onDeleteServiceAccount={handleDeleteServiceAccount}
             />
           ) : (
             <>
@@ -313,7 +498,7 @@ const ProjectServiceAccountsTable = ({ project }: Props) => {
                           <td className="text-right">
                             <button
                               className="btn btn-outline btn-xs sm:btn-sm"
-                              disabled
+                              onClick={() => openUpdateView(account)}
                             >
                               {t.translations.MANAGE}
                             </button>

@@ -438,6 +438,58 @@ export async function addServiceAccountToProject(
 }
 
 /**
+ * Update a service account's name, role, and/or project admin status.
+ * @param organizationId - The ID of the organization
+ * @param projectId - The ID of the project
+ * @param serviceAccountId - The ID of the service account
+ * @param data - dto containing the updated name, roleId, and isProjectAdmin
+ */
+export async function updateServiceAccount(
+  organizationId: number,
+  projectId: number,
+  serviceAccountId: number,
+  data: {
+    name?: string;
+    roleId?: number;
+    isProjectAdmin?: boolean;
+  }
+): Promise<UserResponseDto> {
+  try {
+    const res = await api.put(
+      `/organizations/${organizationId}/projects/${projectId}/serviceAccount/${serviceAccountId}`,
+      data
+    );
+    return res.data;
+  } catch (error) {
+    console.error(`Error updating service account ${serviceAccountId}:`, error);
+    throw error;
+  }
+}
+
+
+/**
+ * Permanently delete a service account.
+ * @param organizationId - The ID of the organization
+ * @param projectId - The ID of the project
+ * @param serviceAccountId - The ID of the service account
+ */
+export async function deleteServiceAccount(
+  organizationId: number,
+  projectId: number,
+  serviceAccountId: number
+): Promise<boolean> {
+  try {
+    const res = await api.delete(
+      `/organizations/${organizationId}/projects/${projectId}/serviceAccount/${serviceAccountId}`
+    );
+    return res.data;
+  } catch (error) {
+    console.error(`Error deleting service account ${serviceAccountId}:`, error);
+    throw error;
+  }
+}
+
+/**
  * Update a member's role in a project
  * @param organizationId - The ID of the organization
  * @param projectId - The ID of the project
