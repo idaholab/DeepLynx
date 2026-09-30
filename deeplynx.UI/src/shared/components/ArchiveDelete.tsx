@@ -16,18 +16,31 @@ const ArchiveDelete: React.FC<ArchiveDeleteProps> = ({
   itemName,
   onConfirm,
 }) => {
+  // Local state
   const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
   const { t } = useLanguage();
 
+  // Derived values
   const isArchive = actionType === "archive";
   const capitalizedAction = actionType === "archive" ? "Archive" : "Delete";
+  const requiredPhrase = actionType;
+  const isConfirmTextValid =
+    confirmText.trim().toLowerCase() === requiredPhrase;
+
+  // Modal helpers
+  const closeConfirm = () => {
+    setShowConfirm(false);
+    setConfirmText("");
+  };
 
   const handleConfirm = async () => {
+    if (!isConfirmTextValid) return;
     setIsLoading(true);
     try {
       await onConfirm();
-      setShowConfirm(false);
+      closeConfirm();
     } catch (error) {
       console.error(`${actionType} failed:`, error);
     } finally {
@@ -37,6 +50,7 @@ const ArchiveDelete: React.FC<ArchiveDeleteProps> = ({
 
   return (
     <div>
+      {/* Inline card: icon, title, description, and the button that opens the confirm modal */}
       <div
         className={`border ${isArchive ? "border-orange-200 bg-orange-600/5" : "border-red-200 bg-red-600/5"
           } rounded-lg p-4 max-w-2xl`}
@@ -77,9 +91,11 @@ const ArchiveDelete: React.FC<ArchiveDeleteProps> = ({
         </button>
       </div>
 
+      {/* Confirm modal: overlay shown after the button above is clicked */}
       {showConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-xl">
+            {/* Modal header: icon, title, and warning message */}
             <div className="flex items-start gap-3">
               <div
                 className={`${isArchive ? "bg-orange-100" : "bg-red-100"
@@ -105,15 +121,32 @@ const ArchiveDelete: React.FC<ArchiveDeleteProps> = ({
                 </h3>
                 <p className="text-sm text-black mt-2">
                   {isArchive
-                    ? t.translations.ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_THIS_PROJECT_RESTORE_LATER
-                    : t.translations.ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_PROJECT}
+                    ? t.translations.ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE
+                    : t.translations.ARE_YOU_SURE_YOU_WANT_TO_DELETE}
                 </p>
               </div>
             </div>
 
+            {/* Confirmation input: user must type the required phrase to enable the action button */}
+            <div className="mt-4">
+              <label className="text-sm text-black">
+                Type <span className="font-semibold">{requiredPhrase}</span>{" "}
+                to confirm
+              </label>
+              <input
+                type="text"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                placeholder={requiredPhrase}
+                disabled={isLoading}
+                className="mt-1 w-full px-3 py-2 border border-base-300 rounded-lg text-black text-sm focus:outline-none focus:ring-2 disabled:opacity-50"
+              />
+            </div>
+
+            {/* Modal actions: cancel or confirm */}
             <div className="flex gap-3 mt-6 justify-end">
               <button
-                onClick={() => setShowConfirm(false)}
+                onClick={closeConfirm}
                 disabled={isLoading}
                 className="px-4 py-2 text-black border border-base-300 rounded-lg font-medium hover:bg-base-200/70 hover:border-base-200/50 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -121,7 +154,7 @@ const ArchiveDelete: React.FC<ArchiveDeleteProps> = ({
               </button>
               <button
                 onClick={handleConfirm}
-                disabled={isLoading}
+                disabled={isLoading || !isConfirmTextValid}
                 className={`px-4 py-2 ${isArchive ? "bg-orange-600 hover:bg-orange-700" : "bg-red-600 hover:bg-red-700"
                   } text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
               >
