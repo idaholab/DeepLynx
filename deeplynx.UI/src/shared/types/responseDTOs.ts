@@ -576,3 +576,18 @@ export type AirflowDagRunResponseDto = {
   note?: string | null;
   bundle_version?: string | null;
 };
+
+export type ProvenanceRecordResponseDto = {
+  id: number;
+  recordId: number;
+  historicalRecordId: number;
+  organizationId: number;
+  projectId: number;
+  provId: string;
+  fileContentHash: string | null;
+  provenanceJson: string;
+  signature: string | null;
+  previousHash: string | null;
+  chainHash: string | null;
+  createdAt: string;
+}
