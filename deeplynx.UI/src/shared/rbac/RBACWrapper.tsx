@@ -29,7 +29,9 @@ export function RBACWrapper({ children }: Props) {
   const routeProjectId = pathname?.match(
     /^\/(?:project|project_management)\/(\d+)(?:\/|$)/,
   )?.[1];
-  const projectId = normalizeId(project?.projectId ?? routeProjectId);
+  
+  // Prioritizes the route project ID before the session project ID
+  const projectId = normalizeId(routeProjectId ?? project?.projectId);
 
   if (!hasLoadedOrganization || !hasLoadedProject) {
     return null;
