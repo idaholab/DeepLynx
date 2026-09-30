@@ -4,7 +4,6 @@
 import { isAxiosError } from "axios";
 import api from "@/core/api/api";
 import {
-  HistoricalRecordResponseDto,
   ProvenanceHistoryResponseDto,
   ProvenanceRecordResponseDto,
 } from "@/shared/types/responseDTOs";
@@ -15,12 +14,9 @@ import {
   ProvenanceRecordNotFoundError,
   ProvenanceServiceError,
 } from "@/features/records/types/provenanceTypes";
-import { getHistoricalRecord } from "@/features/records/api/historicalRecordServices";
 
 /**
- * Parse a provenance record's JSON-LD string into the PROV-O graph nodes
- * it describes (the @graph array), so callers get a usable object instead
- * of raw text.
+ * Parse a provenance record's JSON-LD string into the PROV-O graph nodes it describes.
  */
 function parseProvenanceGraph(provenanceJson: string): ProvenanceGraphNode[] {
   let parsed: unknown;
@@ -78,8 +74,7 @@ function toTypedError(error: unknown, fallbackMessage: string): Error {
 }
 
 /**
- * Get the full provenance history for a record (every provenance event
- * recorded against it, most recent first), with each record's
+ * Get the full provenance history for a record, with each record's
  * provenanceJson parsed into its PROV-O graph.
  * @param organizationId - The ID of the organization
  * @param projectId - The ID of the project to which the record belongs

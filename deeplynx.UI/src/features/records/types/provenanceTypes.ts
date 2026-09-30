@@ -1,10 +1,7 @@
 import { ProvenanceRecordResponseDto } from "@/shared/types/responseDTOs";
 
 /**
- * A single node in a W3C PROV-O JSON-LD graph (an entity, activity, or
- * agent). Every node has an @id and @type, plus namespaced properties
- * (nexus:*, prov:*) whose shape depends on the node's type - see
- * ProvenanceBusiness.BuildProvenanceRecord for the exact nodes emitted.
+ * A single node in a W3C PROV-O JSON-LD graph.
  */
 export type ProvenanceGraphNode = {
   "@id": string;
@@ -13,8 +10,7 @@ export type ProvenanceGraphNode = {
 
 /**
  * A ProvenanceRecordResponseDto with provenanceJson parsed from its
- * JSON-LD string into the PROV-O graph nodes it describes (the @graph
- * array), rather than left as raw text.
+ * JSON-LD string into the PROV-O graph nodes it describes.
  */
 export type ParsedProvenanceRecord = Omit<
   ProvenanceRecordResponseDto,
