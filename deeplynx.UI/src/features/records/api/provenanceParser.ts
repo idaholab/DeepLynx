@@ -19,7 +19,7 @@ export function parseProvenanceGraph(provenanceJson: string): ProvenanceGraphNod
 }
 
 /**
- * Converts record to one with a parsed provenance string
+ * Converts record to one with a parsed provenance graph.
  */
 export function toParsedProvenanceRecord(
   dto: ProvenanceRecordResponseDto
