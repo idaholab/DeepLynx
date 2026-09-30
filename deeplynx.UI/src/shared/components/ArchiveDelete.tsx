@@ -25,7 +25,7 @@ const ArchiveDelete: React.FC<ArchiveDeleteProps> = ({
   // Derived values
   const isArchive = actionType === "archive";
   const capitalizedAction = actionType === "archive" ? "Archive" : "Delete";
-  const requiredPhrase = `${actionType} ${itemType.toLowerCase()}`;
+  const requiredPhrase = actionType;
   const isConfirmTextValid =
     confirmText.trim().toLowerCase() === requiredPhrase;
 
