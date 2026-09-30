@@ -533,7 +533,7 @@ export default function RecordHistoryTab({
     return (
       <div className="card mt-4 border border-base-300/50 bg-base-100 shadow-sm">
         <div className="card-body">
-          <h3 className="card-title">{t.translations.RECORD_HISTORY}</h3>
+          <h3 className="card-title">{t.translations.PROVENANCE}</h3>
           <p className="opacity-80">
             {t.translations.NO_HISTORICAL_VERSIONS_FOUND_FOR_RECORD}
           </p>

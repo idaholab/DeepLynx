@@ -1789,7 +1789,7 @@ export const translations = {
       RECORD_COLLECTION: "Record Collection",
       RECORD_DESCRIPTION: "Record Description",
       RECORD_FILE_UPDATED_SUCCESSFULLY: "Record file updated successfully.",
-      RECORD_HISTORY: "Record History",
+      PROVENANCE: "Provenance",
       RECORD_HISTORY_ARCHIVED_LABEL: "Archived:",
       RECORD_HISTORY_CHANGED: "Changed",
       RECORD_HISTORY_CHANGED_SUBTREE: "Changed subtree",
@@ -4299,7 +4299,7 @@ export const translations = {
       RECORD_DESCRIPTION: "Descripción del registro",
       RECORD_FILE_UPDATED_SUCCESSFULLY:
         "El archivo del registro se actualizó correctamente.",
-      RECORD_HISTORY: "Historial del registro",
+      PROVENANCE: "Procedencia",
       RECORD_HISTORY_ARCHIVED_LABEL: "Archivado:",
       RECORD_HISTORY_CHANGED: "Cambiado",
       RECORD_HISTORY_CHANGED_SUBTREE: "Subárbol con cambios",

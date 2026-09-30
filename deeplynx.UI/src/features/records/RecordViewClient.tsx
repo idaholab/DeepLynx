@@ -1338,8 +1338,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     },
     {
       label:
-        (t.translations as Record<string, string>).RECORD_HISTORY ||
-        "Record History",
+        (t.translations as Record<string, string>).PROVENANCE ||
+        "Provenance",
       content: (
         <RecordHistoryTab
           organizationId={organization.organizationId as number}
