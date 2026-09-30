@@ -24,28 +24,3 @@ export type ProvenanceHistoryResult = {
   message: string | null;
   records: ParsedProvenanceRecord[];
 };
-
-/**
- * Thrown when the API returns a 404 (KeyNotFoundException) for a
- * provenance or historical-record lookup.
- */
-export class ProvenanceRecordNotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ProvenanceRecordNotFoundError";
-  }
-}
-
-/**
- * Thrown for any other failed provenance or historical-record request
- * (e.g. a 500), or when a provenance record's JSON-LD can't be parsed.
- */
-export class ProvenanceServiceError extends Error {
-  constructor(
-    message: string,
-    public readonly status?: number
-  ) {
-    super(message);
-    this.name = "ProvenanceServiceError";
-  }
-}
