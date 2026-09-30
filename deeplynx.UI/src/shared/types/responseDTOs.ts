@@ -590,4 +590,9 @@ export type ProvenanceRecordResponseDto = {
   previousHash: string | null;
   chainHash: string | null;
   createdAt: string;
-}
+};
+
+export type ProvenanceHistoryResponseDto = {
+  message: string | null;
+  records: ProvenanceRecordResponseDto[];
+};
