@@ -340,7 +340,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
               width={150}
               className="w-full max-w-[7rem] h-auto"
             />
-            <span className="text-xs font-bold text-base-200/50">v0.8.0</span>
+            <span className="text-xs font-bold text-primary-content/50">v0.8.0</span>
           </div>
         </div>
       </aside>
