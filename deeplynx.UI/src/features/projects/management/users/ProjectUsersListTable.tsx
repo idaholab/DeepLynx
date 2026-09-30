@@ -58,20 +58,20 @@ const ProjectUsersListTable: React.FC<ProjectUsersListTableProps> = ({
           ) : (
             tableData.map((row) => (
               <tr key={`${row.memberType}-${row.memberId}`} className="hover">
-                <td className="flex gap-2">
-                  <div>{row.name || "—"}</div>
-                  {(row.isProjectAdmin || row.role) && (
-                    <div
-                      className={[
-                        "badge badge-sm",
-                        row.isProjectAdmin
-                          ? "badge-warning"
-                          : "badge-info",
-                      ].join(" ")}
-                    >
-                      {row.isProjectAdmin ? "Admin" : row.role}
-                    </div>
-                  )}
+                <td>
+                  <div className="flex items-center gap-2">
+                    <div>{row.name || "—"}</div>
+                    {(row.isProjectAdmin || row.role) && (
+                      <div
+                        className={[
+                          "badge badge-sm",
+                          row.isProjectAdmin ? "badge-warning" : "badge-info",
+                        ].join(" ")}
+                      >
+                        {row.isProjectAdmin ? "Admin" : row.role}
+                      </div>
+                    )}
+                  </div>
                 </td>
 
                 <td className="capitalize">
