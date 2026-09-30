@@ -88,7 +88,7 @@ function toTypedError(error: unknown, fallbackMessage: string): Error {
  * @throws {ProvenanceRecordNotFoundError} if no record exists with that ID (404)
  * @throws {ProvenanceServiceError} for any other failure (e.g. a 500)
  */
-export async function getRecordProvenanceHistory(
+export async function getProvenanceHistory(
   organizationId: number,
   projectId: number,
   recordId: number
@@ -107,37 +107,6 @@ export async function getRecordProvenanceHistory(
     throw toTypedError(
       error,
       `Failed to get provenance history for record ${recordId}`
-    );
-  }
-}
-
-/**
- * Get a historical record by ID, with no point-in-time resolution.
- *
- * NOTE: the backend does not yet expose a lookup by a historical record's
- * own primary key. This calls the existing GET
- * .../records/historical/{recordId} route with no pointInTime, which
- * resolves by HistoricalRecords.RecordId, not by the row's own Id - so it
- * is only correct for the historicalRecordId values this feature deals in
- * today. Once a real by-PK endpoint exists, point this at that instead.
- * @param organizationId - The ID of the organization
- * @param projectId - The ID of the project to which the record belongs
- * @param historicalRecordId - The ID of the historical record to retrieve
- * @returns Promise with the HistoricalRecordResponseDto
- * @throws {ProvenanceRecordNotFoundError} if no historical record exists with that ID (404)
- * @throws {ProvenanceServiceError} for any other failure (e.g. a 500)
- */
-export async function getHistoricalRecordByHistoricalId(
-  organizationId: number,
-  projectId: number,
-  historicalRecordId: number
-): Promise<HistoricalRecordResponseDto> {
-  try {
-    return await getHistoricalRecord(organizationId, projectId, historicalRecordId);
-  } catch (error) {
-    throw toTypedError(
-      error,
-      `Failed to get historical record ${historicalRecordId}`
     );
   }
 }
