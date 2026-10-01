@@ -58,10 +58,7 @@ const GENERATED_BY_KEYS = ["prov:wasGeneratedBy", "wasGeneratedBy"];
 const GENERATED_KEYS = ["prov:generated", "generated"];
 const LABEL_KEYS = ["prov:label", "rdfs:label", "label", "name", "foaf:name"];
 
-function getFirstDefined(
-  node: ProvenanceGraphNode,
-  keys: string[],
-): unknown {
+function getFirstDefined(node: ProvenanceGraphNode, keys: string[]): unknown {
   for (const key of keys) {
     if (key in node) return (node as Record<string, unknown>)[key];
   }
@@ -142,8 +139,6 @@ function summarizeActivity(
   const agentNode = findNodeById(nodes, agentRefs[0]);
   const actor = nodeLabel(agentNode) || FALLBACK_ACTOR_LABEL;
 
-  // Derived files can be expressed either on the entity (wasGeneratedBy ->
-  // activity) or on the activity (generated -> entity); check both.
   const fileEntities = nodes.filter(isFileEntityNode);
   const viaEntity = fileEntities.filter((entity) => {
     const genRefs = resolveRefs(getFirstDefined(entity, GENERATED_BY_KEYS));
@@ -246,8 +241,9 @@ function summarizeRecord(nodes: ProvenanceGraphNode[]): RecordSummary {
 
 // ---------------------------------------------------------------------------
 // Small local replacement for RecordHistorySnapshotPropertiesCard
-// (see assumption 7 — that component's props don't fit arbitrary entity
-// attributes, so this renders the flattened field map directly instead).
+// (that component's props are typed for HistoricalRecordResponseDto and
+// don't fit arbitrary entity attributes, so this renders the flattened
+// field map directly instead).
 // ---------------------------------------------------------------------------
 
 function EntityFieldsCard({
@@ -297,6 +293,9 @@ interface Props {
 
 const COMPARE_MODE: CompareMode = "manual" as CompareMode;
 
+const ROW_TOP_INSET = "pt-3"; // content column
+const LEADING_STUB_HEIGHT = "h-3"; // marker column, same length as pt-3
+
 export default function RecordProvenanceTimeline({
   organizationId,
   projectId,
@@ -310,6 +309,7 @@ export default function RecordProvenanceTimeline({
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  // Nothing selected on load — user picks primary/comparison by clicking.
   const [primaryIndex, setPrimaryIndex] = useState<number | null>(null);
   const [comparisonIndex, setComparisonIndex] = useState<number | null>(null);
 
@@ -511,46 +511,79 @@ export default function RecordProvenanceTimeline({
     return { selected, rest };
   }, [records, primaryIndex, comparisonIndex]);
 
-  const renderRow = (index: number) => {
+  const renderRow = (index: number, isFirst: boolean, isLast: boolean) => {
     const record = records[index];
     const summary = recordSummaries[index].activity;
     const isPrimary = index === primaryIndex;
     const isComparison = index === comparisonIndex;
+    const isSelected = isPrimary || isComparison;
     const isCurrent = index === 0;
+    const hasActor = summary.actor && summary.actor !== FALLBACK_ACTOR_LABEL;
+
+    const dotColorClass = isPrimary
+      ? "bg-primary border-primary"
+      : isComparison
+        ? "bg-accent border-accent"
+        : "bg-base-100 border-base-300";
+    const cardColorClass = isPrimary
+      ? "bg-primary/10"
+      : isComparison
+        ? "bg-accent/10"
+        : "hover:bg-base-200";
 
     return (
       <button
         key={`${record.id}-${record.createdAt}`}
         type="button"
         onClick={() => handleRowClick(index)}
-        className={`w-full text-left rounded-lg border p-3 mb-2 transition-colors ${
-          isPrimary
-            ? "border-primary bg-primary/10"
-            : isComparison
-              ? "border-secondary bg-secondary/10"
-              : "border-base-300/50 bg-base-100 hover:bg-base-200"
-        }`}
+        className={`w-full text-left flex items-stretch gap-3 px-3 rounded-lg transition-colors ${cardColorClass}`}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col items-center w-4 shrink-0">
+          {!isFirst && (
+            <span
+              className={`w-px ${LEADING_STUB_HEIGHT} bg-base-300 pointer-events-none`}
+            />
+          )}
+          <span
+            className={`w-3 h-3 rounded-full border-2 shrink-0 pointer-events-none ${dotColorClass}`}
+          />
+          {!isLast && (
+            <span className="w-px flex-1 bg-base-300 pointer-events-none" />
+          )}
+        </div>
+
+        <div className={`flex-1 min-w-0 ${ROW_TOP_INSET} pb-3`}>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium">{summary.label}</span>
-            {isCurrent && <span className="badge badge-sm badge-outline">Current</span>}
-            {isPrimary && <span className="badge badge-sm badge-primary">Primary</span>}
-            {isComparison && (
-              <span className="badge badge-sm badge-secondary">Comparison</span>
+            <span className="font-semibold">{summary.label}</span>
+            {hasActor && !isSelected && (
+              <span className="text-sm opacity-60">by {summary.actor}</span>
             )}
+            {isComparison && (
+              <span className="badge badge-sm badge-outline">Comparing</span>
+            )}
+          </div>
+
+          {isSelected && (
+            <div className="text-sm opacity-60 mt-0.5">
+              {summary.actor} ·{" "}
+              {formatRecordHistoryDate(record.createdAt, placeholderValue)}
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 flex-wrap mt-1.5">
             {summary.derivedFileCount > 0 && (
               <span className="badge badge-sm badge-ghost">
                 {summary.derivedFileCount} derived file
                 {summary.derivedFileCount > 1 ? "s" : ""}
               </span>
             )}
+            {isCurrent && (
+              <span className="badge badge-sm badge-success badge-outline">
+                Current
+              </span>
+            )}
           </div>
-          <span className="text-xs opacity-70 whitespace-nowrap">
-            {formatRecordHistoryDate(record.createdAt, placeholderValue)}
-          </span>
         </div>
-        <div className="text-sm opacity-80 mt-1">{summary.actor}</div>
       </button>
     );
   };
@@ -605,12 +638,20 @@ export default function RecordProvenanceTimeline({
 
             <div className="max-h-[32rem] overflow-y-auto relative">
               {orderedIndices.selected.length > 0 && (
-                <div className="sticky top-0 z-10 bg-base-100 pb-1">
-                  {orderedIndices.selected.map((i) => renderRow(i))}
-                  <div className="border-b border-base-300/50 mb-2" />
+                <div className="sticky top-0 z-10 bg-base-100">
+                  {orderedIndices.selected.map((i, pos) =>
+                    renderRow(
+                      i,
+                      pos === 0,
+                      pos === orderedIndices.selected.length - 1,
+                    ),
+                  )}
+                  <div className="border-b border-base-300/50 mb-1" />
                 </div>
               )}
-              {orderedIndices.rest.map((i) => renderRow(i))}
+              {orderedIndices.rest.map((i, pos) =>
+                renderRow(i, pos === 0, pos === orderedIndices.rest.length - 1),
+              )}
             </div>
           </div>
         </div>
