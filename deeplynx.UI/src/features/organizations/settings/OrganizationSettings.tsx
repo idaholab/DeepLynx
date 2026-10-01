@@ -22,7 +22,7 @@ import DeleteStorageModal from "@/shared/components/DeleteStorageModal";
 import ArchiveStorageModal from "@/shared/components/ArchiveStorageModal";
 import { useLanguage } from "@/core/providers/Language";
 import Image from "next/image";
-import OrganizationInsightModelConfigurationSection from "./components/OrganizationInsightModelConfigurationSection";
+import OrganizationInsightModelConfigurationSection from "./components/OrganizationAiModelConfigurationSection";
 import {
   ORGANIZATION_THEMES,
   resolveOrganizationTheme,

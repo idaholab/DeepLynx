@@ -35,7 +35,7 @@ import {
 } from "@/shared/types/requestDTOs";
 import ProjectSettingsLeftColumn from "./components/ProjectSettingsLeftColumn";
 import StorageSettingsSection from "@/shared/components/StorageSettingsSection";
-import ProjectInsightModelConfigurationSection from "./components/ProjectInsightModelConfigurationSection";
+import ProjectInsightModelConfigurationSection from "./components/ProjectAiModelConfigurationSection";
 import CreateStorageModal from "./components/CreateStorageModal";
 import EditStorageModal from "./components/EditStorageModal";
 import DeleteStorageModal from "@/shared/components/DeleteStorageModal";
