@@ -10,7 +10,7 @@ import GenericTable from "@/shared/components/GenericTable";
 import Link from "next/link";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
-import { projectManagementPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 const TeamMembersWidget: React.FC = () => {
   const [users, setUsers] = useState<ProjectMemberResponseDto[]>([]);
@@ -92,10 +92,10 @@ const TeamMembersWidget: React.FC = () => {
             {t.translations.TEAM_MEMBERS}
           </h2>
           <Link
-            href={projectManagementPath(
-              organization?.organizationId ?? "",
-              project?.projectId ?? "",
-            )}
+            href={paths.projectManagement({
+              orgId: organization?.organizationId ?? "",
+              projectId: project?.projectId ?? "",
+            })}
             className="btn btn-outline btn-secondary"
           >
             {t.translations.MANAGE}

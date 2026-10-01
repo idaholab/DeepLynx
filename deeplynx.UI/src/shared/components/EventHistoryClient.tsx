@@ -16,7 +16,7 @@ import {
 } from "@/shared/api/eventServices";
 import ProjectDropdown from "@/shared/components/ProjectDropdown";
 import { useLanguage } from "@/core/providers/Language";
-import { projectPath, recordPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 type Props = {
   initialProjects: { id: string; name: string }[];
@@ -254,7 +254,7 @@ const EventsHistoryClient = ({ initialProjects, initialSelectedProjects }: Props
       sortable: false,
       cell: (row) => (
         <Link
-          href={projectPath(organization?.organizationId ?? "", row.projectId)}
+          href={paths.project({ orgId: organization?.organizationId ?? "", projectId: row.projectId })}
           className="text-base-content hover:underline"
         >
           {row.projectName}
@@ -282,11 +282,11 @@ const EventsHistoryClient = ({ initialProjects, initialSelectedProjects }: Props
         if (row.entityType === "record") {
           return (
             <Link
-              href={recordPath(
-                organization?.organizationId ?? "",
-                row.projectId,
-                row.entityId ?? "",
-              )}
+              href={paths.record({
+                orgId: organization?.organizationId ?? "",
+                projectId: row.projectId,
+                recordId: row.entityId ?? "",
+              })}
               className="text-base-content hover:underline"
             >
               {row.entityName}

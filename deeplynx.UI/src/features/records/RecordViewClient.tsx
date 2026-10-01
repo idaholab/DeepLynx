@@ -37,12 +37,7 @@ import ArchiveDelete from "@/shared/components/ArchiveDelete";
 // Types & Context
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import {
-  dataSchemaPath,
-  latticeDecisionsPath,
-  projectPath,
-  recordPath,
-} from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import {
   createClass,
   getAllClasses,
@@ -756,7 +751,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
       render: (row) =>
         row.relatedRecordId ? (
           <Link
-            href={recordPath(organizationId ?? "", projectId, row.relatedRecordId)}
+            href={paths.record({ orgId: organizationId ?? "", projectId, recordId: row.relatedRecordId })}
             className="text-primary hover:text-primary-content hover:underline"
           >
             {row.relatedRecordName ||
@@ -838,7 +833,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
       );
 
       handleSelect(Number(result))
-      router.push(latticeDecisionsPath(organization.organizationId, projectId));
+      router.push(paths.latticeDecisions({ orgId: organization.organizationId, projectId }));
     } catch (error: any) {
       if (error?.response?.status === 400) {
         toast(t.translations.LATTICE_EMBEDDINGS_GENERATING, { icon: "⏳" });
@@ -1214,7 +1209,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     { text: t.translations.LATTICE_STEP_EMBED },
     {
       text: t.translations.LATTICE_STEP_ONTOLOGY,
-      href: dataSchemaPath(organizationId ?? "", projectId),
+      href: paths.dataSchema({ orgId: organizationId ?? "", projectId }),
     },
     { text: t.translations.LATTICE_STEP_MODE },
     { text: t.translations.LATTICE_STEP_TRIGGER },
@@ -1252,7 +1247,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
                     recordId as number,
                     true,
                   );
-                  window.location.href = projectPath(organization.organizationId, projectId);
+                  window.location.href = paths.project({ orgId: organization.organizationId, projectId });
                 }
               }}
             />
@@ -1649,7 +1644,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
                         )}
                       </button>
                       <Link
-                        href={latticeDecisionsPath(organizationId ?? "", projectId)}
+                        href={paths.latticeDecisions({ orgId: organizationId ?? "", projectId })}
                         className="btn btn-ghost btn-sm"
                       >
                         {t.translations.LATTICE_VIEW_EXTRACTIONS}

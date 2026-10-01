@@ -6,7 +6,7 @@ import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import RoleSettings from "@/features/projects/components/ProjectSettingsTable/ProjectTables/RoleSettings";
 import { useRouter } from "next/navigation";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { projectSettingsPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 type Props = {
     projectId: string | string[];
@@ -19,7 +19,7 @@ export default function RoleSettingsClient({ projectId }: Props) {
 
     const handleReturnToRoles = () => {
         router.push(
-            `${projectSettingsPath(organization?.organizationId ?? "", String(projectId ?? ""))}?tab=Roles`,
+            `${paths.projectSettings({ orgId: organization?.organizationId ?? "", projectId: String(projectId ?? "") })}?tab=Roles`,
         );
     };
 

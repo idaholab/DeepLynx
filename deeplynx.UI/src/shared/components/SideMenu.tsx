@@ -11,17 +11,7 @@ import { useOrganizationSession } from "@/core/providers/OrganizationSessionProv
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { getNexusScalarUrl } from "@/shared/lib/apiVersion";
 import { OrgAdminRoute, ProjectAdminRoute } from "@/shared/rbac/RBACComponents";
-import {
-  organizationPath,
-  allRecordsPath,
-  uploadCenterPath,
-  recordCollectionsPath,
-  projectInsightPath,
-  latticeDecisionsPath,
-  dataSchemaPath,
-  projectPath,
-  projectManagementPath,
-} from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 import {
   AdjustmentsHorizontalIcon,
@@ -92,7 +82,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
   const isDisabled = (targetPath: string) => {
     // Upload is disabled when the organization has file transfer disabled
     if (
-      targetPath === uploadCenterPath(orgId, projectId) &&
+      targetPath === paths.uploadCenter({ orgId, projectId }) &&
       organization?.disableFileTransfer
     )
       return true;
@@ -162,9 +152,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
             <OrgAdminRoute>
               <li>
                 <Link
-                  href={organizationPath(orgId)}
-                  onClick={(e) => handleItemClick(organizationPath(orgId), e)}
-                  className={getItemClass(organizationPath(orgId))}
+                  href={paths.organization({ orgId })}
+                  onClick={(e) => handleItemClick(paths.organization({ orgId }), e)}
+                  className={getItemClass(paths.organization({ orgId }))}
                 >
                   <AdjustmentsHorizontalIcon className="size-4" />
                   <p
@@ -181,9 +171,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
           <ul className="mt-1 space-y-1">
             <li>
               <Link
-                href={allRecordsPath(orgId)}
-                onClick={(e) => handleItemClick(allRecordsPath(orgId), e)}
-                className={getItemClass(allRecordsPath(orgId))}
+                href={paths.allRecords({ orgId })}
+                onClick={(e) => handleItemClick(paths.allRecords({ orgId }), e)}
+                className={getItemClass(paths.allRecords({ orgId }))}
               >
                 <MagnifyingGlassIcon className="size-4" />
                 <p className="ml-1.5">{t.translations.SEARCH}</p>
@@ -195,9 +185,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
                 <li>
                   <Link
                     data-testid="nav-upload-center"
-                    href={uploadCenterPath(orgId, projectId)}
-                    onClick={(e) => handleItemClick(uploadCenterPath(orgId, projectId), e)}
-                    className={getItemClass(uploadCenterPath(orgId, projectId))}
+                    href={paths.uploadCenter({ orgId, projectId })}
+                    onClick={(e) => handleItemClick(paths.uploadCenter({ orgId, projectId }), e)}
+                    className={getItemClass(paths.uploadCenter({ orgId, projectId }))}
                   >
                     <ArrowUpTrayIcon className="size-4" />
                     <p className="ml-1.5">{t.translations.UPLOAD}</p>
@@ -206,9 +196,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
 
                 <li>
                   <Link
-                    href={recordCollectionsPath(orgId, projectId)}
-                    onClick={(e) => handleItemClick(recordCollectionsPath(orgId, projectId), e)}
-                    className={getItemClass(recordCollectionsPath(orgId, projectId))}
+                    href={paths.recordCollections({ orgId, projectId })}
+                    onClick={(e) => handleItemClick(paths.recordCollections({ orgId, projectId }), e)}
+                    className={getItemClass(paths.recordCollections({ orgId, projectId }))}
                   >
                     <DocumentDuplicateIcon className="size-4" />
                     <p className="ml-1.5">{t.translations.RECORD_COLLECTIONS}</p>
@@ -219,9 +209,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
                   <>
                     <li>
                       <Link
-                        href={projectInsightPath(orgId, projectId)}
-                        onClick={(e) => handleItemClick(projectInsightPath(orgId, projectId), e)}
-                        className={getItemClass(projectInsightPath(orgId, projectId))}
+                        href={paths.projectInsight({ orgId, projectId })}
+                        onClick={(e) => handleItemClick(paths.projectInsight({ orgId, projectId }), e)}
+                        className={getItemClass(paths.projectInsight({ orgId, projectId }))}
                       >
                         <ChatBubbleLeftEllipsisIcon className="size-4" />
                         <p className="ml-1.5">{t.translations.AI_CHAT}</p>
@@ -230,9 +220,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
 
                     <li>
                       <Link
-                        href={latticeDecisionsPath(orgId, projectId)}
-                        onClick={(e) => handleItemClick(latticeDecisionsPath(orgId, projectId), e)}
-                        className={getItemClass(latticeDecisionsPath(orgId, projectId))}
+                        href={paths.latticeDecisions({ orgId, projectId })}
+                        onClick={(e) => handleItemClick(paths.latticeDecisions({ orgId, projectId }), e)}
+                        className={getItemClass(paths.latticeDecisions({ orgId, projectId }))}
                       >
                         <ShareIcon className="size-4" />
                         <p className="ml-1.5">{t.translations.KNOWLEDGE_GRAPH}</p>
@@ -243,9 +233,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
 
                 <li>
                   <Link
-                    href={dataSchemaPath(orgId, projectId)}
-                    onClick={(e) => handleItemClick(dataSchemaPath(orgId, projectId), e)}
-                    className={getItemClass(dataSchemaPath(orgId, projectId))}
+                    href={paths.dataSchema({ orgId, projectId })}
+                    onClick={(e) => handleItemClick(paths.dataSchema({ orgId, projectId }), e)}
+                    className={getItemClass(paths.dataSchema({ orgId, projectId }))}
                   >
                     <TableCellsIcon className="size-4" />
                     <p className="ml-1.5">{t.translations.CLASSES_AND_RELATIONSHIPS}</p>
@@ -263,10 +253,10 @@ const SideMenu: React.FC<SideMenuProps> = ({
                 <li>
                   <Link
                     data-testid="nav-project-dashboard"
-                    href={projectPath(orgId, projectId)}
+                    href={paths.project({ orgId, projectId })}
                     prefetch={false}
-                    onClick={(e) => handleItemClick(projectPath(orgId, projectId), e)}
-                    className={getItemClass(projectPath(orgId, projectId))}
+                    onClick={(e) => handleItemClick(paths.project({ orgId, projectId }), e)}
+                    className={getItemClass(paths.project({ orgId, projectId }))}
                   >
                     <HomeIcon className="size-4" />
                     <p
@@ -280,11 +270,11 @@ const SideMenu: React.FC<SideMenuProps> = ({
                     <Link
                       aria-label="Project Management"
                       data-testid="nav-project-management"
-                      href={projectManagementPath(orgId, projectId)}
+                      href={paths.projectManagement({ orgId, projectId })}
                       onClick={(e) =>
-                        handleItemClick(projectManagementPath(orgId, projectId), e)
+                        handleItemClick(paths.projectManagement({ orgId, projectId }), e)
                       }
-                      className={getItemClass(projectManagementPath(orgId, projectId))}
+                      className={getItemClass(paths.projectManagement({ orgId, projectId }))}
                     >
                       <SquaresPlusIcon className="size-4" />
                       <p className="ml-1.5">{t.translations.MANAGEMENT}</p>

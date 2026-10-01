@@ -1,7 +1,7 @@
 "use client";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { projectPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CreateProjectRequestDto } from "@/shared/types/requestDTOs";
@@ -58,7 +58,7 @@ const CreateProject = ({
         onClose();
       }, 1000);
 
-      router.push(projectPath(organization?.organizationId ?? "", data?.id ?? ""));
+      router.push(paths.project({ orgId: organization?.organizationId ?? "", projectId: data?.id ?? "" }));
     } catch (error) {
       console.error("Failed to create project", error);
       setToastType("error");

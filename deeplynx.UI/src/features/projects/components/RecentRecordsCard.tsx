@@ -1,7 +1,7 @@
 "use client";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { recordPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState, useMemo } from "react";
 import CatalogViewSkeleton from "./skeletons/CatalogViewSkeleton";
@@ -213,7 +213,7 @@ function RecordView({ record, activeClassNames }: RecordViewProps) {
 
     const handleRecordClick = () => {
         if (record.id == null || record.projectId == null) return;
-        router.push(recordPath(organization?.organizationId ?? "", record.projectId, record.id));
+        router.push(paths.record({ orgId: organization?.organizationId ?? "", projectId: record.projectId, recordId: record.id }));
     };
 
     const normalizedClassName =

@@ -9,7 +9,7 @@ import {
   clickToBrowse,
   deleteRecordIfExists,
 } from "../helpers/upload-helpers";
-import { recordPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 test.describe("Timeseries Viewer", () => {
   test.use({
@@ -51,7 +51,7 @@ test.describe("Timeseries Viewer", () => {
 
     // Navigate directly to the record's page, then open its Plot tab
     // (Timeseries Viewer is no longer a standalone sidebar page/route).
-    await page.goto(recordPath(orgId, createdRecord.projectId, createdRecord.recordId));
+    await page.goto(paths.record({ orgId, projectId: createdRecord.projectId, recordId: createdRecord.recordId }));
 
     await page.getByText('Plot', { exact: true }).click();
   });

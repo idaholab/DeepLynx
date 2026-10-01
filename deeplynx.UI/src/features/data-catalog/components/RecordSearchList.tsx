@@ -8,7 +8,7 @@ import Skeleton from "react-loading-skeleton";
 import { QueryRecordViewResponseDto, TagResponseDto } from "@/shared/types/responseDTOs";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { recordPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
 
@@ -221,11 +221,11 @@ const RecordSearchList: React.FC<ListViewProps> = ({
                                     className="p-6 hover:bg-base-200/50 cursor-pointer transition-colors"
                                     onClick={() =>
                                         router.push(
-                                            recordPath(
-                                                organization?.organizationId ?? "",
-                                                record.projectId ?? "",
-                                                record.id ?? "",
-                                            )
+                                            paths.record({
+                                                orgId: organization?.organizationId ?? "",
+                                                projectId: record.projectId ?? "",
+                                                recordId: record.id ?? "",
+                                            })
                                         )
                                     }
                                 >
