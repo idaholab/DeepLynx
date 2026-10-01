@@ -84,12 +84,18 @@ function findNodeById(
 // PROV-O node classification
 // ---------------------------------------------------------------------------
 
-/** ASSUMPTION (3): local-name -> display label for specific activity actions. */
 const ACTIVITY_LABELS: Record<string, string> = {
-  RecordCreated: "Record created",
-  MetadataUpdated: "Metadata updated",
-  FileReplaced: "File replaced",
-  RecordUpdated: "Record updated",
+  "create-record": "Record created",
+  "update-record": "Record updated",
+  "update-file-content-hash": "File replaced",
+  "attach-tag": "Tag attached",
+  "detach-tag": "Tag detached",
+  "attach-label": "Label attached",
+  "detach-label": "Label detached",
+  "archive-record": "Record archived",
+  "unarchive-record": "Record unarchived",
+  "delete-record": "Record deleted",
+  "request-embedding": "Embedding requested",
 };
 
 const FALLBACK_ACTIVITY_LABEL = "Record updated";
@@ -125,15 +131,12 @@ function summarizeActivity(
   activityNode: ProvenanceGraphNode | undefined,
 ): ActivitySummary {
   if (!activityNode) {
-    return {
-      label: FALLBACK_ACTIVITY_LABEL,
-      actor: FALLBACK_ACTOR_LABEL,
-      derivedFileCount: 0,
-    };
+    return { label: FALLBACK_ACTIVITY_LABEL, actor: FALLBACK_ACTOR_LABEL, derivedFileCount: 0 };
   }
 
-  const activityTypeName = localName(activityNode["@type"]);
-  const label = ACTIVITY_LABELS[activityTypeName] || FALLBACK_ACTIVITY_LABEL;
+  const activity = getFirstDefined(activityNode, ["nexus:action"]);
+  const label =
+    (typeof activity === "string" && ACTIVITY_LABELS[activity]) || FALLBACK_ACTIVITY_LABEL;
 
   const agentRefs = resolveRefs(getFirstDefined(activityNode, ASSOCIATED_WITH_KEYS));
   const agentNode = findNodeById(nodes, agentRefs[0]);
