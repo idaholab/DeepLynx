@@ -699,12 +699,12 @@ export default function ProjectInsightClientView() {
                 <BetaBadge size="sm" />
                 {isQueryModelUnavailable && (
                   <span className="badge badge-warning badge-sm">
-                    Query model unavailable
+                    LLM unavailable
                   </span>
                 )}
                 {isUploadModelUnavailable && (
                   <span className="badge badge-warning badge-sm">
-                    Upload/OCR model unavailable
+                    VLM/OCR unavailable
                   </span>
                 )}
                 {isEmbeddingModelUnavailable && (

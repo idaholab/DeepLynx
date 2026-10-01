@@ -44,25 +44,19 @@ const ProjectManagementClient = ({
   const [labels, setLabels] = useState<SensitivityLabelsDto[]>([]);
   const [permissions, setPermissions] = useState(projectPermissions);
 
-  useEffect(() => {    
+  useEffect(() => {
     if (!editingProject?.id || !editingProject?.name) {
       return;
     }
 
     loadLabels();
-
-    if (
-      sessionProject?.projectId?.toString() === editingProject.id.toString() &&
-      sessionProject.projectName === editingProject.name
-    ) {
-      return;
-    }
+    
 
     setProject({
       projectId: editingProject.id.toString(),
       projectName: editingProject.name,
     });
-  }, [editingProject?.id, editingProject?.name, sessionProject, setProject]);
+  }, [editingProject?.id, editingProject?.name, setProject]);
 
   const handleTabChange = (label: string) => {
     setActiveTab(label);

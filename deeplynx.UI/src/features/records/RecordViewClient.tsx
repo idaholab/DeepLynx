@@ -1339,8 +1339,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     },
     {
       label:
-        (t.translations as Record<string, string>).RECORD_HISTORY ||
-        "Record History",
+        (t.translations as Record<string, string>).PROVENANCE ||
+        "Provenance",
       content: (
         <RecordHistoryTab
           organizationId={organization.organizationId as number}
@@ -1713,12 +1713,12 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
                 </h1>
                 {isQueryModelUnavailable && (
                   <span className="badge badge-warning badge-sm">
-                    Query model unavailable
+                    LLM unavailable
                   </span>
                 )}
                 {isUploadModelUnavailable && (
                   <span className="badge badge-warning badge-sm">
-                    Upload/OCR model unavailable
+                    VLM/OCR unavailable
                   </span>
                 )}
                 {isEmbeddingModelUnavailable && (

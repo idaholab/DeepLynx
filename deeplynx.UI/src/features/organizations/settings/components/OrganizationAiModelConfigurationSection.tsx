@@ -7,7 +7,6 @@ import {
   CheckCircleIcon,
   CpuChipIcon,
   ExclamationTriangleIcon,
-  InformationCircleIcon,
   PencilIcon,
   PlusIcon,
   XMarkIcon,
@@ -31,9 +30,8 @@ import {
 
 type ModelTemplateTab = "defaults" | "manage";
 type ModelEditorMode = "create" | "edit";
-type OrganizationDefaultRole = "query" | "upload" | "embedding";
 
-interface OrganizationInsightModelTemplateSectionProps {
+interface OrganizationAiModelConfigurationSectionProps {
   organizationId?: number | string;
 }
 
@@ -45,11 +43,9 @@ interface ModelTemplateFormState {
   requiresToken: boolean;
 }
 
-interface OrganizationDefaultSelectionState {
-  query: number | null;
-  upload: number | null;
-  embedding: number | null;
-}
+type OrganizationDefaultSelectionState = Record<AiModelType, number | null>;
+
+const DEFAULT_MODEL_TYPES: AiModelType[] = ["llm", "vlm", "embedding"];
 
 const MODEL_PROVIDER_OPTIONS: Array<{
   label: string;
@@ -69,31 +65,27 @@ const DEFAULT_MODEL_TEMPLATE_FORM_STATE: ModelTemplateFormState = {
   requiresToken: false,
 };
 
+function resolveDefaultId(
+  organizationModelConfigs: AiModelConfigResponseDto[],
+  modelType: AiModelType,
+): number | null {
+  return (
+    organizationModelConfigs.find(
+      (modelConfig) =>
+        !modelConfig.isArchived &&
+        modelConfig.default &&
+        modelConfig.modelType === modelType,
+    )?.id ?? null
+  );
+}
+
 function buildOrganizationDefaultSelectionState(
   organizationModelConfigs: AiModelConfigResponseDto[],
 ): OrganizationDefaultSelectionState {
   return {
-    query:
-      organizationModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "llm",
-      )?.id ?? null,
-    upload:
-      organizationModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "vlm",
-      )?.id ?? null,
-    embedding:
-      organizationModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "embedding",
-      )?.id ?? null,
+    llm: resolveDefaultId(organizationModelConfigs, "llm"),
+    vlm: resolveDefaultId(organizationModelConfigs, "vlm"),
+    embedding: resolveDefaultId(organizationModelConfigs, "embedding"),
   };
 }
 
@@ -115,39 +107,10 @@ function buildModelTemplateOptionLabel(
   return `${modelConfig.modelName} (${modelConfig.modelProvider})${defaultLabel}`;
 }
 
-function getRoleModelType(
-  organizationDefaultRole: OrganizationDefaultRole,
-): AiModelType {
-  if (organizationDefaultRole === "upload") {
-    return "vlm";
-  }
 
-  if (organizationDefaultRole === "embedding") {
-    return "embedding";
-  }
-
-  return "llm";
-}
-
-function buildActiveModelConfigForRole(
-  organizationModelConfigs: AiModelConfigResponseDto[],
-  organizationDefaultRole: OrganizationDefaultRole,
-): AiModelConfigResponseDto | null {
-  const modelType = getRoleModelType(organizationDefaultRole);
-
-  return (
-    organizationModelConfigs.find(
-      (modelConfig) =>
-        !modelConfig.isArchived &&
-        modelConfig.default &&
-        modelConfig.modelType === modelType,
-    ) ?? null
-  );
-}
-
-export default function OrganizationInsightModelTemplateSection({
+export default function OrganizationAiModelConfigurationSection({
   organizationId,
-}: OrganizationInsightModelTemplateSectionProps) {
+}: OrganizationAiModelConfigurationSectionProps) {
   const { t } = useLanguage();
   const resolvedOrganizationId = useMemo(() => {
     if (organizationId === undefined || organizationId === null) {
@@ -169,8 +132,8 @@ export default function OrganizationInsightModelTemplateSection({
   >([]);
   const [selectedOrganizationDefaultIds, setSelectedOrganizationDefaultIds] =
     useState<OrganizationDefaultSelectionState>({
-      query: null,
-      upload: null,
+      llm: null,
+      vlm: null,
       embedding: null,
     });
   const [isLoadingModelConfigs, setIsLoadingModelConfigs] = useState(true);
@@ -246,12 +209,12 @@ export default function OrganizationInsightModelTemplateSection({
         );
       } catch (error) {
         console.error(
-          "Failed to load organization Insight model templates:",
+          "Failed to load organization AI model configurations:",
           error,
         );
         if (!hasCancelled) {
           toast.error(
-            t.translations.INSIGHT_ORGANIZATION_TEMPLATES_LOAD_FAILED,
+            t.translations.AI_MODEL_ORGANIZATION_CONFIGS_LOAD_FAILED,
           );
         }
       } finally {
@@ -268,7 +231,7 @@ export default function OrganizationInsightModelTemplateSection({
     };
   }, [
     resolvedOrganizationId,
-    t.translations.INSIGHT_ORGANIZATION_TEMPLATES_LOAD_FAILED,
+    t.translations.AI_MODEL_ORGANIZATION_CONFIGS_LOAD_FAILED,
   ]);
 
   async function refreshOrganizationModelTemplates() {
@@ -322,16 +285,14 @@ export default function OrganizationInsightModelTemplateSection({
       return;
     }
 
-    const changedOrganizationDefaultIds = (
-      ["query", "upload", "embedding"] as OrganizationDefaultRole[]
-    ).filter(
-      (organizationDefaultRole) =>
-        selectedOrganizationDefaultIds[organizationDefaultRole] !== null &&
-        selectedOrganizationDefaultIds[organizationDefaultRole] !==
-          activeOrganizationDefaultIds[organizationDefaultRole],
+    const changedModelTypes = DEFAULT_MODEL_TYPES.filter(
+      (modelType) =>
+        selectedOrganizationDefaultIds[modelType] !== null &&
+        selectedOrganizationDefaultIds[modelType] !==
+          activeOrganizationDefaultIds[modelType],
     );
 
-    if (changedOrganizationDefaultIds.length === 0) {
+    if (changedModelTypes.length === 0) {
       return;
     }
 
@@ -339,26 +300,26 @@ export default function OrganizationInsightModelTemplateSection({
 
     try {
       await Promise.all(
-        changedOrganizationDefaultIds.map((organizationDefaultRole) =>
+        changedModelTypes.map((modelType) =>
           updateOrganizationAiModelConfig(
             resolvedOrganizationId,
-            selectedOrganizationDefaultIds[organizationDefaultRole] as number,
+            selectedOrganizationDefaultIds[modelType] as number,
             { default: true },
           ),
         ),
       );
 
       await refreshOrganizationModelTemplates();
-      toast.success(t.translations.INSIGHT_ORGANIZATION_DEFAULTS_SAVED);
+      toast.success(t.translations.AI_MODEL_ORGANIZATION_DEFAULTS_SAVED);
     } catch (error) {
       console.error(
-        "Failed to save organization Insight model defaults:",
+        "Failed to save organization AI model defaults:",
         error,
       );
       toast.error(
         error instanceof Error
           ? error.message
-          : t.translations.INSIGHT_UNKNOWN_ERROR,
+          : t.translations.AI_MODEL_UNKNOWN_ERROR,
       );
     } finally {
       setIsSavingOrganizationDefaults(false);
@@ -375,7 +336,7 @@ export default function OrganizationInsightModelTemplateSection({
       !modelTemplateFormState.serverUrl.trim()
     ) {
       setModelTemplateSaveError(
-        t.translations.INSIGHT_MODEL_CONFIG_REQUIRED_FIELDS,
+        t.translations.AI_MODEL_CONFIG_REQUIRED_FIELDS,
       );
       return;
     }
@@ -415,16 +376,16 @@ export default function OrganizationInsightModelTemplateSection({
 
       await refreshOrganizationModelTemplates();
       closeModelEditor();
-      toast.success(t.translations.INSIGHT_MODEL_CONFIG_SAVED);
+      toast.success(t.translations.AI_MODEL_CONFIG_SAVED);
     } catch (error) {
       console.error(
-        "Failed to save organization Insight model template:",
+        "Failed to save organization AI model configuration:",
         error,
       );
       setModelTemplateSaveError(
         error instanceof Error
           ? error.message
-          : t.translations.INSIGHT_UNKNOWN_ERROR,
+          : t.translations.AI_MODEL_UNKNOWN_ERROR,
       );
     } finally {
       setIsSavingModelTemplate(false);
@@ -451,18 +412,18 @@ export default function OrganizationInsightModelTemplateSection({
       }
       toast.success(
         modelConfig.isArchived
-          ? t.translations.INSIGHT_MODEL_CONFIG_UNARCHIVED
-          : t.translations.INSIGHT_MODEL_CONFIG_ARCHIVED,
+          ? t.translations.AI_MODEL_CONFIG_UNARCHIVED
+          : t.translations.AI_MODEL_CONFIG_ARCHIVED,
       );
     } catch (error) {
       console.error(
-        "Failed to archive organization Insight model template:",
+        "Failed to archive organization AI model configuration:",
         error,
       );
       setModelTemplateSaveError(
         error instanceof Error
           ? error.message
-          : t.translations.INSIGHT_UNKNOWN_ERROR,
+          : t.translations.AI_MODEL_UNKNOWN_ERROR,
       );
     } finally {
       setIsArchivingModelTemplate(false);
@@ -472,38 +433,33 @@ export default function OrganizationInsightModelTemplateSection({
   const defaultSections = (
     [
       {
-        roleKey: "query" as const,
-        title: t.translations.INSIGHT_QUERY_MODEL,
+        modelType: "llm" as const,
+        title: t.translations.AI_MODEL_LLM,
         description:
-          t.translations.INSIGHT_ORGANIZATION_QUERY_DEFAULT_DESCRIPTION,
+          t.translations.AI_MODEL_ORGANIZATION_LLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "upload" as const,
-        title: t.translations.INSIGHT_UPLOAD_MODEL,
+        modelType: "vlm" as const,
+        title: t.translations.AI_MODEL_VLM,
         description:
-          t.translations.INSIGHT_ORGANIZATION_UPLOAD_DEFAULT_DESCRIPTION,
+          t.translations.AI_MODEL_ORGANIZATION_VLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "embedding" as const,
-        title: t.translations.INSIGHT_EMBEDDING_MODEL,
+        modelType: "embedding" as const,
+        title: t.translations.AI_MODEL_EMBEDDING,
         description:
-          t.translations.INSIGHT_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION,
+          t.translations.AI_MODEL_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION,
       },
     ] as const
-  ).map(({ roleKey, title, description }) => {
-    const modelType = getRoleModelType(roleKey);
-    const availableTemplatesForRole = activeOrganizationModelConfigs.filter(
+  ).map(({ modelType, title, description }) => {
+    const availableTemplatesForModelType = activeOrganizationModelConfigs.filter(
       (modelConfig) => modelConfig.modelType === modelType,
     );
-    const activeModelConfig = buildActiveModelConfigForRole(
-      availableModelConfigs,
-      roleKey,
-    );
-    const selectedDefaultId = selectedOrganizationDefaultIds[roleKey];
+    const selectedDefaultId = selectedOrganizationDefaultIds[modelType];
 
     return (
       <div
-        key={roleKey}
+        key={modelType}
         className="rounded-box border border-base-300 bg-base-100 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -519,33 +475,22 @@ export default function OrganizationInsightModelTemplateSection({
             onClick={() => openCreateModelEditor(modelType)}
           >
             <PlusIcon className="size-6" />
-            {t.translations.INSIGHT_CREATE_TEMPLATE}
+            {t.translations.AI_MODEL_CREATE_CONFIG}
           </button>
         </div>
 
         <div className="mt-4 space-y-3">
-          <div className="alert alert-info">
-            <InformationCircleIcon className="size-5" />
-            <span className="text-sm">
-              {t.translations.INSIGHT_CURRENT_ACTIVE_TEMPLATE}:{" "}
-              <strong>
-                {activeModelConfig?.modelName ??
-                  t.translations.INSIGHT_NO_ACTIVE_TEMPLATE}
-              </strong>
-            </span>
-          </div>
-
-          {availableTemplatesForRole.length === 0 ? (
+          {availableTemplatesForModelType.length === 0 ? (
             <div className="alert alert-warning">
               <ExclamationTriangleIcon className="size-5" />
               <span>
-                {t.translations.INSIGHT_NO_ORGANIZATION_TEMPLATES_FOR_ROLE}
+                {t.translations.AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_MODEL_TYPE}
               </span>
             </div>
           ) : (
             <label className="form-control">
               <span className="label-text mb-2 mr-2">
-                {t.translations.INSIGHT_ORGANIZATION_DEFAULT_TEMPLATE}
+                {t.translations.AI_MODEL_ORGANIZATION_DEFAULT_CONFIG}
               </span>
               <select
                 className="select select-bordered"
@@ -553,16 +498,16 @@ export default function OrganizationInsightModelTemplateSection({
                 onChange={(event) =>
                   setSelectedOrganizationDefaultIds((currentSelections) => ({
                     ...currentSelections,
-                    [roleKey]: event.target.value
+                    [modelType]: event.target.value
                       ? Number(event.target.value)
                       : null,
                   }))
                 }
               >
                 <option value="" disabled>
-                  {t.translations.INSIGHT_SELECT_ORGANIZATION_TEMPLATE}
+                  {t.translations.AI_MODEL_SELECT_ORGANIZATION_CONFIG}
                 </option>
-                {availableTemplatesForRole.map((modelConfig) => (
+                {availableTemplatesForModelType.map((modelConfig) => (
                   <option key={modelConfig.id} value={modelConfig.id}>
                     {buildModelTemplateOptionLabel(
                       modelConfig,
@@ -587,7 +532,7 @@ export default function OrganizationInsightModelTemplateSection({
           onClick={() => openCreateModelEditor("llm")}
         >
           <PlusIcon className="size-6" />
-          {t.translations.INSIGHT_CREATE_TEMPLATE}
+          {t.translations.AI_MODEL_CREATE_CONFIG}
         </button>
       </div>
 
@@ -595,9 +540,9 @@ export default function OrganizationInsightModelTemplateSection({
         {orderedOrganizationModelConfigs.length === 0 ? (
           <div className="text-center py-8 text-base-content/60">
             <CpuChipIcon className="size-20 mx-auto mb-2 opacity-50" />
-            <p>{t.translations.INSIGHT_NO_TEMPLATES_CREATED_YET}</p>
+            <p>{t.translations.AI_MODEL_NO_CONFIGS_CREATED_YET}</p>
             <p className="text-sm">
-              {t.translations.INSIGHT_CLICK_CREATE_TEMPLATE_TO_ADD_ONE}
+              {t.translations.AI_MODEL_CLICK_CREATE_CONFIG_TO_ADD_ONE}
             </p>
           </div>
         ) : (
@@ -622,7 +567,7 @@ export default function OrganizationInsightModelTemplateSection({
                       ) : null}
                       {modelConfig.requiresToken ? (
                         <span className="badge badge-secondary badge-sm">
-                          {t.translations.INSIGHT_REQUIRES_TOKEN}
+                          {t.translations.AI_MODEL_REQUIRES_TOKEN}
                         </span>
                       ) : null}
                       {modelConfig.isArchived ? (
@@ -652,8 +597,8 @@ export default function OrganizationInsightModelTemplateSection({
                       title={
                         modelConfig.isArchived
                           ? t.translations
-                              .INSIGHT_ARCHIVED_TEMPLATE_CANNOT_BE_EDITED
-                          : t.translations.INSIGHT_EDIT_TEMPLATE
+                              .AI_MODEL_ARCHIVED_CONFIG_CANNOT_BE_EDITED
+                          : t.translations.AI_MODEL_EDIT_CONFIG
                       }
                     >
                       <PencilIcon className="size-6" />
@@ -672,7 +617,7 @@ export default function OrganizationInsightModelTemplateSection({
                           ? t.translations.UNARCHIVE
                           : modelConfig.default
                             ? t.translations
-                                .INSIGHT_DEFAULT_TEMPLATE_CANNOT_BE_ARCHIVED
+                                .AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED
                             : t.translations.ARCHIVE
                       }
                     >
@@ -697,13 +642,13 @@ export default function OrganizationInsightModelTemplateSection({
               <div>
                 <h4 className="text-lg font-semibold text-base-content">
                   {modelEditorMode === "edit"
-                    ? t.translations.INSIGHT_EDIT_TEMPLATE
-                    : t.translations.INSIGHT_CREATE_TEMPLATE}
+                    ? t.translations.AI_MODEL_EDIT_CONFIG
+                    : t.translations.AI_MODEL_CREATE_CONFIG}
                 </h4>
                 <p className="mt-1 text-sm text-base-content/70">
                   {
                     t.translations
-                      .INSIGHT_ORGANIZATION_TEMPLATE_EDITOR_DESCRIPTION
+                      .AI_MODEL_ORGANIZATION_CONFIG_EDITOR_DESCRIPTION
                   }
                 </p>
               </div>
@@ -720,12 +665,12 @@ export default function OrganizationInsightModelTemplateSection({
           <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2">
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_MODEL_NAME}
+                {t.translations.AI_MODEL_NAME}
               </span>
               <input
                 type="text"
                 className="input input-bordered"
-                placeholder={t.translations.INSIGHT_MODEL_NAME_PLACEHOLDER}
+                placeholder={t.translations.AI_MODEL_NAME_PLACEHOLDER}
                 value={modelTemplateFormState.modelName}
                 onChange={(event) =>
                   setModelTemplateFormState((currentFormState) => ({
@@ -738,7 +683,7 @@ export default function OrganizationInsightModelTemplateSection({
 
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_MODEL_PROVIDER}
+                {t.translations.AI_MODEL_PROVIDER_LABEL}
               </span>
               <select
                 className="select select-bordered"
@@ -764,7 +709,7 @@ export default function OrganizationInsightModelTemplateSection({
 
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_MODEL_TYPE}
+                {t.translations.AI_MODEL_TYPE_LABEL}
               </span>
               <select
                 className="select select-bordered"
@@ -784,12 +729,12 @@ export default function OrganizationInsightModelTemplateSection({
 
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_SERVER_URL}
+                {t.translations.AI_MODEL_SERVER_URL}
               </span>
               <input
                 type="text"
                 className="input input-bordered"
-                placeholder={t.translations.INSIGHT_SERVER_URL_PLACEHOLDER}
+                placeholder={t.translations.AI_MODEL_SERVER_URL_PLACEHOLDER}
                 value={modelTemplateFormState.serverUrl}
                 onChange={(event) =>
                   setModelTemplateFormState((currentFormState) => ({
@@ -800,7 +745,7 @@ export default function OrganizationInsightModelTemplateSection({
               />
             </label>
 
-            {/* Organization templates are connection templates only. User tokens stay in the Insight chat settings flow. */}
+            {/* Organization configurations are connection settings only. User tokens stay in the Insight chat settings flow. */}
             <label className="form-control p-4">
               <span className="label cursor-pointer justify-start gap-3">
                 <input
@@ -815,7 +760,7 @@ export default function OrganizationInsightModelTemplateSection({
                   }
                 />
                 <span className="label-text font-medium">
-                  {t.translations.INSIGHT_REQUIRES_TOKEN}
+                  {t.translations.AI_MODEL_REQUIRES_TOKEN}
                 </span>
               </span>
             </label>
@@ -867,34 +812,32 @@ export default function OrganizationInsightModelTemplateSection({
   const defaultsTabContent = (
     <div className="mt-4 space-y-4">
       <p className="text-sm text-base-content/70">
-        {t.translations.INSIGHT_ORGANIZATION_DEFAULTS_DESCRIPTION}
+        {t.translations.AI_MODEL_ORGANIZATION_DEFAULTS_DESCRIPTION}
       </p>
-      {/* This page manages organization-owned templates only. If no organization default exists yet, show the empty state and let admins create one here. */}
+      {/* This page manages organization-owned configurations only. If no organization default exists yet, show the empty state and let admins create one here. */}
       <div className="space-y-4">{defaultSections}</div>
     </div>
   );
 
   const tabs = [
     {
-      label: t.translations.INSIGHT_TEMPLATE_DEFAULTS_TAB,
+      label: t.translations.AI_MODEL_DEFAULTS_TAB,
       content: defaultsTabContent,
     },
     {
-      label: t.translations.INSIGHT_TEMPLATE_MANAGE_TAB,
+      label: t.translations.AI_MODEL_MANAGE_TAB,
       content: manageTabContent,
     },
   ];
   const activeTabLabel =
     activeTab === "defaults"
-      ? t.translations.INSIGHT_TEMPLATE_DEFAULTS_TAB
-      : t.translations.INSIGHT_TEMPLATE_MANAGE_TAB;
-  const hasPendingOrganizationDefaultChanges = (
-    ["query", "upload", "embedding"] as OrganizationDefaultRole[]
-  ).some(
-    (organizationDefaultRole) =>
-      selectedOrganizationDefaultIds[organizationDefaultRole] !== null &&
-      selectedOrganizationDefaultIds[organizationDefaultRole] !==
-        activeOrganizationDefaultIds[organizationDefaultRole],
+      ? t.translations.AI_MODEL_DEFAULTS_TAB
+      : t.translations.AI_MODEL_MANAGE_TAB;
+  const hasPendingOrganizationDefaultChanges = DEFAULT_MODEL_TYPES.some(
+    (modelType) =>
+      selectedOrganizationDefaultIds[modelType] !== null &&
+      selectedOrganizationDefaultIds[modelType] !==
+        activeOrganizationDefaultIds[modelType],
   );
 
   if (!resolvedOrganizationId) {
@@ -909,10 +852,10 @@ export default function OrganizationInsightModelTemplateSection({
             <CpuChipIcon className="size-10 text-primary" />
             <div>
               <h3 className="card-title text-lg">
-                {t.translations.INSIGHT_MODEL_TEMPLATE}
+                {t.translations.AI_MODEL_CONFIGURATION}
               </h3>
               <p className="text-sm font-normal text-base-content/70">
-                {t.translations.INSIGHT_MODEL_TEMPLATE_DESCRIPTION}
+                {t.translations.AI_MODEL_ORGANIZATION_CONFIGURATION_DESCRIPTION}
               </p>
             </div>
           </div>
@@ -927,7 +870,7 @@ export default function OrganizationInsightModelTemplateSection({
               {isSavingOrganizationDefaults ? (
                 <span className="loading loading-spinner loading-xs" />
               ) : null}
-              {t.translations.INSIGHT_SAVE_ORGANIZATION_DEFAULTS}
+              {t.translations.AI_MODEL_SAVE_ORGANIZATION_DEFAULTS}
             </button>
           ) : null}
         </div>
@@ -942,7 +885,7 @@ export default function OrganizationInsightModelTemplateSection({
             activeTab={activeTabLabel}
             onTabChange={(label) =>
               setActiveTab(
-                label === t.translations.INSIGHT_TEMPLATE_DEFAULTS_TAB
+                label === t.translations.AI_MODEL_DEFAULTS_TAB
                   ? "defaults"
                   : "manage",
               )

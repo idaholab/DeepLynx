@@ -122,8 +122,9 @@ export const translations = {
       ARE_YOU_SURE_TO_REMOVE_LOGO_FROM_ORG:
         "Are you sure you want to remove the organization logo?",
       ARE_YOU_SURE_YOU_WANT_TO_: "Are you sure you want to",
-      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE: "Are you sure you want to archive",
-      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_: "Are you sure you want to archive",
+      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE: "Are you sure you want to archive?",
+      ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_: "Are you sure you want to archive?",
+      ARE_YOU_SURE_YOU_WANT_TO_DELETE: "Are you sure you want to delete?",
       ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_STORAGE:
         "Are you sure you want to delete this storage? This action cannot be undone.",
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_: "Are you sure you want to remove",
@@ -403,6 +404,9 @@ export const translations = {
       DELETE_ALL_FILTERS: "Delete all filters",
       DELETE_ORGANIZATION: "Delete Organization",
       DELETE_ROLE: "Delete Role",
+      DELETE_SERVICE_ACCOUNT: "Delete Service Account",
+      DELETE_SERVICE_ACCOUNT_CONFIRM: "Are you sure you want to delete this service account? This will permanently remove it and revoke all of its API keys. This action cannot be undone.",
+      DELETE_SERVICE_ACCOUNT_WARNING: "Permanently delete this service account and revoke all of its API keys. This action cannot be undone.",
       DELETING: "Deleting...",
       DESCRIPTION: "Description",
       DESCRIPTION_OPTIONAL: "Description (optional)",
@@ -446,6 +450,7 @@ export const translations = {
       EDIT_TAG: "Edit Tag",
       EDIT_SELECTED_CLASS_COMPARE_LINKED_RELATIONSHIPS:
         "Edit the selected class, then compare its linked relationships.",
+      EDIT_SERVICE_ACCOUNT: "Edit Service Account",
       EXAMPLE_ASSET: "Example: Asset",
       EXAMPLE_INSTALLED_IN: "Example: Installed In",
       EDIT_USER: "Edit User",
@@ -707,46 +712,52 @@ export const translations = {
       INSIGHT_INTRO_READY:
         'I am ready to help analyze "{recordName}". How can I help?',
       INSIGHT_ARCHIVE_MODEL_CONFIG: "Archive Config",
-      INSIGHT_ARCHIVED_TEMPLATE_CANNOT_BE_EDITED:
-        "Archived templates cannot be edited",
-      INSIGHT_MODEL_CONFIG_ARCHIVED: "Insight model configuration archived.",
-      INSIGHT_MODEL_CONFIG_UNARCHIVED: "Insight model configuration restored.",
-      INSIGHT_MODEL_CONFIG_REQUIRED_FIELDS:
+      AI_MODEL_ARCHIVED_CONFIG_CANNOT_BE_EDITED:
+        "Archived configurations cannot be edited",
+      AI_MODEL_CONFIG_ARCHIVED: "AI model configuration archived.",
+      AI_MODEL_CONFIG_UNARCHIVED: "AI model configuration restored.",
+      AI_MODEL_CONFIG_REQUIRED_FIELDS:
         "Model name and server URL are required.",
-      INSIGHT_MODEL_CONFIG_SAVED: "Insight model configuration saved.",
+      AI_MODEL_CONFIG_SAVED: "AI model configuration saved.",
       INSIGHT_MODEL_CONFIGS_FAILED: "Failed to load Insight model settings.",
       INSIGHT_MODEL_EDITOR_DESCRIPTION:
         "Choose saved models for query, upload, and embedding. You can also create project-level configs here and store your personal token when a model requires one.",
-      INSIGHT_MODEL_NAME: "Model Name",
-      INSIGHT_MODEL_NAME_PLACEHOLDER: "e.g. GPT-4.1, Mistral Small, bge-m3",
-      INSIGHT_MODEL_PROVIDER: "Model Provider",
+      AI_MODEL_NAME: "Model Name",
+      AI_MODEL_NAME_PLACEHOLDER: "e.g. GPT-4.1, Mistral Small, bge-m3",
+      AI_MODEL_PROVIDER_LABEL: "Model Provider",
       INSIGHT_MODEL_SETTINGS: "Insight Model Settings",
       INSIGHT_MODEL_SETTINGS_DESCRIPTION:
-        "Choose the approved model templates Insight should use in this project. Nexus Model uses the backend defaults, and custom templates can use your personal API token when required.",
-      INSIGHT_MODEL_TEMPLATE: "Insight Model Template",
-      INSIGHT_MODEL_TEMPLATE_DESCRIPTION:
-        "Set project-level model templates for Query, Upload / OCR, and Embedding. Users can choose these templates in Insight and attach their own token when needed.",
+        "Choose the approved model configurations Insight should use in this project. Nexus Model uses the backend defaults, and custom configurations can use your personal API token when required.",
+      AI_MODEL_CONFIGURATION: "AI Model Configuration",
+      AI_MODEL_ORGANIZATION_CONFIGURATION_DESCRIPTION:
+        "Configure organization-level AI models for the Large Language Model (LLM), Vision-Language Model (VLM/OCR), and Embedding roles. These configurations are available to any project within this organization and are used across AI features such as the AI chat and knowledge graph tools. Users can attach their own token when needed.",
+      AI_MODEL_PROJECT_CONFIGURATION_DESCRIPTION:
+        "Configure project-level AI models for the Large Language Model (LLM), Vision-Language Model (VLM/OCR), and Embedding roles. These configurations are only available within this project and are used across AI features such as the AI chat and knowledge graph tools. Users can attach their own token when needed.",
       INSIGHT_MODEL_TOKEN_SAVED: "Insight model token saved.",
-      INSIGHT_MODEL_TYPE: "Model Type",
+      AI_MODEL_TYPE_LABEL: "Model Type",
       INSIGHT_NO_MODEL_SELECTED: "Use backend default",
-      INSIGHT_NO_ACTIVE_TEMPLATE: "No active template",
-      INSIGHT_NO_PROJECT_TEMPLATES_FOR_ROLE:
-        "No project templates exist for this role yet. Create one here to override the inherited organization default.",
-      INSIGHT_NO_TEMPLATES_CREATED_YET: "No templates created yet.",
+      AI_MODEL_NO_ACTIVE_CONFIG: "No active configuration",
+      AI_MODEL_NO_PROJECT_CONFIGS_FOR_MODEL_TYPE:
+        "No project configurations exist for this model type yet. Create one here to override the inherited organization default.",
+      AI_MODEL_NO_CONFIGS_CREATED_YET: "No configurations created yet.",
       INSIGHT_NO_TOKEN_REQUIRED: "No token required",
       INSIGHT_NEXUS_MODEL: "Nexus Model",
       INSIGHT_CREATE_MODEL_CONFIG: "Create Project Model Config",
-      INSIGHT_CREATE_TEMPLATE: "Create Template",
+      AI_MODEL_CREATE_CONFIG: "Create Configuration",
       INSIGHT_CURRENT_USER_REQUIRED:
         "Current user information is required to save a model token.",
-      INSIGHT_CURRENT_ACTIVE_TEMPLATE: "Current active template",
+      AI_MODEL_DEFAULT_CONFIG: "Default configuration",
       INSIGHT_DEFAULT_MODEL: "Set as default model for this type",
-      INSIGHT_DEFAULT_TEMPLATE_CANNOT_BE_ARCHIVED:
-        "Default templates cannot be archived",
+      AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED:
+        "Default configurations cannot be archived",
+      AI_MODEL_INHERITED_FROM_ORGANIZATION: "Inherited from organization",
+      AI_MODEL_LLM: "Large Language Model (LLM)",
+      AI_MODEL_VLM: "Vision-Language Model (VLM or OCR)",
+      AI_MODEL_EMBEDDING: "Embedding Model",
       INSIGHT_EDIT_MODEL_CONFIG: "Edit Project Model Config",
       INSIGHT_EDIT_MODEL_EDITOR_DESCRIPTION:
         "Update the selected model configuration for this project.",
-      INSIGHT_EDIT_TEMPLATE: "Edit Template",
+      AI_MODEL_EDIT_CONFIG: "Edit Configuration",
       INSIGHT_EDIT_SELECTED_CONFIG: "Edit Selected",
       INSIGHT_EDITING_EXISTING_CONFIG: "Editing existing config",
       INSIGHT_EMBEDDING_MODEL: "Embedding Model",
@@ -754,66 +765,63 @@ export const translations = {
         "Used when Insight embeds document chunks for retrieval.",
       INSIGHT_NEW_MODEL: "New Model",
       INSIGHT_ORGANIZATION_CONFIG: "Organization",
-      INSIGHT_ORGANIZATION_DEFAULTS_DESCRIPTION:
-        "Organization defaults set the approved fallback template for each model type across the organization.",
-      INSIGHT_ORGANIZATION_DEFAULTS_SAVED:
-        "Organization Insight defaults saved.",
-      INSIGHT_ORGANIZATION_DEFAULT_TEMPLATE: "Organization default template",
-      INSIGHT_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION:
-        "Organization default template for document embeddings.",
-      INSIGHT_ORGANIZATION_QUERY_DEFAULT_DESCRIPTION:
-        "Organization default language model template used for Insight chat.",
-      INSIGHT_ORGANIZATION_TEMPLATES_LOAD_FAILED:
-        "Failed to load organization Insight templates.",
-      INSIGHT_ORGANIZATION_TEMPLATES_MANAGE_DESCRIPTION:
-        "Create, edit, archive, and review organization templates available to your users.",
-      INSIGHT_ORGANIZATION_TEMPLATE_EDITOR_DESCRIPTION:
-        "Organization templates define approved model connection settings. Users will attach their own token later if the template requires one.",
-      INSIGHT_ORGANIZATION_UPLOAD_DEFAULT_DESCRIPTION:
-        "Organization default vision template used for upload and OCR processing.",
+      AI_MODEL_ORGANIZATION_DEFAULTS_DESCRIPTION:
+        "Organization defaults set the approved fallback configuration for each model type. They're available to any project in this organization, and are used automatically unless a project sets its own default, which takes precedence.",
+      AI_MODEL_ORGANIZATION_DEFAULTS_SAVED:
+        "Organization AI model defaults saved.",
+      AI_MODEL_ORGANIZATION_DEFAULT_CONFIG: "Organization default configuration",
+      AI_MODEL_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION:
+        "Organization default configuration for document embeddings.",
+      AI_MODEL_ORGANIZATION_LLM_DEFAULT_DESCRIPTION:
+        "Organization default language model configuration used for AI chat and knowledge graph queries.",
+      AI_MODEL_ORGANIZATION_CONFIGS_LOAD_FAILED:
+        "Failed to load organization AI model configurations.",
+      AI_MODEL_ORGANIZATION_CONFIG_EDITOR_DESCRIPTION:
+        "Organization configurations define approved model connection settings that are available to any project in this organization. Users will attach their own token later if the configuration requires one.",
+      AI_MODEL_ORGANIZATION_VLM_DEFAULT_DESCRIPTION:
+        "Organization default vision configuration used for upload and OCR processing.",
       INSIGHT_PROJECT_CONFIG: "Project",
       INSIGHT_PROJECT_CONTEXT_REQUIRED:
         "Organization and project context are required to save a model config.",
-      INSIGHT_PROJECT_DEFAULTS_DESCRIPTION:
-        "Project defaults override inherited organization templates for the matching model type. If no project override exists, the active template stays inherited.",
-      INSIGHT_PROJECT_DEFAULTS_SAVED: "Project Insight defaults saved.",
-      INSIGHT_PROJECT_DEFAULT_TEMPLATE: "Project default template",
-      INSIGHT_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION:
-        "Project default template for document embeddings.",
-      INSIGHT_PROJECT_QUERY_DEFAULT_DESCRIPTION:
-        "Project default language model template used for Insight chat.",
-      INSIGHT_PROJECT_TEMPLATES_LOAD_FAILED:
-        "Failed to load project Insight templates.",
-      INSIGHT_PROJECT_TEMPLATES_MANAGE_DESCRIPTION:
-        "Create, edit, archive, and review project templates. Inherited organization templates are shown here for reference.",
-      INSIGHT_PROJECT_TEMPLATE_EDITOR_DESCRIPTION:
-        "Project templates define approved model connection settings. Users will attach their own token later if the template requires one.",
-      INSIGHT_PROJECT_UPLOAD_DEFAULT_DESCRIPTION:
-        "Project default vision template used for upload and OCR processing.",
+      AI_MODEL_PROJECT_DEFAULTS_DESCRIPTION:
+        "Project defaults are only available within this project and take precedence over the organization's default for the matching model type. If no project default is set, this project falls back to the organization default.",
+      AI_MODEL_PROJECT_DEFAULTS_SAVED: "Project AI model defaults saved.",
+      AI_MODEL_PROJECT_DEFAULT_CONFIG: "Project default configuration",
+      AI_MODEL_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION:
+        "Project default configuration for document embeddings.",
+      AI_MODEL_PROJECT_LLM_DEFAULT_DESCRIPTION:
+        "Project default language model configuration used for AI chat and knowledge graph queries.",
+      AI_MODEL_PROJECT_CONFIGS_LOAD_FAILED:
+        "Failed to load project AI model configurations.",
+      AI_MODEL_PROJECT_CONFIG_EDITOR_DESCRIPTION:
+        "Project configurations define approved model connection settings available only within this project. Users will attach their own token later if the configuration requires one.",
+      AI_MODEL_PROJECT_VLM_DEFAULT_DESCRIPTION:
+        "Project default vision configuration used for upload and OCR processing.",
       INSIGHT_NOT_READY_MESSAGE:
         "This record is not ready yet. Queue it first and wait for status to become Ready.",
-      INSIGHT_CLICK_CREATE_TEMPLATE_TO_ADD_ONE:
-        "Click Create Template to add one.",
+      AI_MODEL_CLICK_CREATE_CONFIG_TO_ADD_ONE:
+        "Click Create Configuration to add one.",
       INSIGHT_QUEUEING: "Queueing...",
       INSIGHT_QUEUE_RECORD: "Queue Record For Insight",
-      INSIGHT_QUERY_MODEL: "Query Model",
+      INSIGHT_QUERY_MODEL: "Large Language Model (LLM)",
       INSIGHT_QUERY_MODEL_DESCRIPTION:
         "Used when you ask Insight a question in chat.",
       INSIGHT_ACTIVE_MODEL: "Active",
       INSIGHT_MANAGE_TOKEN: "Manage Token",
-      INSIGHT_NO_ORGANIZATION_TEMPLATES_FOR_ROLE:
-        "No organization templates exist for this role yet. Create one here to set the organization default.",
-      INSIGHT_REQUIRES_TOKEN: "This model requires a user token",
-      INSIGHT_SAVE_ORGANIZATION_DEFAULTS: "Save Organization Defaults",
-      INSIGHT_SAVE_PROJECT_DEFAULTS: "Save Project Defaults",
+      AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_MODEL_TYPE:
+        "No organization configurations exist for this model type yet. Create one here to set the organization default.",
+      AI_MODEL_REQUIRES_TOKEN: "This model requires a user token",
+      AI_MODEL_SAVE_ORGANIZATION_DEFAULTS: "Save Organization Defaults",
+      AI_MODEL_SAVE_PROJECT_DEFAULTS: "Save Project Defaults",
+      AI_MODEL_UNKNOWN_ERROR: "Unknown error",
       INSIGHT_SAVE_SELECTION: "Save Selection",
       INSIGHT_SAVE_TOKEN: "Save Token",
       INSIGHT_SEND: "Send",
       INSIGHT_SEND_PROMPT_ARIA: "Send insight prompt",
-      INSIGHT_SERVER_URL: "Server URL",
-      INSIGHT_SERVER_URL_PLACEHOLDER: "https://api.example.com/v1",
-      INSIGHT_SELECT_ORGANIZATION_TEMPLATE: "Select an organization template",
-      INSIGHT_SELECT_PROJECT_TEMPLATE: "Select a project template",
+      AI_MODEL_SERVER_URL: "Server URL",
+      AI_MODEL_SERVER_URL_PLACEHOLDER: "https://api.example.com/v1",
+      AI_MODEL_SELECT_ORGANIZATION_CONFIG: "Select an organization configuration",
+      AI_MODEL_SELECT_PROJECT_CONFIG: "Select a project configuration",
       INSIGHT_SHARED_CONFIG_READ_ONLY:
         "This config comes from the organization scope. It can be selected here, but only project-scoped configs can be edited from this modal.",
       INSIGHT_STATUS_ERROR: "Error",
@@ -832,15 +840,15 @@ export const translations = {
       INSIGHT_THIS_RECORD: "this record",
       INSIGHT_UPDATE_TOKEN: "Update Token",
       INSIGHT_UNKNOWN_ERROR: "Unknown Insight error",
-      INSIGHT_UPLOAD_MODEL: "Upload / OCR Model",
+      INSIGHT_UPLOAD_MODEL: "Vision-Language Model (VLM or OCR)",
       INSIGHT_UPLOAD_MODEL_DESCRIPTION:
         "Used when Insight queues files for ingestion and vision-assisted parsing.",
       INSIGHT_USER_TOKEN: "Your API Token",
       INSIGHT_USER_TOKEN_PLACEHOLDER: "Paste your token for this model",
       INSIGHT_USER_TOKEN_REQUIRED: "Enter a token before saving it.",
       INSIGHT_YOU: "You",
-      INSIGHT_TEMPLATE_DEFAULTS_TAB: "Defaults",
-      INSIGHT_TEMPLATE_MANAGE_TAB: "Manage Templates",
+      AI_MODEL_DEFAULTS_TAB: "Defaults",
+      AI_MODEL_MANAGE_TAB: "Manage Configurations",
       INTERACTIVE_ZOOM_SLIDER: "Interactive zoom slider",
       INVALID_EMAIL_ERROR: "That doesn’t look like a valid email address",
       INVALID_FILE_PATH: "Invalid File Path",
@@ -1784,7 +1792,7 @@ export const translations = {
       RECORD_COLLECTION: "Record Collection",
       RECORD_DESCRIPTION: "Record Description",
       RECORD_FILE_UPDATED_SUCCESSFULLY: "Record file updated successfully.",
-      RECORD_HISTORY: "Record History",
+      PROVENANCE: "Provenance",
       RECORD_HISTORY_ARCHIVED_LABEL: "Archived:",
       RECORD_HISTORY_CHANGED: "Changed",
       RECORD_HISTORY_CHANGED_SUBTREE: "Changed subtree",
@@ -2002,6 +2010,10 @@ export const translations = {
       SERVICE_ACCOUNT_CREATED_SUCCESS:
         "Service account created successfully! Keep these credentials somewhere safe:",
       SERVICE_ACCOUNT_CREATION_FAILED: "Service account creation failed.",
+      SERVICE_ACCOUNT_DELETED_SUCCESS: "Service account deleted.",
+      SERVICE_ACCOUNT_DELETE_FAILED: "Service account deletion failed.",
+      SERVICE_ACCOUNT_UPDATED_SUCCESS: "Service account updated successfully.",
+      SERVICE_ACCOUNT_UPDATE_FAILED: "Service account update failed.",
       ASSIGNED_USERS: "Assigned Users",
       ASSIGN_USERS: "Assign Users",
       LABEL_ACCESS_BEHAVIOR: "Access behavior",
@@ -2525,6 +2537,7 @@ export const translations = {
       ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE: "¿Seguro que deseas archivar",
       ARE_YOU_SURE_YOU_WANT_TO_ARCHIVE_:
         "¿Estás seguro de que deseas archivar a",
+      ARE_YOU_SURE_YOU_WANT_TO_DELETE: "¿Estás seguro de que deseas eliminar",
       ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_STORAGE:
         "¿Estás seguro de que deseas eliminar este almacenamiento? Esta acción no se puede deshacer.",
       ARE_YOU_SURE_YOU_WANT_TO_REMOVE_:
@@ -2812,6 +2825,9 @@ export const translations = {
       DELETE_ALL_FILTERS: "Eliminar todos los filtros",
       DELETE_ORGANIZATION: "Eliminar Organización",
       DELETE_ROLE: "Eliminar Rol",
+      DELETE_SERVICE_ACCOUNT: "Eliminar cuenta de servicio.",
+      DELETE_SERVICE_ACCOUNT_CONFIRM: "¿Está seguro de que desea eliminar esta cuenta de servicio? Esto la eliminará permanentemente y revocará todas sus claves de API. Esta acción no se puede deshacer.",
+      DELETE_SERVICE_ACCOUNT_WARNING: "Eliminar permanentemente esta cuenta de servicio y revocar todas sus claves de API. Esta acción no se puede deshacer.",
       DELETING: "Eliminando...",
       DESCRIPTION: "Descripción",
       DESCRIPTION_OPTIONAL: "Descripción (opcional)",
@@ -2875,6 +2891,7 @@ export const translations = {
       EVENTS: "Eventos",
       EDIT_SELECTED_CLASS_COMPARE_LINKED_RELATIONSHIPS:
         "Edita la clase seleccionada y compara sus relaciones vinculadas.",
+      EDIT_SERVICE_ACCOUNT: "Editar cuenta de servicio",
       EXAMPLE_ASSET: "Ejemplo: Activo",
       EXAMPLE_INSTALLED_IN: "Ejemplo: Instalado en",
       EDIT_GROUP_DETAILS: "Editar detalles del grupo",
@@ -3135,52 +3152,58 @@ export const translations = {
       INSIGHT_INTRO_READY:
         'Estoy listo para ayudarte a analizar "{recordName}". ¿En qué puedo ayudarte?',
       INSIGHT_ARCHIVE_MODEL_CONFIG: "Archivar configuración",
-      INSIGHT_ARCHIVED_TEMPLATE_CANNOT_BE_EDITED:
-        "Las plantillas archivadas no se pueden editar",
-      INSIGHT_MODEL_CONFIG_ARCHIVED:
-        "La configuración del modelo de Insight fue archivada.",
-      INSIGHT_MODEL_CONFIG_UNARCHIVED:
-        "La configuración del modelo de Insight fue restaurada.",
-      INSIGHT_MODEL_CONFIG_REQUIRED_FIELDS:
+      AI_MODEL_ARCHIVED_CONFIG_CANNOT_BE_EDITED:
+        "Las configuraciones archivadas no se pueden editar",
+      AI_MODEL_CONFIG_ARCHIVED:
+        "La configuración del modelo de IA fue archivada.",
+      AI_MODEL_CONFIG_UNARCHIVED:
+        "La configuración del modelo de IA fue restaurada.",
+      AI_MODEL_CONFIG_REQUIRED_FIELDS:
         "El nombre del modelo y la URL del servidor son obligatorios.",
-      INSIGHT_MODEL_CONFIG_SAVED:
-        "La configuración del modelo de Insight se guardó correctamente.",
+      AI_MODEL_CONFIG_SAVED:
+        "La configuración del modelo de IA se guardó correctamente.",
       INSIGHT_MODEL_CONFIGS_FAILED:
         "No se pudieron cargar las configuraciones de modelos de Insight.",
       INSIGHT_MODEL_EDITOR_DESCRIPTION:
         "Elige los modelos para consulta, carga e incrustación. También puedes crear configuraciones de proyecto aquí y guardar tu token personal cuando un modelo lo requiera.",
-      INSIGHT_MODEL_NAME: "Nombre del modelo",
-      INSIGHT_MODEL_NAME_PLACEHOLDER: "p. ej. GPT-4.1, Mistral Small, bge-m3",
-      INSIGHT_MODEL_PROVIDER: "Proveedor del modelo",
+      AI_MODEL_NAME: "Nombre del modelo",
+      AI_MODEL_NAME_PLACEHOLDER: "p. ej. GPT-4.1, Mistral Small, bge-m3",
+      AI_MODEL_PROVIDER_LABEL: "Proveedor del modelo",
       INSIGHT_MODEL_SETTINGS: "Configuración de modelos de Insight",
       INSIGHT_MODEL_SETTINGS_DESCRIPTION:
-        "Elige las plantillas de modelo aprobadas que usará Insight en este proyecto. Nexus Model usa los valores predeterminados del backend y las plantillas personalizadas pueden usar tu token de API cuando sea necesario.",
-      INSIGHT_MODEL_TEMPLATE: "Plantilla de modelo de Insight",
-      INSIGHT_MODEL_TEMPLATE_DESCRIPTION:
-        "Configura plantillas de modelo del proyecto para Consulta, Carga / OCR e Incrustación. Los usuarios pueden elegir estas plantillas en Insight y agregar su propio token cuando sea necesario.",
+        "Elige las configuraciones de modelo aprobadas que usará Insight en este proyecto. Nexus Model usa los valores predeterminados del backend y las configuraciones personalizadas pueden usar tu token de API cuando sea necesario.",
+      AI_MODEL_CONFIGURATION: "Configuración de modelo de IA",
+      AI_MODEL_ORGANIZATION_CONFIGURATION_DESCRIPTION:
+        "Configura modelos de IA a nivel de organización para los roles de Modelo de Lenguaje Grande (LLM), Modelo de Visión y Lenguaje (VLM/OCR) e Incrustación. Estas configuraciones están disponibles para cualquier proyecto dentro de esta organización y se usan en funciones de IA como el chat de IA y las herramientas de grafo de conocimiento. Los usuarios pueden agregar su propio token cuando sea necesario.",
+      AI_MODEL_PROJECT_CONFIGURATION_DESCRIPTION:
+        "Configura modelos de IA a nivel de proyecto para los roles de Modelo de Lenguaje Grande (LLM), Modelo de Visión y Lenguaje (VLM/OCR) e Incrustación. Estas configuraciones solo están disponibles dentro de este proyecto y se usan en funciones de IA como el chat de IA y las herramientas de grafo de conocimiento. Los usuarios pueden agregar su propio token cuando sea necesario.",
       INSIGHT_MODEL_TOKEN_SAVED:
         "El token del modelo de Insight se guardó correctamente.",
-      INSIGHT_MODEL_TYPE: "Tipo de modelo",
+      AI_MODEL_TYPE_LABEL: "Tipo de modelo",
       INSIGHT_NO_MODEL_SELECTED: "Usar el valor predeterminado del backend",
-      INSIGHT_NO_ACTIVE_TEMPLATE: "No hay plantilla activa",
-      INSIGHT_NO_PROJECT_TEMPLATES_FOR_ROLE:
-        "Todavía no existen plantillas de proyecto para este rol. Crea una aquí para reemplazar la plantilla heredada de la organización.",
-      INSIGHT_NO_TEMPLATES_CREATED_YET: "Todavía no se han creado plantillas.",
+      AI_MODEL_NO_ACTIVE_CONFIG: "No hay configuración activa",
+      AI_MODEL_NO_PROJECT_CONFIGS_FOR_MODEL_TYPE:
+        "Todavía no existen configuraciones de proyecto para este tipo de modelo. Crea una aquí para reemplazar la configuración heredada de la organización.",
+      AI_MODEL_NO_CONFIGS_CREATED_YET: "Todavía no se han creado configuraciones.",
       INSIGHT_NO_TOKEN_REQUIRED: "No requiere token",
       INSIGHT_NEXUS_MODEL: "Nexus Model",
       INSIGHT_CREATE_MODEL_CONFIG: "Crear configuración de modelo del proyecto",
-      INSIGHT_CREATE_TEMPLATE: "Crear plantilla",
+      AI_MODEL_CREATE_CONFIG: "Crear configuración",
       INSIGHT_CURRENT_USER_REQUIRED:
         "Se requiere la información del usuario actual para guardar un token de modelo.",
-      INSIGHT_CURRENT_ACTIVE_TEMPLATE: "Plantilla activa actual",
+      AI_MODEL_DEFAULT_CONFIG: "Configuración predeterminada",
       INSIGHT_DEFAULT_MODEL:
         "Establecer como modelo predeterminado para este tipo",
-      INSIGHT_DEFAULT_TEMPLATE_CANNOT_BE_ARCHIVED:
-        "Las plantillas predeterminadas no se pueden archivar",
+      AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED:
+        "Las configuraciones predeterminadas no se pueden archivar",
+      AI_MODEL_INHERITED_FROM_ORGANIZATION: "Heredada de la organización",
+      AI_MODEL_LLM: "Modelo de Lenguaje Grande (LLM)",
+      AI_MODEL_VLM: "Modelo de Visión y Lenguaje (VLM u OCR)",
+      AI_MODEL_EMBEDDING: "Modelo de incrustación",
       INSIGHT_EDIT_MODEL_CONFIG: "Editar configuración de modelo del proyecto",
       INSIGHT_EDIT_MODEL_EDITOR_DESCRIPTION:
         "Actualiza la configuración del modelo seleccionado para este proyecto.",
-      INSIGHT_EDIT_TEMPLATE: "Editar plantilla",
+      AI_MODEL_EDIT_CONFIG: "Editar configuración",
       INSIGHT_EDIT_SELECTED_CONFIG: "Editar seleccionado",
       INSIGHT_EDITING_EXISTING_CONFIG: "Editando configuración existente",
       INSIGHT_EMBEDDING_MODEL: "Modelo de incrustación",
@@ -3189,71 +3212,68 @@ export const translations = {
       INSIGHT_NEW_MODEL: "Nuevo modelo",
       INSTANCE_DEFAULT: "Instancia predeterminada",
       INSIGHT_ORGANIZATION_CONFIG: "Organización",
-      INSIGHT_ORGANIZATION_DEFAULTS_DESCRIPTION:
-        "Los valores predeterminados de la organización establecen la plantilla de respaldo aprobada para cada tipo de modelo en toda la organización.",
-      INSIGHT_ORGANIZATION_DEFAULTS_SAVED:
-        "Se guardaron los valores predeterminados de Insight para la organización.",
-      INSIGHT_ORGANIZATION_DEFAULT_TEMPLATE:
-        "Plantilla predeterminada de la organización",
-      INSIGHT_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION:
-        "Plantilla predeterminada de la organización para incrustaciones de documentos.",
-      INSIGHT_ORGANIZATION_QUERY_DEFAULT_DESCRIPTION:
-        "Plantilla predeterminada de la organización para el modelo de lenguaje usado en el chat de Insight.",
-      INSIGHT_ORGANIZATION_TEMPLATES_LOAD_FAILED:
-        "No se pudieron cargar las plantillas de Insight de la organización.",
-      INSIGHT_ORGANIZATION_TEMPLATES_MANAGE_DESCRIPTION:
-        "Crea, edita, archiva y revisa las plantillas de la organización disponibles para tus usuarios.",
-      INSIGHT_ORGANIZATION_TEMPLATE_EDITOR_DESCRIPTION:
-        "Las plantillas de la organización definen configuraciones aprobadas de conexión del modelo. Los usuarios agregarán su propio token después si la plantilla lo requiere.",
-      INSIGHT_ORGANIZATION_UPLOAD_DEFAULT_DESCRIPTION:
-        "Plantilla predeterminada de la organización para el procesamiento de carga y OCR.",
+      AI_MODEL_ORGANIZATION_DEFAULTS_DESCRIPTION:
+        "Los valores predeterminados de la organización establecen la configuración de respaldo aprobada para cada tipo de modelo. Están disponibles para cualquier proyecto de esta organización y se usan automáticamente a menos que un proyecto establezca su propio valor predeterminado, que tiene prioridad.",
+      AI_MODEL_ORGANIZATION_DEFAULTS_SAVED:
+        "Se guardaron los valores predeterminados de IA para la organización.",
+      AI_MODEL_ORGANIZATION_DEFAULT_CONFIG:
+        "Configuración predeterminada de la organización",
+      AI_MODEL_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION:
+        "Configuración predeterminada de la organización para incrustaciones de documentos.",
+      AI_MODEL_ORGANIZATION_LLM_DEFAULT_DESCRIPTION:
+        "Configuración predeterminada de la organización para el modelo de lenguaje usado en el chat de IA y las consultas del grafo de conocimiento.",
+      AI_MODEL_ORGANIZATION_CONFIGS_LOAD_FAILED:
+        "No se pudieron cargar las configuraciones de modelos de IA de la organización.",
+      AI_MODEL_ORGANIZATION_CONFIG_EDITOR_DESCRIPTION:
+        "Las configuraciones de la organización definen configuraciones aprobadas de conexión del modelo disponibles para cualquier proyecto de esta organización. Los usuarios agregarán su propio token después si la configuración lo requiere.",
+      AI_MODEL_ORGANIZATION_VLM_DEFAULT_DESCRIPTION:
+        "Configuración predeterminada de la organización para el procesamiento de carga y OCR.",
       INSIGHT_PROJECT_CONFIG: "Proyecto",
       INSIGHT_PROJECT_CONTEXT_REQUIRED:
         "Se requiere el contexto de organización y proyecto para guardar una configuración de modelo.",
-      INSIGHT_PROJECT_DEFAULTS_DESCRIPTION:
-        "Los valores predeterminados del proyecto reemplazan las plantillas heredadas de la organización para el mismo tipo de modelo. Si no existe una anulación del proyecto, la plantilla activa sigue siendo la heredada.",
-      INSIGHT_PROJECT_DEFAULTS_SAVED:
-        "Se guardaron los valores predeterminados del proyecto para Insight.",
-      INSIGHT_PROJECT_DEFAULT_TEMPLATE: "Plantilla predeterminada del proyecto",
-      INSIGHT_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION:
-        "Plantilla predeterminada del proyecto para incrustaciones de documentos.",
-      INSIGHT_PROJECT_QUERY_DEFAULT_DESCRIPTION:
-        "Plantilla predeterminada del proyecto para el modelo de lenguaje usado en el chat de Insight.",
-      INSIGHT_PROJECT_TEMPLATES_LOAD_FAILED:
-        "No se pudieron cargar las plantillas de Insight del proyecto.",
-      INSIGHT_PROJECT_TEMPLATES_MANAGE_DESCRIPTION:
-        "Crea, edita, archiva y revisa las plantillas del proyecto. Las plantillas heredadas de la organización se muestran aquí como referencia.",
-      INSIGHT_PROJECT_TEMPLATE_EDITOR_DESCRIPTION:
-        "Las plantillas del proyecto definen configuraciones aprobadas de conexión del modelo. Los usuarios agregarán su propio token después si la plantilla lo requiere.",
-      INSIGHT_PROJECT_UPLOAD_DEFAULT_DESCRIPTION:
-        "Plantilla predeterminada del proyecto para el procesamiento de carga y OCR.",
+      AI_MODEL_PROJECT_DEFAULTS_DESCRIPTION:
+        "Los valores predeterminados del proyecto solo están disponibles dentro de este proyecto y tienen prioridad sobre el valor predeterminado de la organización para el mismo tipo de modelo. Si no se establece un valor predeterminado de proyecto, este proyecto usará el valor predeterminado de la organización.",
+      AI_MODEL_PROJECT_DEFAULTS_SAVED:
+        "Se guardaron los valores predeterminados de IA del proyecto.",
+      AI_MODEL_PROJECT_DEFAULT_CONFIG: "Configuración predeterminada del proyecto",
+      AI_MODEL_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION:
+        "Configuración predeterminada del proyecto para incrustaciones de documentos.",
+      AI_MODEL_PROJECT_LLM_DEFAULT_DESCRIPTION:
+        "Configuración predeterminada del proyecto para el modelo de lenguaje usado en el chat de IA y las consultas del grafo de conocimiento.",
+      AI_MODEL_PROJECT_CONFIGS_LOAD_FAILED:
+        "No se pudieron cargar las configuraciones de modelos de IA del proyecto.",
+      AI_MODEL_PROJECT_CONFIG_EDITOR_DESCRIPTION:
+        "Las configuraciones del proyecto definen configuraciones aprobadas de conexión del modelo disponibles solo dentro de este proyecto. Los usuarios agregarán su propio token después si la configuración lo requiere.",
+      AI_MODEL_PROJECT_VLM_DEFAULT_DESCRIPTION:
+        "Configuración predeterminada del proyecto para el procesamiento de carga y OCR.",
       INSIGHT_NOT_READY_MESSAGE:
         "Este registro aún no está listo. Ponlo en cola primero y espera a que el estado cambie a Listo.",
-      INSIGHT_CLICK_CREATE_TEMPLATE_TO_ADD_ONE:
-        "Haz clic en Crear plantilla para agregar una.",
+      AI_MODEL_CLICK_CREATE_CONFIG_TO_ADD_ONE:
+        "Haz clic en Crear configuración para agregar una.",
       INSIGHT_QUEUEING: "Encolando...",
       INSIGHT_QUEUE_RECORD: "Poner registro en cola para Insight",
-      INSIGHT_QUERY_MODEL: "Modelo de consulta",
+      INSIGHT_QUERY_MODEL: "Modelo de Lenguaje Grande (LLM)",
       INSIGHT_QUERY_MODEL_DESCRIPTION:
         "Se usa cuando haces una pregunta a Insight en el chat.",
       INSIGHT_ACTIVE_MODEL: "Activo",
       INSIGHT_MANAGE_TOKEN: "Administrar token",
-      INSIGHT_NO_ORGANIZATION_TEMPLATES_FOR_ROLE:
-        "Todavía no existen plantillas de organización para este rol. Crea una aquí para establecer el valor predeterminado de la organización.",
-      INSIGHT_REQUIRES_TOKEN: "Este modelo requiere un token de usuario",
-      INSIGHT_SAVE_ORGANIZATION_DEFAULTS:
+      AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_MODEL_TYPE:
+        "Todavía no existen configuraciones de organización para este tipo de modelo. Crea una aquí para establecer el valor predeterminado de la organización.",
+      AI_MODEL_REQUIRES_TOKEN: "Este modelo requiere un token de usuario",
+      AI_MODEL_SAVE_ORGANIZATION_DEFAULTS:
         "Guardar valores predeterminados de la organización",
-      INSIGHT_SAVE_PROJECT_DEFAULTS:
+      AI_MODEL_SAVE_PROJECT_DEFAULTS:
         "Guardar valores predeterminados del proyecto",
+      AI_MODEL_UNKNOWN_ERROR: "Error desconocido",
       INSIGHT_SAVE_SELECTION: "Guardar selección",
       INSIGHT_SAVE_TOKEN: "Guardar token",
       INSIGHT_SEND: "Enviar",
       INSIGHT_SEND_PROMPT_ARIA: "Enviar mensaje a Insight",
-      INSIGHT_SERVER_URL: "URL del servidor",
-      INSIGHT_SERVER_URL_PLACEHOLDER: "https://api.example.com/v1",
-      INSIGHT_SELECT_ORGANIZATION_TEMPLATE:
-        "Selecciona una plantilla de la organización",
-      INSIGHT_SELECT_PROJECT_TEMPLATE: "Selecciona una plantilla del proyecto",
+      AI_MODEL_SERVER_URL: "URL del servidor",
+      AI_MODEL_SERVER_URL_PLACEHOLDER: "https://api.example.com/v1",
+      AI_MODEL_SELECT_ORGANIZATION_CONFIG:
+        "Selecciona una configuración de la organización",
+      AI_MODEL_SELECT_PROJECT_CONFIG: "Selecciona una configuración del proyecto",
       INSIGHT_SHARED_CONFIG_READ_ONLY:
         "Esta configuración proviene del alcance de la organización. Puedes seleccionarla aquí, pero solo las configuraciones del proyecto pueden editarse desde este modal.",
       INSIGHT_STATUS_ERROR: "Error",
@@ -3272,15 +3292,15 @@ export const translations = {
       INSIGHT_THIS_RECORD: "este registro",
       INSIGHT_UPDATE_TOKEN: "Actualizar token",
       INSIGHT_UNKNOWN_ERROR: "Error desconocido de Insight",
-      INSIGHT_UPLOAD_MODEL: "Modelo de carga / OCR",
+      INSIGHT_UPLOAD_MODEL: "Modelo de Visión y Lenguaje (VLM u OCR)",
       INSIGHT_UPLOAD_MODEL_DESCRIPTION:
         "Se usa cuando Insight pone archivos en cola para ingestión y análisis asistido por visión.",
       INSIGHT_USER_TOKEN: "Tu token de API",
       INSIGHT_USER_TOKEN_PLACEHOLDER: "Pega tu token para este modelo",
       INSIGHT_USER_TOKEN_REQUIRED: "Ingresa un token antes de guardarlo.",
       INSIGHT_YOU: "Tú",
-      INSIGHT_TEMPLATE_DEFAULTS_TAB: "Predeterminados",
-      INSIGHT_TEMPLATE_MANAGE_TAB: "Administrar plantillas",
+      AI_MODEL_DEFAULTS_TAB: "Predeterminados",
+      AI_MODEL_MANAGE_TAB: "Administrar configuraciones",
       INTERACTIVE_ZOOM_SLIDER: "Control deslizante de zoom interactivo",
       INVALID_EMAIL_ERROR:
         "Eso no parece una dirección de correo electrónico válida",
@@ -4285,7 +4305,7 @@ export const translations = {
       RECORD_DESCRIPTION: "Descripción del registro",
       RECORD_FILE_UPDATED_SUCCESSFULLY:
         "El archivo del registro se actualizó correctamente.",
-      RECORD_HISTORY: "Historial del registro",
+      PROVENANCE: "Procedencia",
       RECORD_HISTORY_ARCHIVED_LABEL: "Archivado:",
       RECORD_HISTORY_CHANGED: "Cambiado",
       RECORD_HISTORY_CHANGED_SUBTREE: "Subárbol con cambios",
@@ -4498,6 +4518,10 @@ export const translations = {
       SERVICE_ACCOUNT_CREATED_SUCCESS:
         "¡Cuenta de servicio creada exitosamente! Guarde estas credenciales en un lugar seguro:",
       SERVICE_ACCOUNT_CREATION_FAILED: "Error al crear la cuenta de servicio.",
+      SERVICE_ACCOUNT_DELETED_SUCCESS: "Cuenta de servicio eliminada.",
+      SERVICE_ACCOUNT_DELETE_FAILED: "No se pudo eliminar la cuenta de servicio.",
+      SERVICE_ACCOUNT_UPDATED_SUCCESS: "Cuenta de servicio actualizada correctamente.",
+      SERVICE_ACCOUNT_UPDATE_FAILED: "Error al actualizar la cuenta de servicio.",
       ASSIGNED_USERS: "Usuarios asignados",
       ASSIGN_USERS: "Asignar usuarios",
       LABEL_ACCESS_BEHAVIOR: "Comportamiento de acceso",
