@@ -745,10 +745,11 @@ export const translations = {
       AI_MODEL_CREATE_CONFIG: "Create Configuration",
       INSIGHT_CURRENT_USER_REQUIRED:
         "Current user information is required to save a model token.",
-      AI_MODEL_CURRENT_ACTIVE_CONFIG: "Current active configuration",
+      AI_MODEL_DEFAULT_CONFIG: "Default configuration",
       INSIGHT_DEFAULT_MODEL: "Set as default model for this type",
       AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED:
         "Default configurations cannot be archived",
+      AI_MODEL_INHERITED_FROM_ORGANIZATION: "Inherited from organization",
       INSIGHT_EDIT_MODEL_CONFIG: "Edit Project Model Config",
       INSIGHT_EDIT_MODEL_EDITOR_DESCRIPTION:
         "Update the selected model configuration for this project.",
@@ -3185,11 +3186,12 @@ export const translations = {
       AI_MODEL_CREATE_CONFIG: "Crear configuración",
       INSIGHT_CURRENT_USER_REQUIRED:
         "Se requiere la información del usuario actual para guardar un token de modelo.",
-      AI_MODEL_CURRENT_ACTIVE_CONFIG: "Configuración activa actual",
+      AI_MODEL_DEFAULT_CONFIG: "Configuración predeterminada",
       INSIGHT_DEFAULT_MODEL:
         "Establecer como modelo predeterminado para este tipo",
       AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED:
         "Las configuraciones predeterminadas no se pueden archivar",
+      AI_MODEL_INHERITED_FROM_ORGANIZATION: "Heredada de la organización",
       INSIGHT_EDIT_MODEL_CONFIG: "Editar configuración de modelo del proyecto",
       INSIGHT_EDIT_MODEL_EDITOR_DESCRIPTION:
         "Actualiza la configuración del modelo seleccionado para este proyecto.",
