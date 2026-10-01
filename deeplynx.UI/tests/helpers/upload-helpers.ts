@@ -5,7 +5,7 @@ import * as os from "os";
 import * as zlib from "zlib";
 import { Project } from "@/shared/types/types";
 import { testApiUrl } from "../api-url";
-import { uploadCenterPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 type DataSourceOrStorage = {
   id: string;
@@ -875,7 +875,7 @@ export async function navigateToUploadCenter(page: Page) {
     if (!match) {
       throw new Error("navigateToUploadCenter: could not resolve org/project from URL");
     }
-    await page.goto(uploadCenterPath(match[1], match[2]), {
+    await page.goto(paths.uploadCenter({ orgId: match[1], projectId: match[2] }), {
       waitUntil: "domcontentloaded",
       timeout: 10_000,
     });

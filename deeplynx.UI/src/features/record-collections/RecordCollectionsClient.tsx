@@ -14,11 +14,7 @@ import SectionCard from "./components/SectionCard";
 import { COLLECTION_BADGE_DISPLAY_LIMIT } from "./components/recordCollections.constants";
 import { useCollectionsDashboard } from "./hooks/useCollectionsDashboard";
 import { getSensitivityClass } from "@/features/record-collections/lib/record_helpers";
-import {
-  newRecordCollectionPath,
-  recordCollectionPath,
-  recordCollectionsPath,
-} from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 type Props = {
   organizationId: number;
@@ -89,7 +85,7 @@ export default function RecordCollectionsClient({
                     </span>
                   </div>
                   <Link
-                    href={newRecordCollectionPath(organizationId, projectId)}
+                    href={paths.newRecordCollection({ orgId: organizationId, projectId })}
                     className="btn btn-primary px-2 text-primary-content"
                   >
                     {t.translations.RECORD_COLLECTIONS_NEW}
@@ -131,7 +127,7 @@ export default function RecordCollectionsClient({
                       getSensitivityClass={getSensitivityClass}
                       onToggleLabels={collectionCards.onToggleLabels}
                       onToggleTags={collectionCards.onToggleTags}
-                      detailsHref={`${recordCollectionPath(organizationId, projectId, collection.id)}?returnTo=${encodeURIComponent(recordCollectionsPath(organizationId, projectId))}`}
+                      detailsHref={`${paths.recordCollection({ orgId: organizationId, projectId, collectionId: collection.id })}?returnTo=${encodeURIComponent(paths.recordCollections({ orgId: organizationId, projectId }))}`}
                     />
                   );
                 })}

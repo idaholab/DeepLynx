@@ -7,7 +7,7 @@ import {
   getProjectStats,
 } from "@/shared/api/projectsServices";
 import { formatLocalDateTime } from "@/shared/lib/dateTime";
-import { projectPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import {
   ArrowsRightLeftIcon,
   CircleStackIcon,
@@ -240,7 +240,7 @@ const ExpandedProjectCard: React.FC<Props> = ({ project, onClose }) => {
       <div className="flex justify-end pt-2">
         <button
           className="btn btn-secondary btn-sm"
-          onClick={() => router.push(projectPath(organizationId ?? "", projectId))}
+          onClick={() => router.push(paths.project({ orgId: organizationId ?? "", projectId }))}
         >
           {t.translations.EXPLORE}
         </button>

@@ -1,11 +1,11 @@
 import { redirect, useParams, type LoaderFunction } from "react-router-dom";
 import RecordViewClient from "@/features/records/RecordViewClient";
-import { projectPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 
 export const recordLoader: LoaderFunction = ({ params }) => {
   const recordId = Number(params.recordId);
   if (!Number.isFinite(recordId)) {
-    throw redirect(projectPath(params.orgId ?? "", params.projectId ?? ""));
+    throw redirect(paths.project({ orgId: params.orgId ?? "", projectId: params.projectId ?? "" }));
   }
   return null;
 };

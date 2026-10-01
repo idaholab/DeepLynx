@@ -6,7 +6,7 @@
 // exports a non-component (the router instance) breaks Vite's Fast Refresh
 // boundary detection and forces a full page reload on every edit — this file
 // exports only components, router.tsx exports only the router.
-import { Outlet, useNavigation } from "react-router-dom";
+import { Outlet, matchPath, useNavigation } from "react-router-dom";
 
 import LayoutShell from "@/shared/components/LayoutShell";
 import AuthGuard from "@/shared/components/AuthGuard";
@@ -15,6 +15,7 @@ import { OrganizationSessionProvider } from "@/core/providers/OrganizationSessio
 import { ProjectSessionProvider } from "@/core/providers/ProjectSessionProvider";
 import { RBACProvider } from "@/shared/rbac/RBACContext";
 import { RBACWrapper } from "@/shared/rbac/RBACWrapper";
+import { PATTERNS } from "@/core/router/paths";
 
 export function HomeLayout() {
   const navigation = useNavigation();
@@ -23,7 +24,8 @@ export function HomeLayout() {
   // that whole window, reading like a stalled/failed navigation.
   const isLoadingProjectSettings =
     navigation.state === "loading" &&
-    navigation.location?.pathname.includes("/project_management");
+    !!navigation.location &&
+    !!matchPath(PATTERNS.projectManagement, navigation.location.pathname);
 
   return (
     <AuthGuard>
@@ -54,18 +56,4 @@ export function OrgSelectionLayout() {
       </OrganizationSessionProvider>
     </RBACProvider>
   );
-}
-
-// Path-owning parent routes for the `/organizations/:orgId[/projects/:projectId]`
-// hierarchy (see routes.tsx). Pure <Outlet/> passthroughs — org/project
-// context sync happens inside OrganizationSessionProvider/ProjectSessionProvider
-// (both already mounted once, above these, in HomeLayout) by reading
-// useParams(); these components exist only so the route tree has somewhere
-// to hang the :orgId/:projectId segments and their loaders.
-export function OrganizationLayout() {
-  return <Outlet />;
-}
-
-export function ProjectLayout() {
-  return <Outlet />;
 }

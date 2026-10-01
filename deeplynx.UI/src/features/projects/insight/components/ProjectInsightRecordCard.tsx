@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { DocumentTextIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { recordPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import type {
   ProjectInsightRecord,
@@ -105,7 +105,7 @@ export default function ProjectInsightRecordCard({
                   </h3>
                 </div>
                 <Link
-                  href={recordPath(organization?.organizationId ?? "", projectId, record.id)}
+                  href={paths.record({ orgId: organization?.organizationId ?? "", projectId, recordId: record.id })}
                   className="btn btn-ghost btn-xs shrink-0"
                 >
                   {t.translations.VISIT}

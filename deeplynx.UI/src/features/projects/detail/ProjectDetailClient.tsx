@@ -15,7 +15,7 @@ import { ProjectResponseDto } from "@/shared/types/responseDTOs";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
-import { allRecordsPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import { useProjectTour } from "@/shared/tours/useProjectTour";
 
 type Props = {
@@ -68,7 +68,7 @@ export default function ProjectDetailClient({
       search: searchTerm,
     }).toString();
 
-    router.push(`${allRecordsPath(organization?.organizationId ?? "")}?${query}`);
+    router.push(`${paths.allRecords({ orgId: organization?.organizationId ?? "" })}?${query}`);
   };
 
   // Loading states
@@ -145,7 +145,7 @@ export default function ProjectDetailClient({
                 <Link
                   className="btn btn-secondary btn-sm"
                   href={{
-                    pathname: allRecordsPath(organization?.organizationId ?? ""),
+                    pathname: paths.allRecords({ orgId: organization?.organizationId ?? "" }),
                     query: {
                       fromProject: projectId,
                     },

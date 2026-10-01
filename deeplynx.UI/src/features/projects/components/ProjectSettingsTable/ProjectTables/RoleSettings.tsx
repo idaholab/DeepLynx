@@ -12,7 +12,7 @@ import {
 } from "@/shared/types/responseDTOs";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
-import { projectSettingsPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import { UpdateRoleRequestDto } from "@/shared/types/requestDTOs";
 
 interface RoleSettingsProps {
@@ -50,7 +50,7 @@ const RoleSettings = ({ id }: RoleSettingsProps) => {
 
   const onCancel = () => {
     router.push(
-      `${projectSettingsPath(organization?.organizationId ?? "", String(id ?? ""))}?tab=Roles`
+      `${paths.projectSettings({ orgId: organization?.organizationId ?? "", projectId: String(id ?? "") })}?tab=Roles`
     );
   };
 
@@ -78,7 +78,7 @@ const RoleSettings = ({ id }: RoleSettingsProps) => {
           ) || null
         );
         router.push(
-          `${projectSettingsPath(organization?.organizationId ?? "", String(id ?? ""))}?tab=Roles`
+          `${paths.projectSettings({ orgId: organization?.organizationId ?? "", projectId: String(id ?? "") })}?tab=Roles`
         );
       } catch (error) {
         console.error("Error updating role:", error);

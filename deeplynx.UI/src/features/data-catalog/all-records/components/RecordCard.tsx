@@ -10,7 +10,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { recordPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import { RecordTableRow } from "@/shared/types/types";
 import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import { getHighlightedContent, parseRecordTags } from "./utils";
@@ -69,11 +69,11 @@ export default function RecordCard({ record, activeSearchTerms, isBulkMode=false
   );
 
   const tags = parseRecordTags(record.tags);
-  const recordHref = recordPath(
-    organization?.organizationId ?? "",
-    record.projectId ?? "",
-    record.id ?? "",
-  );
+  const recordHref = paths.record({
+    orgId: organization?.organizationId ?? "",
+    projectId: record.projectId ?? "",
+    recordId: record.id ?? "",
+  });
 
   return (
     <article className={`group grid grid-cols-1 gap-3 p-4 transition hover:bg-base-200/60 ${

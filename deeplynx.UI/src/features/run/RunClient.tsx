@@ -1,11 +1,25 @@
 "use client";
 
+import { redirect, type LoaderFunction } from "react-router-dom";
 import { useLanguage } from "@/core/providers/Language";
 import { getAllDags } from "@/features/run/api/airflowServices";
 import { PlayIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
 import { AirflowDagResponseDto } from "@/shared/types/responseDTOs";
+import { isRunHidden } from "@/shared/lib/featureFlags";
+import { paths } from "@/core/router/paths";
 import TriggerDagModal from "./TriggerDagModal";
+
+// isRunHidden() is a static, browser-safe flag — the redirect check itself
+// still ends up in the main bundle via routeTable.tsx's static `path:`
+// entry, but only this loader (not the heavy RunClient body below) runs
+// before the lazy chunk for the rest of the page loads. Redirect target is
+// the owning project page rather than "/" since "/" doesn't carry any
+// org/project context to fall back into.
+export const runLoader: LoaderFunction = ({ params }) =>
+  isRunHidden()
+    ? redirect(paths.project({ orgId: params.orgId!, projectId: params.projectId! }))
+    : null;
 
 export default function RunClient() {
   const { t } = useLanguage();

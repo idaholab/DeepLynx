@@ -17,7 +17,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
-import { queryBuilderPath } from "@/core/router/paths";
+import { paths } from "@/core/router/paths";
 import { getSavedSearches, deleteSavedSearch } from "@/shared/api/savedSearchServices";
 import {
   SavedSearchFilterRequest,
@@ -453,7 +453,7 @@ export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
       setRunning(null);
       setRunDone(search.id);
       router.push(
-        `${queryBuilderPath(organization?.organizationId ?? "")}?${params.toString()}`,
+        `${paths.queryBuilder({ orgId: organization?.organizationId ?? "" })}?${params.toString()}`,
       );
     }, 600);
 
@@ -529,7 +529,7 @@ export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
             {!isCatalog && (
               <Link
                 className="btn btn-secondary btn-sm"
-                href={queryBuilderPath(organization?.organizationId ?? "")}
+                href={paths.queryBuilder({ orgId: organization?.organizationId ?? "" })}
               >
                 {t.translations.VISIT}
               </Link>
