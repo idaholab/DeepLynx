@@ -16,11 +16,7 @@ const COMPARE_MODE: CompareMode = "manual" as CompareMode;
 // Field key humanization
 // ---------------------------------------------------------------------------
 
-/**
- * Converts a raw field path like "nexus:historicalRecordId" or
- * "nexus:entityType.nested.value[0]" into a human-readable label like
- * "Historical Record ID" or "Entity Type / Nested / Value 1".
- */
+// Converts a raw field path like human-readable label
 export function humanizeFieldKey(key: string): string {
   if (!key) return key;
 
@@ -53,10 +49,6 @@ export function humanizeFieldKey(key: string): string {
   return humanizedSegments.join(" / ");
 }
 
-// ---------------------------------------------------------------------------
-// Small local replacement for RecordHistorySnapshotPropertiesCard.
-// ---------------------------------------------------------------------------
-
 function EntityFieldsCard({
   title,
   fields,
@@ -64,7 +56,6 @@ function EntityFieldsCard({
   selectionPrompt,
 }: {
   title: string;
-  /** null = no record selected yet; {} = selected but no fields found */
   fields: Record<string, string> | null;
   placeholder: string;
   selectionPrompt: string;
@@ -140,16 +131,6 @@ export default function RecordHistorySnapshotComparison({
 }: Props) {
   const { t } = useLanguage();
 
-  const selectPrimaryPrompt =
-    //t.translations.RECORD_HISTORY_SELECT_RECORD_PROMPT ||
-    "Select a record to view its snapshot.";
-  const selectComparisonPrompt =
-    //t.translations.RECORD_HISTORY_SELECT_COMPARISON_PROMPT ||
-    "Select another record to view its snapshot.";
-  const selectComparisonForDiffPrompt =
-    //t.translations.RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT ||
-    "Select another record above to compare and see differences.";
-
   const isComparisonSelected = comparisonIndex !== null;
 
   return (
@@ -159,20 +140,20 @@ export default function RecordHistorySnapshotComparison({
           title={t.translations.RECORD_HISTORY_SELECTED_SNAPSHOT}
           fields={primaryIndex !== null ? selectedMap : null}
           placeholder={placeholderValue}
-          selectionPrompt={selectPrimaryPrompt}
+          selectionPrompt={t.translations.RECORD_HISTORY_SELECT_RECORD_PROMPT}
         />
         <EntityFieldsCard
           title={t.translations.RECORD_HISTORY_COMPARISON_SNAPSHOT}
           fields={isComparisonSelected ? comparisonMap : null}
           placeholder={placeholderValue}
-          selectionPrompt={selectComparisonPrompt}
+          selectionPrompt={t.translations.RECORD_HISTORY_SELECT_COMPARISON_PROMPT}
         />
       </div>
 
       {!isComparisonSelected ? (
         <div className="card border border-base-300/50 bg-base-100 shadow-sm">
           <div className="card-body">
-            <p className="text-sm opacity-70">{selectComparisonForDiffPrompt}</p>
+            <p className="text-sm opacity-70">{t.translations.RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT}</p>
           </div>
         </div>
       ) : isLoadingClasses ? (

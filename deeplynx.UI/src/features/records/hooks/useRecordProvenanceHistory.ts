@@ -184,13 +184,7 @@ function getPrimaryEntityNode(
 }
 
 // ---------------------------------------------------------------------------
-// Snapshot fields (used by the Selected/Comparison snapshot cards only)
-//
-// The snapshot card intentionally shows a fixed, curated set of fields
-// (actor, activity type, historical record id) rather than every domain
-// field on the historical record. The diff table, by contrast, uses the
-// full HistoricalRecordResponseDto field set — see diffSelectedMap /
-// diffComparisonMap below.
+// Snapshot fields 
 // ---------------------------------------------------------------------------
 
 function extractHistoricalRecordId(
@@ -231,11 +225,6 @@ function summarizeRecord(nodes: ProvenanceGraphNode[]): RecordSummary {
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
-
-// Stable empty-object reference reused whenever no record is selected for a
-// slot, so memoized values downstream (differenceRows, differenceTree, etc.)
-// don't see a "changed" dependency — and therefore don't recompute — on
-// every render.
 const EMPTY_FIELDS: Record<string, string> = {};
 
 export function useRecordProvenanceHistory(
@@ -253,10 +242,6 @@ export function useRecordProvenanceHistory(
   const [primaryIndex, setPrimaryIndex] = useState<number | null>(null);
   const [comparisonIndex, setComparisonIndex] = useState<number | null>(null);
 
-  // Full HistoricalRecordResponseDto for whichever version is currently
-  // selected as primary/comparison, fetched on demand via a point-in-time
-  // lookup (the provenance record's own createdAt). Used only by the diff
-  // table (Properties + Record groups) — the snapshot cards use the curated
   // actor/activityType/historicalRecordId fields from recordSummaries.
   const [diffSelectedRecord, setDiffSelectedRecord] =
     useState<HistoricalRecordResponseDto | null>(null);
@@ -358,11 +343,7 @@ export function useRecordProvenanceHistory(
     };
   }, [projectId]);
 
-  // Fetch the full point-in-time snapshot for the primary selection, used by
-  // the diff table. ASSUMPTION: the provenance record's createdAt is a valid
-  // point-in-time value for retrieving the HistoricalRecordResponseDto that
-  // was live at that version (mirrors how the previous implementation used
-  // each version's own lastUpdatedAt as the point-in-time parameter).
+  // Fetch the full point-in-time snapshot for the primary selection
   useEffect(() => {
     if (primaryIndex === null || !records[primaryIndex]) {
       setDiffSelectedRecord(null);
@@ -479,9 +460,8 @@ export function useRecordProvenanceHistory(
     comparisonIndex !== null ? records[comparisonIndex] : null;
   const isComparisonActive = activeRecord !== null && comparisonRecord !== null;
 
-  // Curated fields (actor / activity type / historical record id) — used by
-  // the Selected/Comparison snapshot cards only. Memoized so the reference
-  // only changes when the selection or underlying data actually changes.
+  // Curated fields (actor / activity type / historical record id),
+  // used by the Selected/Comparison snapshot cards only.
   const selectedMap = useMemo(
     () => (primaryIndex !== null ? recordSummaries[primaryIndex].fields : EMPTY_FIELDS),
     [primaryIndex, recordSummaries],
@@ -491,8 +471,7 @@ export function useRecordProvenanceHistory(
     [comparisonIndex, recordSummaries],
   );
 
-  // Full field maps — used by the diff table only. Built from the on-demand
-  // point-in-time snapshots fetched above.
+  // Full field maps, used by the diff table only.
   const diffSelectedMap = useMemo(
     () => normalizeRecord(diffSelectedRecord),
     [diffSelectedRecord],

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/core/providers/Language";
 import { useMemo } from "react";
 import {
   ParsedProvenanceRecord,
@@ -24,10 +25,10 @@ export default function RecordProvenanceTimeline({
   primaryIndex,
   comparisonIndex,
   onRowClick,
-  isComparisonActive,
-  changedCount,
   placeholderValue,
 }: Props) {
+  const { t } = useLanguage();
+  
   const orderedIndices = useMemo(() => {
     const selected = [primaryIndex, comparisonIndex].filter(
       (i): i is number => i !== null,
@@ -121,12 +122,7 @@ export default function RecordProvenanceTimeline({
         <div className="card-body p-3">
           <h3 className="font-semibold text-base mb-2">Event Lineage</h3>
           <div className="flex items-center justify-between mb-2">
-            <span className="font-semibold">Versions: {records.length}</span>
-            {isComparisonActive && (
-              <span className="text-sm opacity-80">
-                Changes highlighted: {changedCount}
-              </span>
-            )}
+            <span className="font-semibold">{t.translations.RECORD_HISTORY_VERSIONS}: {records.length}</span>
           </div>
 
           <div className="max-h-[32rem] overflow-y-auto relative">

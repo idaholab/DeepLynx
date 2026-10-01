@@ -1818,6 +1818,10 @@ export const translations = {
       RECORD_HISTORY_NOT_AVAILABLE: "N/A",
       RECORD_HISTORY_PREVIOUS: "Previous",
       RECORD_HISTORY_SAME: "Same",
+      RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Select another record to view its snapshot.",
+      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT: 
+        "Select another record above to compare and see differences.",
+      RECORD_HISTORY_SELECT_RECORD_PROMPT: "Select a record to view its snapshot.",
       RECORD_HISTORY_SELECT_VERSION: "Select Version",
       RECORD_HISTORY_SELECTED: "Selected",
       RECORD_HISTORY_SELECTED_SNAPSHOT: "Selected Snapshot",
@@ -4329,6 +4333,10 @@ export const translations = {
       RECORD_HISTORY_NOT_AVAILABLE: "N/D",
       RECORD_HISTORY_PREVIOUS: "Anterior",
       RECORD_HISTORY_SAME: "Igual",
+      RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Selecciona otro registro para ver su instantánea.",
+      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT: 
+        "Selecciona otro registro arriba para comparar y ver las diferencias.",
+      RECORD_HISTORY_SELECT_RECORD_PROMPT: "Selecciona un registro para ver su instantánea.",
       RECORD_HISTORY_SELECT_VERSION: "Seleccionar versión",
       RECORD_HISTORY_SELECTED: "Seleccionado",
       RECORD_HISTORY_SELECTED_SNAPSHOT: "Instantánea seleccionada",
