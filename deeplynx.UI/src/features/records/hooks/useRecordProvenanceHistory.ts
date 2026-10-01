@@ -2,19 +2,21 @@
 
 import { useLanguage } from "@/core/providers/Language";
 import { getAllClasses } from "@/shared/api/classServices";
-import { ClassResponseDto } from "@/shared/types/responseDTOs";
+import { ClassResponseDto, HistoricalRecordResponseDto } from "@/shared/types/responseDTOs";
 import {
   ParsedProvenanceRecord,
   ProvenanceGraphNode,
 } from "@/features/records/types/provenanceTypes";
 import { getProvenanceHistory } from "@/features/records/api/provenanceServices";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { getHistoricalRecord } from "@/features/records/api/historicalRecordServices";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import toast from "react-hot-toast";
 import {
   buildDifferenceTree,
   DifferenceRow,
   filterTreeForChanges,
   flattenVisibleTree,
+  normalizeRecord,
 } from "../components/RecordHistoryDifferenceUtils";
 
 // ---------------------------------------------------------------------------
@@ -182,7 +184,13 @@ function getPrimaryEntityNode(
 }
 
 // ---------------------------------------------------------------------------
-// Snapshot fields
+// Snapshot fields (used by the Selected/Comparison snapshot cards only)
+//
+// The snapshot card intentionally shows a fixed, curated set of fields
+// (actor, activity type, historical record id) rather than every domain
+// field on the historical record. The diff table, by contrast, uses the
+// full HistoricalRecordResponseDto field set — see diffSelectedMap /
+// diffComparisonMap below.
 // ---------------------------------------------------------------------------
 
 function extractHistoricalRecordId(
@@ -224,6 +232,12 @@ function summarizeRecord(nodes: ProvenanceGraphNode[]): RecordSummary {
 // Hook
 // ---------------------------------------------------------------------------
 
+// Stable empty-object reference reused whenever no record is selected for a
+// slot, so memoized values downstream (differenceRows, differenceTree, etc.)
+// don't see a "changed" dependency — and therefore don't recompute — on
+// every render.
+const EMPTY_FIELDS: Record<string, string> = {};
+
 export function useRecordProvenanceHistory(
   organizationId: number,
   projectId: number,
@@ -238,6 +252,19 @@ export function useRecordProvenanceHistory(
 
   const [primaryIndex, setPrimaryIndex] = useState<number | null>(null);
   const [comparisonIndex, setComparisonIndex] = useState<number | null>(null);
+
+  // Full HistoricalRecordResponseDto for whichever version is currently
+  // selected as primary/comparison, fetched on demand via a point-in-time
+  // lookup (the provenance record's own createdAt). Used only by the diff
+  // table (Properties + Record groups) — the snapshot cards use the curated
+  // actor/activityType/historicalRecordId fields from recordSummaries.
+  const [diffSelectedRecord, setDiffSelectedRecord] =
+    useState<HistoricalRecordResponseDto | null>(null);
+  const [diffComparisonRecord, setDiffComparisonRecord] =
+    useState<HistoricalRecordResponseDto | null>(null);
+  const [isLoadingSelectedSnapshot, setIsLoadingSelectedSnapshot] = useState(false);
+  const [isLoadingComparisonSnapshot, setIsLoadingComparisonSnapshot] = useState(false);
+  const snapshotCacheRef = useRef<Map<string, HistoricalRecordResponseDto>>(new Map());
 
   const [showOnlyChanges, setShowOnlyChangesState] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -331,6 +358,98 @@ export function useRecordProvenanceHistory(
     };
   }, [projectId]);
 
+  // Fetch the full point-in-time snapshot for the primary selection, used by
+  // the diff table. ASSUMPTION: the provenance record's createdAt is a valid
+  // point-in-time value for retrieving the HistoricalRecordResponseDto that
+  // was live at that version (mirrors how the previous implementation used
+  // each version's own lastUpdatedAt as the point-in-time parameter).
+  useEffect(() => {
+    if (primaryIndex === null || !records[primaryIndex]) {
+      setDiffSelectedRecord(null);
+      return;
+    }
+
+    const target = records[primaryIndex];
+    const cacheKey = target.createdAt;
+    const cached = snapshotCacheRef.current.get(cacheKey);
+    if (cached) {
+      setDiffSelectedRecord(cached);
+      return;
+    }
+
+    let cancelled = false;
+    const fetchSnapshot = async () => {
+      setIsLoadingSelectedSnapshot(true);
+      try {
+        const snapshot = await getHistoricalRecord(
+          organizationId,
+          projectId,
+          recordId,
+          target.createdAt,
+          false,
+        );
+        if (cancelled) return;
+        snapshotCacheRef.current.set(cacheKey, snapshot);
+        setDiffSelectedRecord(snapshot);
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Error fetching selected snapshot for diff:", error);
+        setDiffSelectedRecord(null);
+      } finally {
+        if (!cancelled) setIsLoadingSelectedSnapshot(false);
+      }
+    };
+
+    fetchSnapshot();
+    return () => {
+      cancelled = true;
+    };
+  }, [primaryIndex, records, organizationId, projectId, recordId]);
+
+  // Same as above, for the comparison selection.
+  useEffect(() => {
+    if (comparisonIndex === null || !records[comparisonIndex]) {
+      setDiffComparisonRecord(null);
+      return;
+    }
+
+    const target = records[comparisonIndex];
+    const cacheKey = target.createdAt;
+    const cached = snapshotCacheRef.current.get(cacheKey);
+    if (cached) {
+      setDiffComparisonRecord(cached);
+      return;
+    }
+
+    let cancelled = false;
+    const fetchSnapshot = async () => {
+      setIsLoadingComparisonSnapshot(true);
+      try {
+        const snapshot = await getHistoricalRecord(
+          organizationId,
+          projectId,
+          recordId,
+          target.createdAt,
+          false,
+        );
+        if (cancelled) return;
+        snapshotCacheRef.current.set(cacheKey, snapshot);
+        setDiffComparisonRecord(snapshot);
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Error fetching comparison snapshot for diff:", error);
+        setDiffComparisonRecord(null);
+      } finally {
+        if (!cancelled) setIsLoadingComparisonSnapshot(false);
+      }
+    };
+
+    fetchSnapshot();
+    return () => {
+      cancelled = true;
+    };
+  }, [comparisonIndex, records, organizationId, projectId, recordId]);
+
   const handleRowClick = (index: number) => {
     startUiTransition(() => {
       if (index === primaryIndex) {
@@ -360,21 +479,40 @@ export function useRecordProvenanceHistory(
     comparisonIndex !== null ? records[comparisonIndex] : null;
   const isComparisonActive = activeRecord !== null && comparisonRecord !== null;
 
-  const selectedMap = primaryIndex !== null ? recordSummaries[primaryIndex].fields : {};
-  const comparisonMap =
-    comparisonIndex !== null ? recordSummaries[comparisonIndex].fields : {};
+  // Curated fields (actor / activity type / historical record id) — used by
+  // the Selected/Comparison snapshot cards only. Memoized so the reference
+  // only changes when the selection or underlying data actually changes.
+  const selectedMap = useMemo(
+    () => (primaryIndex !== null ? recordSummaries[primaryIndex].fields : EMPTY_FIELDS),
+    [primaryIndex, recordSummaries],
+  );
+  const comparisonMap = useMemo(
+    () => (comparisonIndex !== null ? recordSummaries[comparisonIndex].fields : EMPTY_FIELDS),
+    [comparisonIndex, recordSummaries],
+  );
+
+  // Full field maps — used by the diff table only. Built from the on-demand
+  // point-in-time snapshots fetched above.
+  const diffSelectedMap = useMemo(
+    () => normalizeRecord(diffSelectedRecord),
+    [diffSelectedRecord],
+  );
+  const diffComparisonMap = useMemo(
+    () => normalizeRecord(diffComparisonRecord),
+    [diffComparisonRecord],
+  );
 
   const differenceRows = useMemo<DifferenceRow[]>(() => {
     const keys = Array.from(
-      new Set([...Object.keys(selectedMap), ...Object.keys(comparisonMap)]),
+      new Set([...Object.keys(diffSelectedMap), ...Object.keys(diffComparisonMap)]),
     ).sort((a, b) => a.localeCompare(b));
 
     return keys.map((key) => {
-      const current = selectedMap[key] ?? placeholderValue;
-      const compare = comparisonMap[key] ?? placeholderValue;
+      const current = diffSelectedMap[key] ?? placeholderValue;
+      const compare = diffComparisonMap[key] ?? placeholderValue;
       return { field: key, current, compare, changed: current !== compare };
     });
-  }, [selectedMap, comparisonMap, placeholderValue]);
+  }, [diffSelectedMap, diffComparisonMap, placeholderValue]);
 
   const differenceTree = useMemo(
     () => buildDifferenceTree(differenceRows),
@@ -453,6 +591,8 @@ export function useRecordProvenanceHistory(
     onLoadMore,
     classInfoMap,
     isLoadingClasses,
+    isLoadingSelectedSnapshot,
+    isLoadingComparisonSnapshot,
     placeholderValue,
   };
 }

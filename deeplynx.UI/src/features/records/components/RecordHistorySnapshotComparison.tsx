@@ -113,6 +113,8 @@ interface Props {
   totalRowCount: number;
   classInfoMap: Record<number, ClassInfo>;
   isLoadingClasses: boolean;
+  isLoadingSnapshot: boolean;
+  isLoadingComparisonSnapshot: boolean;
   placeholderValue: string;
 }
 
@@ -132,6 +134,8 @@ export default function RecordHistorySnapshotComparison({
   totalRowCount,
   classInfoMap,
   isLoadingClasses,
+  isLoadingSnapshot,
+  isLoadingComparisonSnapshot,
   placeholderValue,
 }: Props) {
   const { t } = useLanguage();
@@ -185,8 +189,8 @@ export default function RecordHistorySnapshotComparison({
           compareMode={COMPARE_MODE}
           showOnlyChanges={showOnlyChanges}
           isUiPending={isUiPending}
-          isLoadingSnapshot={false}
-          isLoadingComparisonSnapshot={false}
+          isLoadingSnapshot={isLoadingSnapshot}
+          isLoadingComparisonSnapshot={isLoadingComparisonSnapshot}
           visibleRows={visibleRows}
           expandedRows={expandedRows}
           placeholderValue={placeholderValue}

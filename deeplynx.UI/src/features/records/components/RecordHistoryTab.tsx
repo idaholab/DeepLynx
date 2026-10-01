@@ -81,6 +81,8 @@ export default function RecordHistoryTab({
         totalRowCount={history.flatRows.length}
         classInfoMap={history.classInfoMap}
         isLoadingClasses={history.isLoadingClasses}
+        isLoadingSnapshot={history.isLoadingSelectedSnapshot}
+        isLoadingComparisonSnapshot={history.isLoadingComparisonSnapshot}
         placeholderValue={history.placeholderValue}
       />
     </div>
