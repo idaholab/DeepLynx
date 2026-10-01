@@ -69,6 +69,12 @@ function nodeLabel(node: ProvenanceGraphNode | undefined): string | null {
   if (!node) return null;
   const raw = getFirstDefined(node, LABEL_KEYS);
   if (typeof raw === "string") return raw;
+
+  const userId = (node as Record<string, unknown>)["nexus:userId"];
+  if (typeof userId === "number" || typeof userId === "string") {
+    return `User ${userId}`;
+  }
+
   return node["@id"] ?? null;
 }
 
