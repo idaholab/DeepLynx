@@ -120,15 +120,15 @@ export default function RecordHistoryDifferenceTable({
             </h3>
           </div>
           <label className="label cursor-pointer gap-2">
-            <input
-              type="checkbox"
-              className="checkbox checkbox-sm"
-              checked={showOnlyChanges}
-              onChange={(e) => onShowOnlyChangesChange(e.target.checked)}
-            />
             <span className="label-text">
               {t.translations.RECORD_HISTORY_SHOW_ONLY_CHANGES}
             </span>
+            <input
+              type="checkbox"
+              className="toggle toggle-primary toggle-sm"
+              checked={showOnlyChanges}
+              onChange={(e) => onShowOnlyChangesChange(e.target.checked)}
+            />
           </label>
         </div>
         {isUiPending && (
