@@ -3,7 +3,7 @@
 import { useLanguage } from "@/core/providers/Language";
 import { useMemo } from "react";
 import RecordHistoryDifferenceTable from "./RecordHistoryDifferenceTable";
-import { CompareMode, FlatDifferenceRow } from "./RecordHistoryDifferenceUtils";
+import { CompareMode, FlatDifferenceRow, compareFieldKeys } from "./RecordHistoryDifferenceUtils";
 
 interface ClassInfo {
   name: string;
@@ -70,7 +70,7 @@ function EntityFieldsCard({
   selectionPrompt: string;
 }) {
   const entries = useMemo(
-    () => (fields ? Object.entries(fields).sort((a, b) => a[0].localeCompare(b[0])) : []),
+    () => (fields ? Object.entries(fields).sort((a, b) => compareFieldKeys(a[0], b[0])) : []),
     [fields],
   );
 

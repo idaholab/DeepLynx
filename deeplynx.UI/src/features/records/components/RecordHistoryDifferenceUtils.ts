@@ -184,6 +184,19 @@ function parseFieldSegments(field: string): string[] {
   return matches ?? [field];
 }
 
+const FIELD_DISPLAY_ORDER = ["actor", "activityType", "historicalRecordId"];
+
+function fieldOrderIndex(key: string): number {
+  const idx = FIELD_DISPLAY_ORDER.indexOf(key);
+  return idx === -1 ? FIELD_DISPLAY_ORDER.length : idx;
+}
+
+export function compareFieldKeys(a: string, b: string): number {
+  const orderDiff = fieldOrderIndex(a) - fieldOrderIndex(b);
+  if (orderDiff !== 0) return orderDiff;
+  return a.localeCompare(b);
+}
+
 // Build a hierarchical difference tree from flat dot/bracket path fields.
 export function buildDifferenceTree(rows: DifferenceRow[]): DifferenceTreeNode[] {
   const roots = new Map<string, DifferenceTreeNode>();
@@ -277,7 +290,7 @@ export function buildDifferenceTree(rows: DifferenceRow[]): DifferenceTreeNode[]
 
   return Array.from(roots.values())
     .map(finalize)
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => compareFieldKeys(a.id, b.id));
 }
 
 // Keep only changed leaves and their parent path segments.

@@ -50,6 +50,7 @@ const ASSOCIATED_WITH_KEYS = ["prov:wasAssociatedWith", "wasAssociatedWith"];
 const GENERATED_BY_KEYS = ["prov:wasGeneratedBy", "wasGeneratedBy"];
 const GENERATED_KEYS = ["prov:generated", "generated"];
 const LABEL_KEYS = ["prov:label", "rdfs:label", "label", "name", "foaf:name"];
+const HISTORICAL_RECORD_ID_KEYS = ["nexus:historicalRecordId", "historicalRecordId"];
 
 function getFirstDefined(node: ProvenanceGraphNode, keys: string[]): unknown {
   for (const key of keys) {
@@ -181,48 +182,27 @@ function getPrimaryEntityNode(
 }
 
 // ---------------------------------------------------------------------------
-// Entity attributes 
+// Snapshot fields
 // ---------------------------------------------------------------------------
 
-const RESERVED_KEYS = new Set(["@id", "@type", "@context"]);
-
-/** ASSUMPTION (6): domain field values live under non "prov:"-prefixed keys. */
-function isDomainFieldKey(key: string): boolean {
-  return !RESERVED_KEYS.has(key) && !key.startsWith("prov:");
-}
-
-function flattenValue(path: string, value: unknown, out: Record<string, string>) {
-  if (value === null || value === undefined) {
-    out[path] = "";
-    return;
-  }
-  if (Array.isArray(value)) {
-    const allPrimitive = value.every((v) => v === null || typeof v !== "object");
-    if (allPrimitive) {
-      out[path] = value.map((v) => String(v)).join(", ");
-    } else {
-      value.forEach((v, i) => flattenValue(`${path}[${i}]`, v, out));
-    }
-    return;
-  }
-  if (typeof value === "object") {
-    Object.entries(value as Record<string, unknown>).forEach(([k, v]) =>
-      flattenValue(`${path}.${k}`, v, out),
-    );
-    return;
-  }
-  out[path] = String(value);
-}
-
-function extractEntityFields(
+function extractHistoricalRecordId(
   node: ProvenanceGraphNode | undefined,
+): string {
+  if (!node) return "";
+  const raw = getFirstDefined(node, HISTORICAL_RECORD_ID_KEYS);
+  if (raw === null || raw === undefined) return "";
+  return String(raw);
+}
+
+function buildSnapshotFields(
+  entityNode: ProvenanceGraphNode | undefined,
+  activity: ActivitySummary,
 ): Record<string, string> {
-  if (!node) return {};
-  const out: Record<string, string> = {};
-  Object.entries(node)
-    .filter(([key]) => isDomainFieldKey(key))
-    .forEach(([key, value]) => flattenValue(key, value, out));
-  return out;
+  return {
+    actor: activity.actor,
+    activityType: activity.label,
+    historicalRecordId: extractHistoricalRecordId(entityNode),
+  };
 }
 
 export interface RecordSummary {
@@ -233,9 +213,10 @@ export interface RecordSummary {
 function summarizeRecord(nodes: ProvenanceGraphNode[]): RecordSummary {
   const activityNode = nodes.find(isActivityNode);
   const entityNode = getPrimaryEntityNode(nodes, activityNode);
+  const activity = summarizeActivity(nodes, activityNode);
   return {
-    activity: summarizeActivity(nodes, activityNode),
-    fields: extractEntityFields(entityNode),
+    activity,
+    fields: buildSnapshotFields(entityNode, activity),
   };
 }
 
