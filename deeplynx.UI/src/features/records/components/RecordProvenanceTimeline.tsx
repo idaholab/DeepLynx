@@ -293,9 +293,6 @@ interface Props {
 
 const COMPARE_MODE: CompareMode = "manual" as CompareMode;
 
-const ROW_TOP_INSET = "pt-3"; // content column
-const LEADING_STUB_HEIGHT = "h-3"; // marker column, same length as pt-3
-
 export default function RecordProvenanceTimeline({
   organizationId,
   projectId,
@@ -539,20 +536,22 @@ export default function RecordProvenanceTimeline({
         className={`w-full text-left flex items-stretch gap-3 px-3 rounded-lg transition-colors ${cardColorClass}`}
       >
         <div className="flex flex-col items-center w-4 shrink-0">
-          {!isFirst && (
-            <span
-              className={`w-px ${LEADING_STUB_HEIGHT} bg-base-300 pointer-events-none`}
-            />
-          )}
+          <span
+            className={`w-px flex-1 pointer-events-none ${
+              isFirst ? "bg-transparent" : "bg-base-300"
+            }`}
+          />
           <span
             className={`w-3 h-3 rounded-full border-2 shrink-0 pointer-events-none ${dotColorClass}`}
           />
-          {!isLast && (
-            <span className="w-px flex-1 bg-base-300 pointer-events-none" />
-          )}
+          <span
+            className={`w-px flex-1 pointer-events-none ${
+              isLast ? "bg-transparent" : "bg-base-300"
+            }`}
+          />
         </div>
 
-        <div className={`flex-1 min-w-0 ${ROW_TOP_INSET} pb-3`}>
+        <div className="flex-1 min-w-0 py-3">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold">{summary.label}</span>
             {hasActor && !isSelected && (
@@ -627,6 +626,7 @@ export default function RecordProvenanceTimeline({
       <div className="xl:col-span-1">
         <div className="card border border-base-300/50 bg-base-100 shadow-sm">
           <div className="card-body p-3">
+            <h3 className="font-semibold text-base mb-2">Event Lineage</h3>
             <div className="flex items-center justify-between mb-2">
               <span className="font-semibold">Versions: {records.length}</span>
               {isComparisonActive && (
