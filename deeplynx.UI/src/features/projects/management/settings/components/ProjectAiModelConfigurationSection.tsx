@@ -30,9 +30,8 @@ import {
 
 type ModelTemplateTab = "defaults" | "manage";
 type ModelEditorMode = "create" | "edit";
-type ProjectDefaultRole = "query" | "upload" | "embedding";
 
-interface ProjectInsightModelConfigurationSectionProps {
+interface ProjectAiModelConfigurationSectionProps {
   organizationId?: number;
   projectId?: number;
 }
@@ -45,11 +44,7 @@ interface ModelTemplateFormState {
   requiresToken: boolean;
 }
 
-interface ProjectDefaultSelectionState {
-  query: number | null;
-  upload: number | null;
-  embedding: number | null;
-}
+type ProjectDefaultSelectionState = Record<AiModelType, number | null>;
 
 const MODEL_PROVIDER_OPTIONS: Array<{
   label: string;
@@ -60,6 +55,8 @@ const MODEL_PROVIDER_OPTIONS: Array<{
     { label: "HPC", value: "hpc" },
     { label: "Ollama", value: "ollama" },
   ];
+
+const DEFAULT_MODEL_TYPES: AiModelType[] = ["llm", "vlm", "embedding"];
 
 const DEFAULT_MODEL_TEMPLATE_FORM_STATE: ModelTemplateFormState = {
   modelName: "",
@@ -103,8 +100,8 @@ function buildProjectDefaultSelectionState(
   allModelConfigs: AiModelConfigResponseDto[],
 ): ProjectDefaultSelectionState {
   return {
-    query: resolveEffectiveDefaultId(allModelConfigs, "llm"),
-    upload: resolveEffectiveDefaultId(allModelConfigs, "vlm"),
+    llm: resolveEffectiveDefaultId(allModelConfigs, "llm"),
+    vlm: resolveEffectiveDefaultId(allModelConfigs, "vlm"),
     embedding: resolveEffectiveDefaultId(allModelConfigs, "embedding"),
   };
 }
@@ -129,22 +126,10 @@ function buildModelTemplateOptionLabel(
   return `${modelConfig.modelName} - ${labels.inheritedLabel}`;
 }
 
-function getRoleModelType(projectDefaultRole: ProjectDefaultRole): AiModelType {
-  if (projectDefaultRole === "upload") {
-    return "vlm";
-  }
-
-  if (projectDefaultRole === "embedding") {
-    return "embedding";
-  }
-
-  return "llm";
-}
-
-export default function ProjectInsightModelConfigurationSection({
+export default function ProjectAiModelConfigurationSection({
   organizationId,
   projectId,
-}: ProjectInsightModelConfigurationSectionProps) {
+}: ProjectAiModelConfigurationSectionProps) {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<ModelTemplateTab>("defaults");
   const [availableModelConfigs, setAvailableModelConfigs] = useState<
@@ -152,8 +137,8 @@ export default function ProjectInsightModelConfigurationSection({
   >([]);
   const [selectedProjectDefaultIds, setSelectedProjectDefaultIds] =
     useState<ProjectDefaultSelectionState>({
-      query: null,
-      upload: null,
+      llm: null,
+      vlm: null,
       embedding: null,
     });
   const [isLoadingModelConfigs, setIsLoadingModelConfigs] = useState(true);
@@ -233,7 +218,7 @@ export default function ProjectInsightModelConfigurationSection({
           buildProjectDefaultSelectionState(loadedModelConfigs),
         );
       } catch (error) {
-        console.error("Failed to load project Insight model templates:", error);
+        console.error("Failed to load project AI model templates:", error);
         if (!hasCancelled) {
           toast.error(t.translations.AI_MODEL_PROJECT_CONFIGS_LOAD_FAILED);
         }
@@ -307,16 +292,14 @@ export default function ProjectInsightModelConfigurationSection({
       return;
     }
 
-    const changedProjectDefaultIds = (
-      ["query", "upload", "embedding"] as ProjectDefaultRole[]
-    ).filter(
-      (projectDefaultRole) =>
-        selectedProjectDefaultIds[projectDefaultRole] !== null &&
-        selectedProjectDefaultIds[projectDefaultRole] !==
-        activeProjectDefaultIds[projectDefaultRole],
+    const changedModelTypes = DEFAULT_MODEL_TYPES.filter(
+      (modelType) =>
+        selectedProjectDefaultIds[modelType] !== null &&
+        selectedProjectDefaultIds[modelType] !==
+        activeProjectDefaultIds[modelType],
     );
 
-    if (changedProjectDefaultIds.length === 0) {
+    if (changedModelTypes.length === 0) {
       return;
     }
 
@@ -324,11 +307,11 @@ export default function ProjectInsightModelConfigurationSection({
 
     try {
       await Promise.all(
-        changedProjectDefaultIds.map((projectDefaultRole) =>
+        changedModelTypes.map((modelType) =>
           updateProjectAiModelConfig(
             organizationId,
             projectId,
-            selectedProjectDefaultIds[projectDefaultRole] as number,
+            selectedProjectDefaultIds[modelType] as number,
             { default: true },
           ),
         ),
@@ -337,7 +320,7 @@ export default function ProjectInsightModelConfigurationSection({
       await refreshProjectModelTemplates();
       toast.success(t.translations.AI_MODEL_PROJECT_DEFAULTS_SAVED);
     } catch (error) {
-      console.error("Failed to save project Insight model defaults:", error);
+      console.error("Failed to save project AI model defaults:", error);
       toast.error(
         error instanceof Error
           ? error.message
@@ -402,7 +385,7 @@ export default function ProjectInsightModelConfigurationSection({
       closeModelEditor();
       toast.success(t.translations.AI_MODEL_CONFIG_SAVED);
     } catch (error) {
-      console.error("Failed to save project Insight model template:", error);
+      console.error("Failed to save project AI model template:", error);
       setModelTemplateSaveError(
         error instanceof Error
           ? error.message
@@ -438,7 +421,7 @@ export default function ProjectInsightModelConfigurationSection({
           : t.translations.AI_MODEL_CONFIG_ARCHIVED,
       );
     } catch (error) {
-      console.error("Failed to archive project Insight model template:", error);
+      console.error("Failed to archive project AI model template:", error);
       setModelTemplateSaveError(
         error instanceof Error
           ? error.message
@@ -452,40 +435,39 @@ export default function ProjectInsightModelConfigurationSection({
   const defaultSections = (
     [
       {
-        roleKey: "query" as const,
-        title: t.translations.INSIGHT_QUERY_MODEL,
-        description: t.translations.AI_MODEL_PROJECT_QUERY_DEFAULT_DESCRIPTION,
+        modelType: "llm" as const,
+        title: t.translations.AI_MODEL_LLM,
+        description: t.translations.AI_MODEL_PROJECT_LLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "upload" as const,
-        title: t.translations.INSIGHT_UPLOAD_MODEL,
-        description: t.translations.AI_MODEL_PROJECT_UPLOAD_DEFAULT_DESCRIPTION,
+        modelType: "vlm" as const,
+        title: t.translations.AI_MODEL_VLM,
+        description: t.translations.AI_MODEL_PROJECT_VLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "embedding" as const,
-        title: t.translations.INSIGHT_EMBEDDING_MODEL,
+        modelType: "embedding" as const,
+        title: t.translations.AI_MODEL_EMBEDDING,
         description:
           t.translations.AI_MODEL_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION,
       },
     ] as const
-  ).map(({ roleKey, title, description }) => {
-    const modelType = getRoleModelType(roleKey);
-    const allTemplatesForRole = availableModelConfigs.filter(
+  ).map(({ modelType, title, description }) => {
+    const allTemplatesForModelType = availableModelConfigs.filter(
       (modelConfig) => modelConfig.modelType === modelType && !modelConfig.isArchived
     );
 
-    const projectTemplatesForRole = allTemplatesForRole.filter(
+    const projectTemplatesForModelType = allTemplatesForModelType.filter(
       (modelConfig) => Boolean(modelConfig.projectId)
     );
 
-    const availableTemplatesForRole = [
-      ...projectTemplatesForRole,
-      ...allTemplatesForRole.filter((modelConfig) => modelConfig.projectId === null),
+    const availableTemplatesForModelType = [
+      ...projectTemplatesForModelType,
+      ...allTemplatesForModelType.filter((modelConfig) => modelConfig.projectId === null),
     ];
-    const selectedProjectDefaultId = selectedProjectDefaultIds[roleKey];
+    const selectedProjectDefaultId = selectedProjectDefaultIds[modelType];
     return (
       <div
-        key={roleKey}
+        key={modelType}
         className="rounded-box border border-base-300/50 bg-base-100 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -506,11 +488,11 @@ export default function ProjectInsightModelConfigurationSection({
         </div>
 
         <div className="mt-4 space-y-3">
-          {availableTemplatesForRole.length === 0 ? (
+          {availableTemplatesForModelType.length === 0 ? (
             <div className="alert alert-warning">
               <ExclamationTriangleIcon className="size-5" />
               <span>
-                {t.translations.AI_MODEL_NO_PROJECT_CONFIGS_FOR_ROLE}
+                {t.translations.AI_MODEL_NO_PROJECT_CONFIGS_FOR_MODEL_TYPE}
               </span>
             </div>
           ) : (
@@ -524,7 +506,7 @@ export default function ProjectInsightModelConfigurationSection({
                 onChange={(event) =>
                   setSelectedProjectDefaultIds((currentSelections) => ({
                     ...currentSelections,
-                    [roleKey]: event.target.value
+                    [modelType]: event.target.value
                       ? Number(event.target.value)
                       : null,
                   }))
@@ -533,7 +515,7 @@ export default function ProjectInsightModelConfigurationSection({
                 <option value="" disabled>
                   {t.translations.AI_MODEL_SELECT_PROJECT_CONFIG}
                 </option>
-                {availableTemplatesForRole.map((modelConfig) => (
+                {availableTemplatesForModelType.map((modelConfig) => (
                   <option key={modelConfig.id} value={modelConfig.id}>
                     {buildModelTemplateOptionLabel(
                       modelConfig,
@@ -861,13 +843,11 @@ export default function ProjectInsightModelConfigurationSection({
     activeTab === "defaults"
       ? t.translations.AI_MODEL_DEFAULTS_TAB
       : t.translations.AI_MODEL_MANAGE_TAB;
-  const hasPendingProjectDefaultChanges = (
-    ["query", "upload", "embedding"] as ProjectDefaultRole[]
-  ).some(
-    (projectDefaultRole) =>
-      selectedProjectDefaultIds[projectDefaultRole] !== null &&
-      selectedProjectDefaultIds[projectDefaultRole] !==
-      activeProjectDefaultIds[projectDefaultRole],
+  const hasPendingProjectDefaultChanges = DEFAULT_MODEL_TYPES.some(
+    (modelType) =>
+      selectedProjectDefaultIds[modelType] !== null &&
+      selectedProjectDefaultIds[modelType] !==
+      activeProjectDefaultIds[modelType],
   );
 
   if (!organizationId || !projectId) {

@@ -736,8 +736,8 @@ export const translations = {
       AI_MODEL_TYPE_LABEL: "Model Type",
       INSIGHT_NO_MODEL_SELECTED: "Use backend default",
       AI_MODEL_NO_ACTIVE_CONFIG: "No active configuration",
-      AI_MODEL_NO_PROJECT_CONFIGS_FOR_ROLE:
-        "No project configurations exist for this role yet. Create one here to override the inherited organization default.",
+      AI_MODEL_NO_PROJECT_CONFIGS_FOR_MODEL_TYPE:
+        "No project configurations exist for this model type yet. Create one here to override the inherited organization default.",
       AI_MODEL_NO_CONFIGS_CREATED_YET: "No configurations created yet.",
       INSIGHT_NO_TOKEN_REQUIRED: "No token required",
       INSIGHT_NEXUS_MODEL: "Nexus Model",
@@ -750,6 +750,9 @@ export const translations = {
       AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED:
         "Default configurations cannot be archived",
       AI_MODEL_INHERITED_FROM_ORGANIZATION: "Inherited from organization",
+      AI_MODEL_LLM: "Large Language Model (LLM)",
+      AI_MODEL_VLM: "Vision-Language Model (VLM or OCR)",
+      AI_MODEL_EMBEDDING: "Embedding Model",
       INSIGHT_EDIT_MODEL_CONFIG: "Edit Project Model Config",
       INSIGHT_EDIT_MODEL_EDITOR_DESCRIPTION:
         "Update the selected model configuration for this project.",
@@ -768,13 +771,13 @@ export const translations = {
       AI_MODEL_ORGANIZATION_DEFAULT_CONFIG: "Organization default configuration",
       AI_MODEL_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION:
         "Organization default configuration for document embeddings.",
-      AI_MODEL_ORGANIZATION_QUERY_DEFAULT_DESCRIPTION:
+      AI_MODEL_ORGANIZATION_LLM_DEFAULT_DESCRIPTION:
         "Organization default language model configuration used for AI chat and knowledge graph queries.",
       AI_MODEL_ORGANIZATION_CONFIGS_LOAD_FAILED:
         "Failed to load organization AI model configurations.",
       AI_MODEL_ORGANIZATION_CONFIG_EDITOR_DESCRIPTION:
         "Organization configurations define approved model connection settings that are available to any project in this organization. Users will attach their own token later if the configuration requires one.",
-      AI_MODEL_ORGANIZATION_UPLOAD_DEFAULT_DESCRIPTION:
+      AI_MODEL_ORGANIZATION_VLM_DEFAULT_DESCRIPTION:
         "Organization default vision configuration used for upload and OCR processing.",
       INSIGHT_PROJECT_CONFIG: "Project",
       INSIGHT_PROJECT_CONTEXT_REQUIRED:
@@ -785,13 +788,13 @@ export const translations = {
       AI_MODEL_PROJECT_DEFAULT_CONFIG: "Project default configuration",
       AI_MODEL_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION:
         "Project default configuration for document embeddings.",
-      AI_MODEL_PROJECT_QUERY_DEFAULT_DESCRIPTION:
+      AI_MODEL_PROJECT_LLM_DEFAULT_DESCRIPTION:
         "Project default language model configuration used for AI chat and knowledge graph queries.",
       AI_MODEL_PROJECT_CONFIGS_LOAD_FAILED:
         "Failed to load project AI model configurations.",
       AI_MODEL_PROJECT_CONFIG_EDITOR_DESCRIPTION:
         "Project configurations define approved model connection settings available only within this project. Users will attach their own token later if the configuration requires one.",
-      AI_MODEL_PROJECT_UPLOAD_DEFAULT_DESCRIPTION:
+      AI_MODEL_PROJECT_VLM_DEFAULT_DESCRIPTION:
         "Project default vision configuration used for upload and OCR processing.",
       INSIGHT_NOT_READY_MESSAGE:
         "This record is not ready yet. Queue it first and wait for status to become Ready.",
@@ -804,8 +807,8 @@ export const translations = {
         "Used when you ask Insight a question in chat.",
       INSIGHT_ACTIVE_MODEL: "Active",
       INSIGHT_MANAGE_TOKEN: "Manage Token",
-      AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_ROLE:
-        "No organization configurations exist for this role yet. Create one here to set the organization default.",
+      AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_MODEL_TYPE:
+        "No organization configurations exist for this model type yet. Create one here to set the organization default.",
       AI_MODEL_REQUIRES_TOKEN: "This model requires a user token",
       AI_MODEL_SAVE_ORGANIZATION_DEFAULTS: "Save Organization Defaults",
       AI_MODEL_SAVE_PROJECT_DEFAULTS: "Save Project Defaults",
@@ -3177,8 +3180,8 @@ export const translations = {
       AI_MODEL_TYPE_LABEL: "Tipo de modelo",
       INSIGHT_NO_MODEL_SELECTED: "Usar el valor predeterminado del backend",
       AI_MODEL_NO_ACTIVE_CONFIG: "No hay configuración activa",
-      AI_MODEL_NO_PROJECT_CONFIGS_FOR_ROLE:
-        "Todavía no existen configuraciones de proyecto para este rol. Crea una aquí para reemplazar la configuración heredada de la organización.",
+      AI_MODEL_NO_PROJECT_CONFIGS_FOR_MODEL_TYPE:
+        "Todavía no existen configuraciones de proyecto para este tipo de modelo. Crea una aquí para reemplazar la configuración heredada de la organización.",
       AI_MODEL_NO_CONFIGS_CREATED_YET: "Todavía no se han creado configuraciones.",
       INSIGHT_NO_TOKEN_REQUIRED: "No requiere token",
       INSIGHT_NEXUS_MODEL: "Nexus Model",
@@ -3192,6 +3195,9 @@ export const translations = {
       AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED:
         "Las configuraciones predeterminadas no se pueden archivar",
       AI_MODEL_INHERITED_FROM_ORGANIZATION: "Heredada de la organización",
+      AI_MODEL_LLM: "Modelo de Lenguaje Grande (LLM)",
+      AI_MODEL_VLM: "Modelo de Visión y Lenguaje (VLM u OCR)",
+      AI_MODEL_EMBEDDING: "Modelo de incrustación",
       INSIGHT_EDIT_MODEL_CONFIG: "Editar configuración de modelo del proyecto",
       INSIGHT_EDIT_MODEL_EDITOR_DESCRIPTION:
         "Actualiza la configuración del modelo seleccionado para este proyecto.",
@@ -3212,13 +3218,13 @@ export const translations = {
         "Configuración predeterminada de la organización",
       AI_MODEL_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION:
         "Configuración predeterminada de la organización para incrustaciones de documentos.",
-      AI_MODEL_ORGANIZATION_QUERY_DEFAULT_DESCRIPTION:
+      AI_MODEL_ORGANIZATION_LLM_DEFAULT_DESCRIPTION:
         "Configuración predeterminada de la organización para el modelo de lenguaje usado en el chat de IA y las consultas del grafo de conocimiento.",
       AI_MODEL_ORGANIZATION_CONFIGS_LOAD_FAILED:
         "No se pudieron cargar las configuraciones de modelos de IA de la organización.",
       AI_MODEL_ORGANIZATION_CONFIG_EDITOR_DESCRIPTION:
         "Las configuraciones de la organización definen configuraciones aprobadas de conexión del modelo disponibles para cualquier proyecto de esta organización. Los usuarios agregarán su propio token después si la configuración lo requiere.",
-      AI_MODEL_ORGANIZATION_UPLOAD_DEFAULT_DESCRIPTION:
+      AI_MODEL_ORGANIZATION_VLM_DEFAULT_DESCRIPTION:
         "Configuración predeterminada de la organización para el procesamiento de carga y OCR.",
       INSIGHT_PROJECT_CONFIG: "Proyecto",
       INSIGHT_PROJECT_CONTEXT_REQUIRED:
@@ -3230,13 +3236,13 @@ export const translations = {
       AI_MODEL_PROJECT_DEFAULT_CONFIG: "Configuración predeterminada del proyecto",
       AI_MODEL_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION:
         "Configuración predeterminada del proyecto para incrustaciones de documentos.",
-      AI_MODEL_PROJECT_QUERY_DEFAULT_DESCRIPTION:
+      AI_MODEL_PROJECT_LLM_DEFAULT_DESCRIPTION:
         "Configuración predeterminada del proyecto para el modelo de lenguaje usado en el chat de IA y las consultas del grafo de conocimiento.",
       AI_MODEL_PROJECT_CONFIGS_LOAD_FAILED:
         "No se pudieron cargar las configuraciones de modelos de IA del proyecto.",
       AI_MODEL_PROJECT_CONFIG_EDITOR_DESCRIPTION:
         "Las configuraciones del proyecto definen configuraciones aprobadas de conexión del modelo disponibles solo dentro de este proyecto. Los usuarios agregarán su propio token después si la configuración lo requiere.",
-      AI_MODEL_PROJECT_UPLOAD_DEFAULT_DESCRIPTION:
+      AI_MODEL_PROJECT_VLM_DEFAULT_DESCRIPTION:
         "Configuración predeterminada del proyecto para el procesamiento de carga y OCR.",
       INSIGHT_NOT_READY_MESSAGE:
         "Este registro aún no está listo. Ponlo en cola primero y espera a que el estado cambie a Listo.",
@@ -3249,8 +3255,8 @@ export const translations = {
         "Se usa cuando haces una pregunta a Insight en el chat.",
       INSIGHT_ACTIVE_MODEL: "Activo",
       INSIGHT_MANAGE_TOKEN: "Administrar token",
-      AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_ROLE:
-        "Todavía no existen configuraciones de organización para este rol. Crea una aquí para establecer el valor predeterminado de la organización.",
+      AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_MODEL_TYPE:
+        "Todavía no existen configuraciones de organización para este tipo de modelo. Crea una aquí para establecer el valor predeterminado de la organización.",
       AI_MODEL_REQUIRES_TOKEN: "Este modelo requiere un token de usuario",
       AI_MODEL_SAVE_ORGANIZATION_DEFAULTS:
         "Guardar valores predeterminados de la organización",

@@ -30,9 +30,8 @@ import {
 
 type ModelTemplateTab = "defaults" | "manage";
 type ModelEditorMode = "create" | "edit";
-type OrganizationDefaultRole = "query" | "upload" | "embedding";
 
-interface OrganizationInsightModelConfigurationSectionProps {
+interface OrganizationAiModelConfigurationSectionProps {
   organizationId?: number | string;
 }
 
@@ -44,11 +43,9 @@ interface ModelTemplateFormState {
   requiresToken: boolean;
 }
 
-interface OrganizationDefaultSelectionState {
-  query: number | null;
-  upload: number | null;
-  embedding: number | null;
-}
+type OrganizationDefaultSelectionState = Record<AiModelType, number | null>;
+
+const DEFAULT_MODEL_TYPES: AiModelType[] = ["llm", "vlm", "embedding"];
 
 const MODEL_PROVIDER_OPTIONS: Array<{
   label: string;
@@ -68,31 +65,27 @@ const DEFAULT_MODEL_TEMPLATE_FORM_STATE: ModelTemplateFormState = {
   requiresToken: false,
 };
 
+function resolveDefaultId(
+  organizationModelConfigs: AiModelConfigResponseDto[],
+  modelType: AiModelType,
+): number | null {
+  return (
+    organizationModelConfigs.find(
+      (modelConfig) =>
+        !modelConfig.isArchived &&
+        modelConfig.default &&
+        modelConfig.modelType === modelType,
+    )?.id ?? null
+  );
+}
+
 function buildOrganizationDefaultSelectionState(
   organizationModelConfigs: AiModelConfigResponseDto[],
 ): OrganizationDefaultSelectionState {
   return {
-    query:
-      organizationModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "llm",
-      )?.id ?? null,
-    upload:
-      organizationModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "vlm",
-      )?.id ?? null,
-    embedding:
-      organizationModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "embedding",
-      )?.id ?? null,
+    llm: resolveDefaultId(organizationModelConfigs, "llm"),
+    vlm: resolveDefaultId(organizationModelConfigs, "vlm"),
+    embedding: resolveDefaultId(organizationModelConfigs, "embedding"),
   };
 }
 
@@ -114,23 +107,10 @@ function buildModelTemplateOptionLabel(
   return `${modelConfig.modelName} (${modelConfig.modelProvider})${defaultLabel}`;
 }
 
-function getRoleModelType(
-  organizationDefaultRole: OrganizationDefaultRole,
-): AiModelType {
-  if (organizationDefaultRole === "upload") {
-    return "vlm";
-  }
 
-  if (organizationDefaultRole === "embedding") {
-    return "embedding";
-  }
-
-  return "llm";
-}
-
-export default function OrganizationInsightModelConfigurationSection({
+export default function OrganizationAiModelConfigurationSection({
   organizationId,
-}: OrganizationInsightModelConfigurationSectionProps) {
+}: OrganizationAiModelConfigurationSectionProps) {
   const { t } = useLanguage();
   const resolvedOrganizationId = useMemo(() => {
     if (organizationId === undefined || organizationId === null) {
@@ -152,8 +132,8 @@ export default function OrganizationInsightModelConfigurationSection({
   >([]);
   const [selectedOrganizationDefaultIds, setSelectedOrganizationDefaultIds] =
     useState<OrganizationDefaultSelectionState>({
-      query: null,
-      upload: null,
+      llm: null,
+      vlm: null,
       embedding: null,
     });
   const [isLoadingModelConfigs, setIsLoadingModelConfigs] = useState(true);
@@ -229,7 +209,7 @@ export default function OrganizationInsightModelConfigurationSection({
         );
       } catch (error) {
         console.error(
-          "Failed to load organization Insight model templates:",
+          "Failed to load organization AI model configurations:",
           error,
         );
         if (!hasCancelled) {
@@ -305,16 +285,14 @@ export default function OrganizationInsightModelConfigurationSection({
       return;
     }
 
-    const changedOrganizationDefaultIds = (
-      ["query", "upload", "embedding"] as OrganizationDefaultRole[]
-    ).filter(
-      (organizationDefaultRole) =>
-        selectedOrganizationDefaultIds[organizationDefaultRole] !== null &&
-        selectedOrganizationDefaultIds[organizationDefaultRole] !==
-          activeOrganizationDefaultIds[organizationDefaultRole],
+    const changedModelTypes = DEFAULT_MODEL_TYPES.filter(
+      (modelType) =>
+        selectedOrganizationDefaultIds[modelType] !== null &&
+        selectedOrganizationDefaultIds[modelType] !==
+          activeOrganizationDefaultIds[modelType],
     );
 
-    if (changedOrganizationDefaultIds.length === 0) {
+    if (changedModelTypes.length === 0) {
       return;
     }
 
@@ -322,10 +300,10 @@ export default function OrganizationInsightModelConfigurationSection({
 
     try {
       await Promise.all(
-        changedOrganizationDefaultIds.map((organizationDefaultRole) =>
+        changedModelTypes.map((modelType) =>
           updateOrganizationAiModelConfig(
             resolvedOrganizationId,
-            selectedOrganizationDefaultIds[organizationDefaultRole] as number,
+            selectedOrganizationDefaultIds[modelType] as number,
             { default: true },
           ),
         ),
@@ -335,7 +313,7 @@ export default function OrganizationInsightModelConfigurationSection({
       toast.success(t.translations.AI_MODEL_ORGANIZATION_DEFAULTS_SAVED);
     } catch (error) {
       console.error(
-        "Failed to save organization Insight model defaults:",
+        "Failed to save organization AI model defaults:",
         error,
       );
       toast.error(
@@ -401,7 +379,7 @@ export default function OrganizationInsightModelConfigurationSection({
       toast.success(t.translations.AI_MODEL_CONFIG_SAVED);
     } catch (error) {
       console.error(
-        "Failed to save organization Insight model template:",
+        "Failed to save organization AI model configuration:",
         error,
       );
       setModelTemplateSaveError(
@@ -439,7 +417,7 @@ export default function OrganizationInsightModelConfigurationSection({
       );
     } catch (error) {
       console.error(
-        "Failed to archive organization Insight model template:",
+        "Failed to archive organization AI model configuration:",
         error,
       );
       setModelTemplateSaveError(
@@ -455,34 +433,33 @@ export default function OrganizationInsightModelConfigurationSection({
   const defaultSections = (
     [
       {
-        roleKey: "query" as const,
-        title: t.translations.INSIGHT_QUERY_MODEL,
+        modelType: "llm" as const,
+        title: t.translations.AI_MODEL_LLM,
         description:
-          t.translations.AI_MODEL_ORGANIZATION_QUERY_DEFAULT_DESCRIPTION,
+          t.translations.AI_MODEL_ORGANIZATION_LLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "upload" as const,
-        title: t.translations.INSIGHT_UPLOAD_MODEL,
+        modelType: "vlm" as const,
+        title: t.translations.AI_MODEL_VLM,
         description:
-          t.translations.AI_MODEL_ORGANIZATION_UPLOAD_DEFAULT_DESCRIPTION,
+          t.translations.AI_MODEL_ORGANIZATION_VLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "embedding" as const,
-        title: t.translations.INSIGHT_EMBEDDING_MODEL,
+        modelType: "embedding" as const,
+        title: t.translations.AI_MODEL_EMBEDDING,
         description:
           t.translations.AI_MODEL_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION,
       },
     ] as const
-  ).map(({ roleKey, title, description }) => {
-    const modelType = getRoleModelType(roleKey);
-    const availableTemplatesForRole = activeOrganizationModelConfigs.filter(
+  ).map(({ modelType, title, description }) => {
+    const availableTemplatesForModelType = activeOrganizationModelConfigs.filter(
       (modelConfig) => modelConfig.modelType === modelType,
     );
-    const selectedDefaultId = selectedOrganizationDefaultIds[roleKey];
+    const selectedDefaultId = selectedOrganizationDefaultIds[modelType];
 
     return (
       <div
-        key={roleKey}
+        key={modelType}
         className="rounded-box border border-base-300 bg-base-100 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -503,11 +480,11 @@ export default function OrganizationInsightModelConfigurationSection({
         </div>
 
         <div className="mt-4 space-y-3">
-          {availableTemplatesForRole.length === 0 ? (
+          {availableTemplatesForModelType.length === 0 ? (
             <div className="alert alert-warning">
               <ExclamationTriangleIcon className="size-5" />
               <span>
-                {t.translations.AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_ROLE}
+                {t.translations.AI_MODEL_NO_ORGANIZATION_CONFIGS_FOR_MODEL_TYPE}
               </span>
             </div>
           ) : (
@@ -521,7 +498,7 @@ export default function OrganizationInsightModelConfigurationSection({
                 onChange={(event) =>
                   setSelectedOrganizationDefaultIds((currentSelections) => ({
                     ...currentSelections,
-                    [roleKey]: event.target.value
+                    [modelType]: event.target.value
                       ? Number(event.target.value)
                       : null,
                   }))
@@ -530,7 +507,7 @@ export default function OrganizationInsightModelConfigurationSection({
                 <option value="" disabled>
                   {t.translations.AI_MODEL_SELECT_ORGANIZATION_CONFIG}
                 </option>
-                {availableTemplatesForRole.map((modelConfig) => (
+                {availableTemplatesForModelType.map((modelConfig) => (
                   <option key={modelConfig.id} value={modelConfig.id}>
                     {buildModelTemplateOptionLabel(
                       modelConfig,
@@ -856,13 +833,11 @@ export default function OrganizationInsightModelConfigurationSection({
     activeTab === "defaults"
       ? t.translations.AI_MODEL_DEFAULTS_TAB
       : t.translations.AI_MODEL_MANAGE_TAB;
-  const hasPendingOrganizationDefaultChanges = (
-    ["query", "upload", "embedding"] as OrganizationDefaultRole[]
-  ).some(
-    (organizationDefaultRole) =>
-      selectedOrganizationDefaultIds[organizationDefaultRole] !== null &&
-      selectedOrganizationDefaultIds[organizationDefaultRole] !==
-        activeOrganizationDefaultIds[organizationDefaultRole],
+  const hasPendingOrganizationDefaultChanges = DEFAULT_MODEL_TYPES.some(
+    (modelType) =>
+      selectedOrganizationDefaultIds[modelType] !== null &&
+      selectedOrganizationDefaultIds[modelType] !==
+        activeOrganizationDefaultIds[modelType],
   );
 
   if (!resolvedOrganizationId) {

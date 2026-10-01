@@ -22,7 +22,7 @@ import DeleteStorageModal from "@/shared/components/DeleteStorageModal";
 import ArchiveStorageModal from "@/shared/components/ArchiveStorageModal";
 import { useLanguage } from "@/core/providers/Language";
 import Image from "next/image";
-import OrganizationInsightModelConfigurationSection from "./components/OrganizationAiModelConfigurationSection";
+import OrganizationAiModelConfigurationSection from "./components/OrganizationAiModelConfigurationSection";
 import {
   ORGANIZATION_THEMES,
   resolveOrganizationTheme,
@@ -1275,7 +1275,7 @@ const OrganizationSettings = () => {
             )}
 
             {!isInsightHidden() && (
-              <OrganizationInsightModelConfigurationSection
+              <OrganizationAiModelConfigurationSection
                 organizationId={
                   organization?.organizationId as number | undefined
                 }
@@ -1284,7 +1284,7 @@ const OrganizationSettings = () => {
           </div>
 
           {!isInsightHidden() && (
-            <OrganizationInsightModelConfigurationSection
+            <OrganizationAiModelConfigurationSection
               organizationId={
                 organization?.organizationId as number | undefined
               }
