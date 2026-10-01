@@ -1228,6 +1228,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
               rows={systemPropertiesRows}
               uri={record.uri ?? ""}
               recordName={record.name}
+              projectId={projectId}
+              recordId={recordId}
             />
             <PropertyTable
               title={t.translations.ADDITIONAL_PROPERTIES}
