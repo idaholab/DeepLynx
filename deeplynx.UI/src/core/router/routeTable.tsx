@@ -39,11 +39,14 @@ export const routeTable = {
     lazy: () => import("@/core/router/layouts").then((m) => ({ Component: m.HomeLayout })),
     children: {
       dashboard: {
+        // Loader-only: the dashboard itself now lives at the org-scoped
+        // `organizationDashboard` index. "/" stays a valid entry point (lots
+        // of call sites push it after login / logout / org switch) and just
+        // forwards to the active org's dashboard.
         index: true,
         lazy: () =>
-          import("@/features/dashboard/HomeRoute").then((m) => ({
-            Component: m.default,
-            loader: m.homeLoader,
+          import("@/features/dashboard/HomeRedirectRoute").then((m) => ({
+            loader: m.homeRedirectLoader,
           })),
       },
       organization: {
@@ -53,8 +56,16 @@ export const routeTable = {
             loader: m.organizationLayoutLoader,
           })),
         children: {
-          organizationManagement: {
+          organizationDashboard: {
             index: true,
+            lazy: () =>
+              import("@/features/dashboard/OrganizationDashboardRoute").then((m) => ({
+                Component: m.default,
+                loader: m.organizationDashboardLoader,
+              })),
+          },
+          organizationManagement: {
+            path: "organization_management",
             lazy: () =>
               import("@/features/organizations/OrganizationManagementRoute").then((m) => ({
                 Component: m.default,

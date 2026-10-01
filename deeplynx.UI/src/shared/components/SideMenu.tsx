@@ -91,8 +91,7 @@ const SideMenu: React.FC<SideMenuProps> = ({
   };
 
   const getItemClass = (targetPath: string) => {
-    const isSelected =
-      targetPath === "/" ? pathname === "/" : pathname === targetPath;
+    const isSelected = pathname === targetPath;
 
     return [
       "flex items-center py-1.5 px-2 text-[13px] rounded transition",
@@ -136,12 +135,12 @@ const SideMenu: React.FC<SideMenuProps> = ({
             <li>
               <Link
                 data-testid="nav-org-dashboard"
-                href="/"
+                href={paths.organizationDashboard({ orgId })}
                 onClick={(e) => {
                   clearProject();
-                  handleItemClick("/", e);
+                  handleItemClick(paths.organizationDashboard({ orgId }), e);
                 }}
-                className={getItemClass("/")}
+                className={getItemClass(paths.organizationDashboard({ orgId }))}
               >
                 <UserGroupIcon className="size-4" />
                 <p
@@ -152,9 +151,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
             <OrgAdminRoute>
               <li>
                 <Link
-                  href={paths.organization({ orgId })}
-                  onClick={(e) => handleItemClick(paths.organization({ orgId }), e)}
-                  className={getItemClass(paths.organization({ orgId }))}
+                  href={paths.organizationManagement({ orgId })}
+                  onClick={(e) => handleItemClick(paths.organizationManagement({ orgId }), e)}
+                  className={getItemClass(paths.organizationManagement({ orgId }))}
                 >
                   <AdjustmentsHorizontalIcon className="size-4" />
                   <p

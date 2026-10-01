@@ -151,7 +151,7 @@ const SelectOrgClient = ({ session, organizations, initialUsersByOrg }: Props) =
       themeName: org.theme,
     });
 
-    router.push(paths.organization({ orgId: org.id }));
+    router.push(paths.organizationManagement({ orgId: org.id }));
   };
 
   const formatUserName = (fullName?: string | null): string => {
