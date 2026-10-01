@@ -160,7 +160,7 @@ function titleCaseWord(word: string): string {
 
 // Converts one path segment (e.g. "nexus:historicalRecordId", "classId", "[0]")
 // into a human-readable label (e.g. "Historical Record ID", "Class ID", "Item 1").
-function prettifySegment(segment: string): string {
+export function prettifySegment(segment: string): string {
   const arrayMatch = segment.match(/^\[(\d+)\]$/);
   if (arrayMatch) {
     return `Item ${Number(arrayMatch[1]) + 1}`;

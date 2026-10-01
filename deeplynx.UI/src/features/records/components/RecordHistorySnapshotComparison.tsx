@@ -3,7 +3,7 @@
 import { useLanguage } from "@/core/providers/Language";
 import { useMemo } from "react";
 import RecordHistoryDifferenceTable from "./RecordHistoryDifferenceTable";
-import { CompareMode, FlatDifferenceRow, compareFieldKeys } from "./RecordHistoryDifferenceUtils";
+import { CompareMode, FlatDifferenceRow, compareFieldKeys, prettifySegment } from "./RecordHistoryDifferenceUtils";
 
 interface ClassInfo {
   name: string;
@@ -11,43 +11,6 @@ interface ClassInfo {
 }
 
 const COMPARE_MODE: CompareMode = "manual" as CompareMode;
-
-// ---------------------------------------------------------------------------
-// Field key humanization
-// ---------------------------------------------------------------------------
-
-// Converts a raw field path like human-readable label
-export function humanizeFieldKey(key: string): string {
-  if (!key) return key;
-
-  const segments = key.split(".");
-
-  const humanizedSegments = segments.map((segment, i) => {
-    const arrayMatch = segment.match(/^(.*)\[(\d+)\]$/);
-    let base = arrayMatch ? arrayMatch[1] : segment;
-    const index = arrayMatch ? Number(arrayMatch[2]) + 1 : null;
-
-    // Strip namespace prefix (e.g. "nexus:") only on the first segment.
-    if (i === 0 && base.includes(":")) {
-      base = base.slice(base.lastIndexOf(":") + 1);
-    }
-
-    const words = base
-      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-      .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-      .split(/[\s_-]+/)
-      .filter(Boolean)
-      .map((w) => {
-        const titled = w.charAt(0).toUpperCase() + w.slice(1);
-        return titled.toLowerCase() === "id" ? "ID" : titled;
-      });
-
-    const label = words.join(" ");
-    return index !== null ? `${label} ${index}` : label;
-  });
-
-  return humanizedSegments.join(" / ");
-}
 
 function EntityFieldsCard({
   title,
@@ -77,7 +40,7 @@ function EntityFieldsCard({
           <dl className="text-sm space-y-1">
             {entries.map(([key, value]) => (
               <div key={key} className="flex justify-between gap-3">
-                <dt className="opacity-70 shrink-0">{humanizeFieldKey(key)}</dt>
+                <dt className="opacity-70 shrink-0">{prettifySegment(key)}</dt>
                 <dd className="text-right break-all">{value || placeholder}</dd>
               </div>
             ))}
