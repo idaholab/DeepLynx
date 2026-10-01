@@ -35,7 +35,7 @@ import {
 } from "@/shared/types/requestDTOs";
 import ProjectSettingsLeftColumn from "./components/ProjectSettingsLeftColumn";
 import StorageSettingsSection from "@/shared/components/StorageSettingsSection";
-import ProjectInsightModelTemplateSection from "./components/ProjectInsightModelTemplateSection";
+import ProjectAiModelConfigurationSection from "./components/ProjectAiModelConfigurationSection";
 import CreateStorageModal from "./components/CreateStorageModal";
 import EditStorageModal from "./components/EditStorageModal";
 import DeleteStorageModal from "@/shared/components/DeleteStorageModal";
@@ -927,7 +927,7 @@ const ProjectSettings = ({ project, setProject }: ProjectSettingsProps) => {
               t={t}
             />
             {!isInsightHidden() && (
-              <ProjectInsightModelTemplateSection
+              <ProjectAiModelConfigurationSection
                 organizationId={
                   organization?.organizationId as number | undefined
                 }

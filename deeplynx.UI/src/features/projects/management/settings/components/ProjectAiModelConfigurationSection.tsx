@@ -7,7 +7,6 @@ import {
   CheckCircleIcon,
   CpuChipIcon,
   ExclamationTriangleIcon,
-  InformationCircleIcon,
   PencilIcon,
   PlusIcon,
   XMarkIcon,
@@ -31,9 +30,8 @@ import {
 
 type ModelTemplateTab = "defaults" | "manage";
 type ModelEditorMode = "create" | "edit";
-type ProjectDefaultRole = "query" | "upload" | "embedding";
 
-interface ProjectInsightModelTemplateSectionProps {
+interface ProjectAiModelConfigurationSectionProps {
   organizationId?: number;
   projectId?: number;
 }
@@ -46,11 +44,7 @@ interface ModelTemplateFormState {
   requiresToken: boolean;
 }
 
-interface ProjectDefaultSelectionState {
-  query: number | null;
-  upload: number | null;
-  embedding: number | null;
-}
+type ProjectDefaultSelectionState = Record<AiModelType, number | null>;
 
 const MODEL_PROVIDER_OPTIONS: Array<{
   label: string;
@@ -62,6 +56,8 @@ const MODEL_PROVIDER_OPTIONS: Array<{
     { label: "Ollama", value: "ollama" },
   ];
 
+const DEFAULT_MODEL_TYPES: AiModelType[] = ["llm", "vlm", "embedding"];
+
 const DEFAULT_MODEL_TEMPLATE_FORM_STATE: ModelTemplateFormState = {
   modelName: "",
   modelType: "llm",
@@ -70,38 +66,43 @@ const DEFAULT_MODEL_TEMPLATE_FORM_STATE: ModelTemplateFormState = {
   requiresToken: false,
 };
 
+// Mirrors the API's resolution order: a project-scoped default wins, otherwise the
+// project inherits the organization-scoped default for the same model type.
+function resolveEffectiveDefaultId(
+  allModelConfigs: AiModelConfigResponseDto[],
+  modelType: AiModelType,
+): number | null {
+  function isEffectiveDefaultCandidate(
+    modelConfig: AiModelConfigResponseDto,
+  ): boolean {
+    return (
+      !modelConfig.isArchived &&
+      modelConfig.default &&
+      modelConfig.modelType === modelType
+    );
+  }
+
+  return (
+    allModelConfigs.find(
+      (modelConfig) =>
+        isEffectiveDefaultCandidate(modelConfig) && modelConfig.projectId,
+    )?.id ??
+    allModelConfigs.find(
+      (modelConfig) =>
+        isEffectiveDefaultCandidate(modelConfig) &&
+        modelConfig.projectId === null,
+    )?.id ??
+    null
+  );
+}
+
 function buildProjectDefaultSelectionState(
   allModelConfigs: AiModelConfigResponseDto[],
 ): ProjectDefaultSelectionState {
   return {
-    query:
-      allModelConfigs.find(
-        (modelConfig) =>
-          modelConfig.projectId &&
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "llm",
-      )?.id ??
-      allModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "llm",
-      )?.id ?? null,
-    upload:
-      allModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "vlm",
-      )?.id ?? null,
-    embedding:
-      allModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "embedding",
-      )?.id ?? null,
+    llm: resolveEffectiveDefaultId(allModelConfigs, "llm"),
+    vlm: resolveEffectiveDefaultId(allModelConfigs, "vlm"),
+    embedding: resolveEffectiveDefaultId(allModelConfigs, "embedding"),
   };
 }
 
@@ -116,66 +117,19 @@ function createEmptyModelTemplateFormState(
 
 function buildModelTemplateOptionLabel(
   modelConfig: AiModelConfigResponseDto,
-  labels: { defaultLabel: string, projectDefaultLabel: string, orgDefaultLabel: string },
-  currentProjectId: number
+  labels: { inheritedLabel: string },
 ): string {
-  let label = modelConfig.modelName;
-
-  if (modelConfig.default) {
-    if (modelConfig.projectId === currentProjectId) {
-      label += ` - ${labels.projectDefaultLabel}`;
-    } else if (modelConfig.projectId === null) {
-      label += ` - ${labels.orgDefaultLabel}`;
-    } else {
-      label += ` - ${labels.defaultLabel}`;
-    }
-  } else if (modelConfig.projectId === null) {
-    label += ` - ${labels.orgDefaultLabel}`;
+  if (modelConfig.projectId) {
+    return modelConfig.modelName;
   }
 
-  return label;
+  return `${modelConfig.modelName} - ${labels.inheritedLabel}`;
 }
 
-function getRoleModelType(projectDefaultRole: ProjectDefaultRole): AiModelType {
-  if (projectDefaultRole === "upload") {
-    return "vlm";
-  }
-
-  if (projectDefaultRole === "embedding") {
-    return "embedding";
-  }
-
-  return "llm";
-}
-
-function buildActiveModelConfigForRole(
-  projectModelConfigs: AiModelConfigResponseDto[],
-  projectDefaultRole: ProjectDefaultRole,
-): AiModelConfigResponseDto | null {
-  const modelType = getRoleModelType(projectDefaultRole);
-
-  return (
-    projectModelConfigs.find(
-      (modelConfig) =>
-        !modelConfig.isArchived &&
-        modelConfig.default &&
-        modelConfig.modelType === modelType &&
-        modelConfig.projectId
-    ) ??
-    projectModelConfigs.find(
-      (modelConfig) =>
-        !modelConfig.isArchived &&
-        modelConfig.default &&
-        modelConfig.modelType === modelType &&
-        modelConfig.projectId === null
-    ) ?? null
-  );
-}
-
-export default function ProjectInsightModelTemplateSection({
+export default function ProjectAiModelConfigurationSection({
   organizationId,
   projectId,
-}: ProjectInsightModelTemplateSectionProps) {
+}: ProjectAiModelConfigurationSectionProps) {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<ModelTemplateTab>("defaults");
   const [availableModelConfigs, setAvailableModelConfigs] = useState<
@@ -183,8 +137,8 @@ export default function ProjectInsightModelTemplateSection({
   >([]);
   const [selectedProjectDefaultIds, setSelectedProjectDefaultIds] =
     useState<ProjectDefaultSelectionState>({
-      query: null,
-      upload: null,
+      llm: null,
+      vlm: null,
       embedding: null,
     });
   const [isLoadingModelConfigs, setIsLoadingModelConfigs] = useState(true);
@@ -208,11 +162,9 @@ export default function ProjectInsightModelTemplateSection({
   );
   const modelTemplateOptionLabels = useMemo(
     () => ({
-      defaultLabel: t.translations.DEFAULT_BADGE,
-      projectDefaultLabel: t.translations.DEFAULT_PROJECT_BADGE,
-      orgDefaultLabel: t.translations.DEFAULT_ORGANIZATION_BADGE,
+      inheritedLabel: t.translations.AI_MODEL_INHERITED_FROM_ORGANIZATION,
     }),
-    [t.translations.DEFAULT_BADGE],
+    [t.translations.AI_MODEL_INHERITED_FROM_ORGANIZATION],
   );
   const projectScopedModelConfigs = useMemo(
     () =>
@@ -266,9 +218,9 @@ export default function ProjectInsightModelTemplateSection({
           buildProjectDefaultSelectionState(loadedModelConfigs),
         );
       } catch (error) {
-        console.error("Failed to load project Insight model templates:", error);
+        console.error("Failed to load project AI model templates:", error);
         if (!hasCancelled) {
-          toast.error(t.translations.INSIGHT_PROJECT_TEMPLATES_LOAD_FAILED);
+          toast.error(t.translations.AI_MODEL_PROJECT_CONFIGS_LOAD_FAILED);
         }
       } finally {
         if (!hasCancelled) {
@@ -285,7 +237,7 @@ export default function ProjectInsightModelTemplateSection({
   }, [
     organizationId,
     projectId,
-    t.translations.INSIGHT_PROJECT_TEMPLATES_LOAD_FAILED,
+    t.translations.AI_MODEL_PROJECT_CONFIGS_LOAD_FAILED,
   ]);
 
   async function refreshProjectModelTemplates() {
@@ -340,16 +292,14 @@ export default function ProjectInsightModelTemplateSection({
       return;
     }
 
-    const changedProjectDefaultIds = (
-      ["query", "upload", "embedding"] as ProjectDefaultRole[]
-    ).filter(
-      (projectDefaultRole) =>
-        selectedProjectDefaultIds[projectDefaultRole] !== null &&
-        selectedProjectDefaultIds[projectDefaultRole] !==
-        activeProjectDefaultIds[projectDefaultRole],
+    const changedModelTypes = DEFAULT_MODEL_TYPES.filter(
+      (modelType) =>
+        selectedProjectDefaultIds[modelType] !== null &&
+        selectedProjectDefaultIds[modelType] !==
+        activeProjectDefaultIds[modelType],
     );
 
-    if (changedProjectDefaultIds.length === 0) {
+    if (changedModelTypes.length === 0) {
       return;
     }
 
@@ -357,24 +307,24 @@ export default function ProjectInsightModelTemplateSection({
 
     try {
       await Promise.all(
-        changedProjectDefaultIds.map((projectDefaultRole) =>
+        changedModelTypes.map((modelType) =>
           updateProjectAiModelConfig(
             organizationId,
             projectId,
-            selectedProjectDefaultIds[projectDefaultRole] as number,
+            selectedProjectDefaultIds[modelType] as number,
             { default: true },
           ),
         ),
       );
 
       await refreshProjectModelTemplates();
-      toast.success(t.translations.INSIGHT_PROJECT_DEFAULTS_SAVED);
+      toast.success(t.translations.AI_MODEL_PROJECT_DEFAULTS_SAVED);
     } catch (error) {
-      console.error("Failed to save project Insight model defaults:", error);
+      console.error("Failed to save project AI model defaults:", error);
       toast.error(
         error instanceof Error
           ? error.message
-          : t.translations.INSIGHT_UNKNOWN_ERROR,
+          : t.translations.AI_MODEL_UNKNOWN_ERROR,
       );
     } finally {
       setIsSavingProjectDefaults(false);
@@ -391,7 +341,7 @@ export default function ProjectInsightModelTemplateSection({
       !modelTemplateFormState.serverUrl.trim()
     ) {
       setModelTemplateSaveError(
-        t.translations.INSIGHT_MODEL_CONFIG_REQUIRED_FIELDS,
+        t.translations.AI_MODEL_CONFIG_REQUIRED_FIELDS,
       );
       return;
     }
@@ -433,13 +383,13 @@ export default function ProjectInsightModelTemplateSection({
 
       await refreshProjectModelTemplates();
       closeModelEditor();
-      toast.success(t.translations.INSIGHT_MODEL_CONFIG_SAVED);
+      toast.success(t.translations.AI_MODEL_CONFIG_SAVED);
     } catch (error) {
-      console.error("Failed to save project Insight model template:", error);
+      console.error("Failed to save project AI model template:", error);
       setModelTemplateSaveError(
         error instanceof Error
           ? error.message
-          : t.translations.INSIGHT_UNKNOWN_ERROR,
+          : t.translations.AI_MODEL_UNKNOWN_ERROR,
       );
     } finally {
       setIsSavingModelTemplate(false);
@@ -467,15 +417,15 @@ export default function ProjectInsightModelTemplateSection({
       }
       toast.success(
         modelConfig.isArchived
-          ? t.translations.INSIGHT_MODEL_CONFIG_UNARCHIVED
-          : t.translations.INSIGHT_MODEL_CONFIG_ARCHIVED,
+          ? t.translations.AI_MODEL_CONFIG_UNARCHIVED
+          : t.translations.AI_MODEL_CONFIG_ARCHIVED,
       );
     } catch (error) {
-      console.error("Failed to archive project Insight model template:", error);
+      console.error("Failed to archive project AI model template:", error);
       setModelTemplateSaveError(
         error instanceof Error
           ? error.message
-          : t.translations.INSIGHT_UNKNOWN_ERROR,
+          : t.translations.AI_MODEL_UNKNOWN_ERROR,
       );
     } finally {
       setIsArchivingModelTemplate(false);
@@ -485,48 +435,39 @@ export default function ProjectInsightModelTemplateSection({
   const defaultSections = (
     [
       {
-        roleKey: "query" as const,
-        title: t.translations.INSIGHT_QUERY_MODEL,
-        description: t.translations.INSIGHT_PROJECT_QUERY_DEFAULT_DESCRIPTION,
+        modelType: "llm" as const,
+        title: t.translations.AI_MODEL_LLM,
+        description: t.translations.AI_MODEL_PROJECT_LLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "upload" as const,
-        title: t.translations.INSIGHT_UPLOAD_MODEL,
-        description: t.translations.INSIGHT_PROJECT_UPLOAD_DEFAULT_DESCRIPTION,
+        modelType: "vlm" as const,
+        title: t.translations.AI_MODEL_VLM,
+        description: t.translations.AI_MODEL_PROJECT_VLM_DEFAULT_DESCRIPTION,
       },
       {
-        roleKey: "embedding" as const,
-        title: t.translations.INSIGHT_EMBEDDING_MODEL,
+        modelType: "embedding" as const,
+        title: t.translations.AI_MODEL_EMBEDDING,
         description:
-          t.translations.INSIGHT_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION,
+          t.translations.AI_MODEL_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION,
       },
     ] as const
-  ).map(({ roleKey, title, description }) => {
-    const modelType = getRoleModelType(roleKey);
-    const allTemplatesForRole = availableModelConfigs.filter(
+  ).map(({ modelType, title, description }) => {
+    const allTemplatesForModelType = availableModelConfigs.filter(
       (modelConfig) => modelConfig.modelType === modelType && !modelConfig.isArchived
     );
 
-    const projectTemplatesForRole = allTemplatesForRole.filter(
+    const projectTemplatesForModelType = allTemplatesForModelType.filter(
       (modelConfig) => Boolean(modelConfig.projectId)
     );
 
-    const availableTemplatesForRole = [
-      ...projectTemplatesForRole,
-      ...allTemplatesForRole.filter((modelConfig) => modelConfig.projectId === null),
+    const availableTemplatesForModelType = [
+      ...projectTemplatesForModelType,
+      ...allTemplatesForModelType.filter((modelConfig) => modelConfig.projectId === null),
     ];
-    const activeModelConfig = buildActiveModelConfigForRole(
-      projectScopedModelConfigs.length > 0
-        ? projectScopedModelConfigs
-        : availableModelConfigs,
-      roleKey,
-    );
-    const selectedProjectDefaultId = selectedProjectDefaultIds[roleKey];
-
-
+    const selectedProjectDefaultId = selectedProjectDefaultIds[modelType];
     return (
       <div
-        key={roleKey}
+        key={modelType}
         className="rounded-box border border-base-300/50 bg-base-100 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -542,33 +483,22 @@ export default function ProjectInsightModelTemplateSection({
             onClick={() => openCreateModelEditor(modelType)}
           >
             <PlusIcon className="size-6" />
-            {t.translations.INSIGHT_CREATE_TEMPLATE}
+            {t.translations.AI_MODEL_CREATE_CONFIG}
           </button>
         </div>
 
         <div className="mt-4 space-y-3">
-          <div className="alert alert-info">
-            <InformationCircleIcon className="size-5" />
-            <span className="text-sm">
-              {t.translations.INSIGHT_CURRENT_ACTIVE_TEMPLATE}:{" "}
-              <strong>
-                {activeModelConfig?.modelName ??
-                  t.translations.INSIGHT_NO_ACTIVE_TEMPLATE}
-              </strong>
-            </span>
-          </div>
-
-          {availableTemplatesForRole.length === 0 ? (
+          {availableTemplatesForModelType.length === 0 ? (
             <div className="alert alert-warning">
               <ExclamationTriangleIcon className="size-5" />
               <span>
-                {t.translations.INSIGHT_NO_PROJECT_TEMPLATES_FOR_ROLE}
+                {t.translations.AI_MODEL_NO_PROJECT_CONFIGS_FOR_MODEL_TYPE}
               </span>
             </div>
           ) : (
             <label className="form-control">
               <span className="label-text mb-2 mr-2">
-                {t.translations.INSIGHT_PROJECT_DEFAULT_TEMPLATE}
+                {t.translations.AI_MODEL_DEFAULT_CONFIG}
               </span>
               <select
                 className="select select-bordered"
@@ -576,21 +506,20 @@ export default function ProjectInsightModelTemplateSection({
                 onChange={(event) =>
                   setSelectedProjectDefaultIds((currentSelections) => ({
                     ...currentSelections,
-                    [roleKey]: event.target.value
+                    [modelType]: event.target.value
                       ? Number(event.target.value)
                       : null,
                   }))
                 }
               >
                 <option value="" disabled>
-                  {t.translations.INSIGHT_SELECT_PROJECT_TEMPLATE}
+                  {t.translations.AI_MODEL_SELECT_PROJECT_CONFIG}
                 </option>
-                {availableTemplatesForRole.map((modelConfig) => (
+                {availableTemplatesForModelType.map((modelConfig) => (
                   <option key={modelConfig.id} value={modelConfig.id}>
                     {buildModelTemplateOptionLabel(
                       modelConfig,
                       modelTemplateOptionLabels,
-                      projectId as number
                     )}
                   </option>
                 ))}
@@ -611,7 +540,7 @@ export default function ProjectInsightModelTemplateSection({
           onClick={() => openCreateModelEditor("llm")}
         >
           <PlusIcon className="size-6" />
-          {t.translations.INSIGHT_CREATE_TEMPLATE}
+          {t.translations.AI_MODEL_CREATE_CONFIG}
         </button>
       </div>
 
@@ -619,9 +548,9 @@ export default function ProjectInsightModelTemplateSection({
         {orderedProjectModelConfigs.length === 0 ? (
           <div className="text-center py-8 text-base-content/60">
             <CpuChipIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
-            <p>{t.translations.INSIGHT_NO_TEMPLATES_CREATED_YET}</p>
+            <p>{t.translations.AI_MODEL_NO_CONFIGS_CREATED_YET}</p>
             <p className="text-sm">
-              {t.translations.INSIGHT_CLICK_CREATE_TEMPLATE_TO_ADD_ONE}
+              {t.translations.AI_MODEL_CLICK_CREATE_CONFIG_TO_ADD_ONE}
             </p>
           </div>
         ) : (
@@ -649,7 +578,7 @@ export default function ProjectInsightModelTemplateSection({
                       ) : null}
                       {modelConfig.requiresToken ? (
                         <span className="badge badge-secondary badge-sm">
-                          {t.translations.INSIGHT_REQUIRES_TOKEN}
+                          {t.translations.AI_MODEL_REQUIRES_TOKEN}
                         </span>
                       ) : null}
                       {modelConfig.isArchived ? (
@@ -680,8 +609,8 @@ export default function ProjectInsightModelTemplateSection({
                         title={
                           modelConfig.isArchived
                             ? t.translations
-                              .INSIGHT_ARCHIVED_TEMPLATE_CANNOT_BE_EDITED
-                            : t.translations.INSIGHT_EDIT_TEMPLATE
+                              .AI_MODEL_ARCHIVED_CONFIG_CANNOT_BE_EDITED
+                            : t.translations.AI_MODEL_EDIT_CONFIG
                         }
                       >
                         <PencilIcon className="size-6" />
@@ -700,7 +629,7 @@ export default function ProjectInsightModelTemplateSection({
                             ? t.translations.UNARCHIVE
                             : modelConfig.default
                               ? t.translations
-                                .INSIGHT_DEFAULT_TEMPLATE_CANNOT_BE_ARCHIVED
+                                .AI_MODEL_DEFAULT_CONFIG_CANNOT_BE_ARCHIVED
                               : t.translations.ARCHIVE
                         }
                       >
@@ -726,11 +655,11 @@ export default function ProjectInsightModelTemplateSection({
               <div>
                 <h4 className="text-lg font-semibold text-base-content">
                   {modelEditorMode === "edit"
-                    ? t.translations.INSIGHT_EDIT_TEMPLATE
-                    : t.translations.INSIGHT_CREATE_TEMPLATE}
+                    ? t.translations.AI_MODEL_EDIT_CONFIG
+                    : t.translations.AI_MODEL_CREATE_CONFIG}
                 </h4>
                 <p className="mt-1 text-sm text-base-content/70">
-                  {t.translations.INSIGHT_PROJECT_TEMPLATE_EDITOR_DESCRIPTION}
+                  {t.translations.AI_MODEL_PROJECT_CONFIG_EDITOR_DESCRIPTION}
                 </p>
               </div>
               <button
@@ -744,15 +673,15 @@ export default function ProjectInsightModelTemplateSection({
           </div>
 
           <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2">
-            {/* Project templates are connection templates only. User tokens stay in the Insight chat settings flow. */}
+            {/* Project configurations are connection settings only. User tokens stay in the Insight chat settings flow. */}
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_MODEL_NAME}
+                {t.translations.AI_MODEL_NAME}
               </span>
               <input
                 type="text"
                 className="input input-bordered"
-                placeholder={t.translations.INSIGHT_MODEL_NAME_PLACEHOLDER}
+                placeholder={t.translations.AI_MODEL_NAME_PLACEHOLDER}
                 value={modelTemplateFormState.modelName}
                 onChange={(event) =>
                   setModelTemplateFormState((currentFormState) => ({
@@ -765,7 +694,7 @@ export default function ProjectInsightModelTemplateSection({
 
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_MODEL_PROVIDER}
+                {t.translations.AI_MODEL_PROVIDER_LABEL}
               </span>
               <select
                 className="select select-bordered"
@@ -791,7 +720,7 @@ export default function ProjectInsightModelTemplateSection({
 
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_MODEL_TYPE}
+                {t.translations.AI_MODEL_TYPE_LABEL}
               </span>
               <select
                 className="select select-bordered"
@@ -811,12 +740,12 @@ export default function ProjectInsightModelTemplateSection({
 
             <label className="form-control">
               <span className="label-text mb-2">
-                {t.translations.INSIGHT_SERVER_URL}
+                {t.translations.AI_MODEL_SERVER_URL}
               </span>
               <input
                 type="text"
                 className="input input-bordered"
-                placeholder={t.translations.INSIGHT_SERVER_URL_PLACEHOLDER}
+                placeholder={t.translations.AI_MODEL_SERVER_URL_PLACEHOLDER}
                 value={modelTemplateFormState.serverUrl}
                 onChange={(event) =>
                   setModelTemplateFormState((currentFormState) => ({
@@ -841,7 +770,7 @@ export default function ProjectInsightModelTemplateSection({
                   }
                 />
                 <span className="label-text font-medium">
-                  {t.translations.INSIGHT_REQUIRES_TOKEN}
+                  {t.translations.AI_MODEL_REQUIRES_TOKEN}
                 </span>
               </span>
             </label>
@@ -893,34 +822,32 @@ export default function ProjectInsightModelTemplateSection({
   const defaultsTabContent = (
     <div className="mt-4 space-y-4">
       <p className="text-sm text-base-content/70">
-        {t.translations.INSIGHT_PROJECT_DEFAULTS_DESCRIPTION}
+        {t.translations.AI_MODEL_PROJECT_DEFAULTS_DESCRIPTION}
       </p>
-      {/* This page manages project-owned templates only. If no project default exists yet, show the empty state and let admins create one here. */}
+      {/* This page manages project-owned configurations only. If no project default exists yet, show the empty state and let admins create one here. */}
       <div className="space-y-4">{defaultSections}</div>
     </div>
   );
 
   const tabs = [
     {
-      label: t.translations.INSIGHT_TEMPLATE_DEFAULTS_TAB,
+      label: t.translations.AI_MODEL_DEFAULTS_TAB,
       content: defaultsTabContent,
     },
     {
-      label: t.translations.INSIGHT_TEMPLATE_MANAGE_TAB,
+      label: t.translations.AI_MODEL_MANAGE_TAB,
       content: manageTabContent,
     },
   ];
   const activeTabLabel =
     activeTab === "defaults"
-      ? t.translations.INSIGHT_TEMPLATE_DEFAULTS_TAB
-      : t.translations.INSIGHT_TEMPLATE_MANAGE_TAB;
-  const hasPendingProjectDefaultChanges = (
-    ["query", "upload", "embedding"] as ProjectDefaultRole[]
-  ).some(
-    (projectDefaultRole) =>
-      selectedProjectDefaultIds[projectDefaultRole] !== null &&
-      selectedProjectDefaultIds[projectDefaultRole] !==
-      activeProjectDefaultIds[projectDefaultRole],
+      ? t.translations.AI_MODEL_DEFAULTS_TAB
+      : t.translations.AI_MODEL_MANAGE_TAB;
+  const hasPendingProjectDefaultChanges = DEFAULT_MODEL_TYPES.some(
+    (modelType) =>
+      selectedProjectDefaultIds[modelType] !== null &&
+      selectedProjectDefaultIds[modelType] !==
+      activeProjectDefaultIds[modelType],
   );
 
   if (!organizationId || !projectId) {
@@ -935,10 +862,10 @@ export default function ProjectInsightModelTemplateSection({
             <CpuChipIcon className="size-10 text-primary" />
             <div>
               <h3 className="card-title text-lg">
-                {t.translations.INSIGHT_MODEL_TEMPLATE}
+                {t.translations.AI_MODEL_CONFIGURATION}
               </h3>
               <p className="text-sm font-normal text-base-content/70">
-                {t.translations.INSIGHT_MODEL_TEMPLATE_DESCRIPTION}
+                {t.translations.AI_MODEL_PROJECT_CONFIGURATION_DESCRIPTION}
               </p>
             </div>
           </div>
@@ -953,7 +880,7 @@ export default function ProjectInsightModelTemplateSection({
               {isSavingProjectDefaults ? (
                 <span className="loading loading-spinner loading-xs" />
               ) : null}
-              {t.translations.INSIGHT_SAVE_PROJECT_DEFAULTS}
+              {t.translations.AI_MODEL_SAVE_PROJECT_DEFAULTS}
             </button>
           ) : null}
         </div>
@@ -968,7 +895,7 @@ export default function ProjectInsightModelTemplateSection({
             activeTab={activeTabLabel}
             onTabChange={(label) =>
               setActiveTab(
-                label === t.translations.INSIGHT_TEMPLATE_DEFAULTS_TAB
+                label === t.translations.AI_MODEL_DEFAULTS_TAB
                   ? "defaults"
                   : "manage",
               )
