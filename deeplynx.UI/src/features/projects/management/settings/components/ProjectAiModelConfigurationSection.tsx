@@ -7,7 +7,6 @@ import {
   CheckCircleIcon,
   CpuChipIcon,
   ExclamationTriangleIcon,
-  InformationCircleIcon,
   PencilIcon,
   PlusIcon,
   XMarkIcon,
@@ -70,38 +69,43 @@ const DEFAULT_MODEL_TEMPLATE_FORM_STATE: ModelTemplateFormState = {
   requiresToken: false,
 };
 
+// Mirrors the API's resolution order: a project-scoped default wins, otherwise the
+// project inherits the organization-scoped default for the same model type.
+function resolveEffectiveDefaultId(
+  allModelConfigs: AiModelConfigResponseDto[],
+  modelType: AiModelType,
+): number | null {
+  function isEffectiveDefaultCandidate(
+    modelConfig: AiModelConfigResponseDto,
+  ): boolean {
+    return (
+      !modelConfig.isArchived &&
+      modelConfig.default &&
+      modelConfig.modelType === modelType
+    );
+  }
+
+  return (
+    allModelConfigs.find(
+      (modelConfig) =>
+        isEffectiveDefaultCandidate(modelConfig) && modelConfig.projectId,
+    )?.id ??
+    allModelConfigs.find(
+      (modelConfig) =>
+        isEffectiveDefaultCandidate(modelConfig) &&
+        modelConfig.projectId === null,
+    )?.id ??
+    null
+  );
+}
+
 function buildProjectDefaultSelectionState(
   allModelConfigs: AiModelConfigResponseDto[],
 ): ProjectDefaultSelectionState {
   return {
-    query:
-      allModelConfigs.find(
-        (modelConfig) =>
-          modelConfig.projectId &&
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "llm",
-      )?.id ??
-      allModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "llm",
-      )?.id ?? null,
-    upload:
-      allModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "vlm",
-      )?.id ?? null,
-    embedding:
-      allModelConfigs.find(
-        (modelConfig) =>
-          !modelConfig.isArchived &&
-          modelConfig.default &&
-          modelConfig.modelType === "embedding",
-      )?.id ?? null,
+    query: resolveEffectiveDefaultId(allModelConfigs, "llm"),
+    upload: resolveEffectiveDefaultId(allModelConfigs, "vlm"),
+    embedding: resolveEffectiveDefaultId(allModelConfigs, "embedding"),
   };
 }
 
@@ -116,24 +120,13 @@ function createEmptyModelTemplateFormState(
 
 function buildModelTemplateOptionLabel(
   modelConfig: AiModelConfigResponseDto,
-  labels: { defaultLabel: string, projectDefaultLabel: string, orgDefaultLabel: string },
-  currentProjectId: number
+  labels: { inheritedLabel: string },
 ): string {
-  let label = modelConfig.modelName;
-
-  if (modelConfig.default) {
-    if (modelConfig.projectId === currentProjectId) {
-      label += ` - ${labels.projectDefaultLabel}`;
-    } else if (modelConfig.projectId === null) {
-      label += ` - ${labels.orgDefaultLabel}`;
-    } else {
-      label += ` - ${labels.defaultLabel}`;
-    }
-  } else if (modelConfig.projectId === null) {
-    label += ` - ${labels.orgDefaultLabel}`;
+  if (modelConfig.projectId) {
+    return modelConfig.modelName;
   }
 
-  return label;
+  return `${modelConfig.modelName} - ${labels.inheritedLabel}`;
 }
 
 function getRoleModelType(projectDefaultRole: ProjectDefaultRole): AiModelType {
@@ -146,30 +139,6 @@ function getRoleModelType(projectDefaultRole: ProjectDefaultRole): AiModelType {
   }
 
   return "llm";
-}
-
-function buildActiveModelConfigForRole(
-  projectModelConfigs: AiModelConfigResponseDto[],
-  projectDefaultRole: ProjectDefaultRole,
-): AiModelConfigResponseDto | null {
-  const modelType = getRoleModelType(projectDefaultRole);
-
-  return (
-    projectModelConfigs.find(
-      (modelConfig) =>
-        !modelConfig.isArchived &&
-        modelConfig.default &&
-        modelConfig.modelType === modelType &&
-        modelConfig.projectId
-    ) ??
-    projectModelConfigs.find(
-      (modelConfig) =>
-        !modelConfig.isArchived &&
-        modelConfig.default &&
-        modelConfig.modelType === modelType &&
-        modelConfig.projectId === null
-    ) ?? null
-  );
 }
 
 export default function ProjectInsightModelConfigurationSection({
@@ -208,11 +177,9 @@ export default function ProjectInsightModelConfigurationSection({
   );
   const modelTemplateOptionLabels = useMemo(
     () => ({
-      defaultLabel: t.translations.DEFAULT_BADGE,
-      projectDefaultLabel: t.translations.DEFAULT_PROJECT_BADGE,
-      orgDefaultLabel: t.translations.DEFAULT_ORGANIZATION_BADGE,
+      inheritedLabel: t.translations.AI_MODEL_INHERITED_FROM_ORGANIZATION,
     }),
-    [t.translations.DEFAULT_BADGE],
+    [t.translations.AI_MODEL_INHERITED_FROM_ORGANIZATION],
   );
   const projectScopedModelConfigs = useMemo(
     () =>
@@ -515,15 +482,7 @@ export default function ProjectInsightModelConfigurationSection({
       ...projectTemplatesForRole,
       ...allTemplatesForRole.filter((modelConfig) => modelConfig.projectId === null),
     ];
-    const activeModelConfig = buildActiveModelConfigForRole(
-      projectScopedModelConfigs.length > 0
-        ? projectScopedModelConfigs
-        : availableModelConfigs,
-      roleKey,
-    );
     const selectedProjectDefaultId = selectedProjectDefaultIds[roleKey];
-
-
     return (
       <div
         key={roleKey}
@@ -547,17 +506,6 @@ export default function ProjectInsightModelConfigurationSection({
         </div>
 
         <div className="mt-4 space-y-3">
-          <div className="alert alert-info">
-            <InformationCircleIcon className="size-5" />
-            <span className="text-sm">
-              {t.translations.AI_MODEL_CURRENT_ACTIVE_CONFIG}:{" "}
-              <strong>
-                {activeModelConfig?.modelName ??
-                  t.translations.AI_MODEL_NO_ACTIVE_CONFIG}
-              </strong>
-            </span>
-          </div>
-
           {availableTemplatesForRole.length === 0 ? (
             <div className="alert alert-warning">
               <ExclamationTriangleIcon className="size-5" />
@@ -568,7 +516,7 @@ export default function ProjectInsightModelConfigurationSection({
           ) : (
             <label className="form-control">
               <span className="label-text mb-2 mr-2">
-                {t.translations.AI_MODEL_PROJECT_DEFAULT_CONFIG}
+                {t.translations.AI_MODEL_DEFAULT_CONFIG}
               </span>
               <select
                 className="select select-bordered"
@@ -590,7 +538,6 @@ export default function ProjectInsightModelConfigurationSection({
                     {buildModelTemplateOptionLabel(
                       modelConfig,
                       modelTemplateOptionLabels,
-                      projectId as number
                     )}
                   </option>
                 ))}

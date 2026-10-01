@@ -7,7 +7,6 @@ import {
   CheckCircleIcon,
   CpuChipIcon,
   ExclamationTriangleIcon,
-  InformationCircleIcon,
   PencilIcon,
   PlusIcon,
   XMarkIcon,
@@ -127,22 +126,6 @@ function getRoleModelType(
   }
 
   return "llm";
-}
-
-function buildActiveModelConfigForRole(
-  organizationModelConfigs: AiModelConfigResponseDto[],
-  organizationDefaultRole: OrganizationDefaultRole,
-): AiModelConfigResponseDto | null {
-  const modelType = getRoleModelType(organizationDefaultRole);
-
-  return (
-    organizationModelConfigs.find(
-      (modelConfig) =>
-        !modelConfig.isArchived &&
-        modelConfig.default &&
-        modelConfig.modelType === modelType,
-    ) ?? null
-  );
 }
 
 export default function OrganizationInsightModelConfigurationSection({
@@ -495,10 +478,6 @@ export default function OrganizationInsightModelConfigurationSection({
     const availableTemplatesForRole = activeOrganizationModelConfigs.filter(
       (modelConfig) => modelConfig.modelType === modelType,
     );
-    const activeModelConfig = buildActiveModelConfigForRole(
-      availableModelConfigs,
-      roleKey,
-    );
     const selectedDefaultId = selectedOrganizationDefaultIds[roleKey];
 
     return (
@@ -524,17 +503,6 @@ export default function OrganizationInsightModelConfigurationSection({
         </div>
 
         <div className="mt-4 space-y-3">
-          <div className="alert alert-info">
-            <InformationCircleIcon className="size-5" />
-            <span className="text-sm">
-              {t.translations.AI_MODEL_CURRENT_ACTIVE_CONFIG}:{" "}
-              <strong>
-                {activeModelConfig?.modelName ??
-                  t.translations.AI_MODEL_NO_ACTIVE_CONFIG}
-              </strong>
-            </span>
-          </div>
-
           {availableTemplatesForRole.length === 0 ? (
             <div className="alert alert-warning">
               <ExclamationTriangleIcon className="size-5" />
