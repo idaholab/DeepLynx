@@ -16,6 +16,7 @@ import { getAllRecords } from "@/shared/api/recordServices";
 import { parseBackendErrors } from "@/shared/lib/errorParser";
 import { createUploadToastManager } from "@/features/upload-center/lib/uploadToastManager";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useBulkUploadState } from "./hooks/useBulkUploadState";
 import { useProjectResources } from "./hooks/useProjectResources";
@@ -77,6 +78,7 @@ function interpolate(
 
 export default function UploadCenterClient() {
   const { t } = useLanguage();
+  const router = useRouter();
   const { organization } = useOrganizationSession();
   const { project: sessionProject, hasLoaded: hasLoadedProjectSession } =
     useProjectSession();
@@ -212,6 +214,20 @@ export default function UploadCenterClient() {
   useEffect(() => {
     if (!needsTarget) setTargetFileId("");
   }, [needsTarget, setTargetFileId]);
+
+  // Follow-up links for the upload success toasts. router.push is passed through so
+  // the toast (rendered outside <RouterProvider />) can still navigate client-side.
+  const recordToastLink = (recordId: number | string) => ({
+    href: `/record?recordId=${recordId}&projectId=${projectId}`,
+    label: t.translations.VIEW_RECORD,
+    onNavigate: router.push,
+  });
+
+  const projectDashboardToastLink = () => ({
+    href: `/project/${projectId}`,
+    label: t.translations.VIEW_PROJECT_DASHBOARD,
+    onNavigate: router.push,
+  });
 
   const handleFileUpload = async () => {
     if (fileTransferDisabled) return;
@@ -434,10 +450,11 @@ export default function UploadCenterClient() {
           return;
         }
 
-        uploadToastManager.success(
+        uploadToastManager.successWithLink(
           interpolate(t.translations.UPLOAD_BATCH_SUCCESS, {
             success: succeeded,
           }),
+          projectDashboardToastLink(),
         );
 
         fileUploadState.resetFileUpload();
@@ -454,18 +471,19 @@ export default function UploadCenterClient() {
           toast.error(t.translations.PLEASE_SELECT_RECORD_TO_UPDATE);
           return;
         }
-        await updateFile(
+        const updatedRecord = await updateFile(
           Number(organizationId),
           Number(projectId),
           Number(metadata.targetRecordId),
           file,
           metadata.metadataFile
         );
-        uploadToastManager.success(
+        uploadToastManager.successWithLink(
           t.translations.RECORD_FILE_UPDATED_SUCCESSFULLY,
+          recordToastLink(updatedRecord?.id ?? metadata.targetRecordId),
         );
       } else {
-        await uploadFile({
+        const createdRecord = await uploadFile({
           ...uploadContext,
           file,
           name: metadata.name || file.name,
@@ -477,7 +495,16 @@ export default function UploadCenterClient() {
             if (showChunkedProgressToast) showProgressToast(progress);
           },
         });
-        uploadToastManager.success(t.translations.FILE_UPLOADED_SUCCESSFULLY);
+
+        // The link needs the new record's id; fall back to a plain toast without it.
+        if (createdRecord?.id != null) {
+          uploadToastManager.successWithLink(
+            t.translations.FILE_UPLOADED_SUCCESSFULLY,
+            recordToastLink(createdRecord.id),
+          );
+        } else {
+          uploadToastManager.success(t.translations.FILE_UPLOADED_SUCCESSFULLY);
+        }
       }
 
       fileUploadState.resetFileUpload();
@@ -538,10 +565,11 @@ export default function UploadCenterClient() {
       bulkUploadState.setUploadProgress(100);
       await new Promise((resolve) => setTimeout(resolve, 500));
 
-      toast.success(
+      uploadToastManager.successWithLink(
         interpolate(t.translations.BULK_UPLOAD_SUCCESS_WITH_COUNT, {
           count: bulkUploadState.validationResult.validCount,
         }),
+        projectDashboardToastLink(),
       );
 
       bulkUploadState.resetBulkUpload();
