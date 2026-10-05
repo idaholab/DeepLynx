@@ -242,6 +242,7 @@ export const translations = {
       CLOSE: "Close",
       COLUMN_VISIBILITY: "Column Visibility",
       COMING_SOON: "Coming Soon",
+      COMPARING: "Comparing",
       CONFIGURE: "Configure",
       CONFIGURE_AUTHENTICATION_CONNECTED_SERVICE:
         "Configure authentication and endpoints for connected services.",
@@ -478,6 +479,7 @@ export const translations = {
       ERROR_VALIDATING_RECORDS: "Error validating records",
       ESPANOL: "Español",
       EVENT_HISTORY: "Event History",
+      EVENT_LINEAGE: "Event Lineage",
       EVENT_MANAGEMENT: "Event Management",
       ENTER_ROLE_DESCRIPTION_OPTIONAL: "Enter role description (optional)",
       ENTER_ROLE_NAME: "Enter role name",
@@ -1821,6 +1823,10 @@ export const translations = {
       RECORD_HISTORY_NOT_AVAILABLE: "N/A",
       RECORD_HISTORY_PREVIOUS: "Previous",
       RECORD_HISTORY_SAME: "Same",
+      RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Select another record to view its snapshot.",
+      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT: 
+        "Select another record above to compare and see differences.",
+      RECORD_HISTORY_SELECT_RECORD_PROMPT: "Select a record to view its snapshot.",
       RECORD_HISTORY_SELECT_VERSION: "Select Version",
       RECORD_HISTORY_SELECTED: "Selected",
       RECORD_HISTORY_SELECTED_SNAPSHOT: "Selected Snapshot",
@@ -2650,6 +2656,7 @@ export const translations = {
       CLOSE: "Cerrar",
       COLUMN_VISIBILITY: "Visibilidad de columnas",
       COMING_SOON: "Próximamente",
+      COMPARING: "Comparando",
       CONFIGURE: "Configurar",
       CONFIGURE_AUTHENTICATION_CONNECTED_SERVICE:
         "Configurar la autenticación y los endpoints de los servicios conectados.",
@@ -2905,6 +2912,7 @@ export const translations = {
       ERROR_VALIDATING_RECORDS: "Error al validar los registros",
       ESPANOL: "Español",
       EVENT_HISTORY: "Historial de eventos",
+      EVENT_LINEAGE: "Línea de eventos",
       EVENT_MANAGEMENT: "Gestión de eventos",
       EVERY_NTH_ROW: "Cada n-ésima fila",
       EXPAND_UPLOAD_TOAST: "Expandir notificación de carga",
@@ -4337,6 +4345,10 @@ export const translations = {
       RECORD_HISTORY_NOT_AVAILABLE: "N/D",
       RECORD_HISTORY_PREVIOUS: "Anterior",
       RECORD_HISTORY_SAME: "Igual",
+      RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Selecciona otro registro para ver su instantánea.",
+      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT: 
+        "Selecciona otro registro arriba para comparar y ver las diferencias.",
+      RECORD_HISTORY_SELECT_RECORD_PROMPT: "Selecciona un registro para ver su instantánea.",
       RECORD_HISTORY_SELECT_VERSION: "Seleccionar versión",
       RECORD_HISTORY_SELECTED: "Seleccionado",
       RECORD_HISTORY_SELECTED_SNAPSHOT: "Instantánea seleccionada",

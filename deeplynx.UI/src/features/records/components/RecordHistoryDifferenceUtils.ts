@@ -116,6 +116,10 @@ export function normalizeRecord(
   set("record.projectName", record.projectName);
   set("record.objectStorageId", record.objectStorageId);
   set("record.objectStorageName", record.objectStorageName);
+  set("record.fileType", record.fileType);
+  set("record.fileSize", record.fileSize);
+  set("record.tags", record.tags);
+  set("record.labels", record.labels);
   set("record.lastUpdatedAt", record.lastUpdatedAt);
   set("record.lastUpdatedBy", record.lastUpdatedBy);
   set("record.isArchived", record.isArchived);
@@ -127,22 +131,52 @@ export function normalizeRecord(
     set("properties", parsedProperties);
   }
 
-  const parsedTags = parseJsonProperties(record.tags);
-  if (parsedTags && typeof parsedTags === "object") {
-    flattenObject(parsedTags, "tags", normalized);
-  } else {
-    set("tags", parsedTags);
-  }
-
   return normalized;
 }
 
-// Display helper: convert path tokens into readable labels.
-function prettifyField(field: string): string {
-  return field
-    .replace(/\./g, " / ")
+// ---------------------------------------------------------------------------
+// Display helpers: convert path/namespace tokens into readable labels.
+// ---------------------------------------------------------------------------
+
+// Strips a leading namespace/CURIE prefix, e.g. "nexus:entityType" -> "entityType".
+function stripNamespacePrefix(segment: string): string {
+  const idx = segment.lastIndexOf(":");
+  return idx >= 0 ? segment.slice(idx + 1) : segment;
+}
+
+// Splits camelCase / PascalCase / acronym boundaries into separate words.
+function splitWordBoundaries(value: string): string {
+  return value
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+}
+
+// Title-cases a single word, special-casing "Id" -> "ID".
+function titleCaseWord(word: string): string {
+  if (!word) return word;
+  const titled = word.charAt(0).toUpperCase() + word.slice(1);
+  return titled.toLowerCase() === "id" ? "ID" : titled;
+}
+
+// Converts one path segment (e.g. "nexus:historicalRecordId", "classId", "[0]")
+// into a human-readable label (e.g. "Historical Record ID", "Class ID", "Item 1").
+export function prettifySegment(segment: string): string {
+  const arrayMatch = segment.match(/^\[(\d+)\]$/);
+  if (arrayMatch) {
+    return `Item ${Number(arrayMatch[1]) + 1}`;
+  }
+
+  const withoutNamespace = stripNamespacePrefix(segment);
+  const spaced = splitWordBoundaries(withoutNamespace)
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/-/g, " ");
+
+  const words = spaced
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(titleCaseWord);
+
+  return words.length > 0 ? words.join(" ") : segment;
 }
 
 function parseFieldSegments(field: string): string[] {
@@ -150,9 +184,17 @@ function parseFieldSegments(field: string): string[] {
   return matches ?? [field];
 }
 
-function prettifySegment(segment: string): string {
-  if (segment.startsWith("[") && segment.endsWith("]")) return segment;
-  return prettifyField(segment);
+const FIELD_DISPLAY_ORDER = ["actor", "activityType", "historicalRecordId"];
+
+function fieldOrderIndex(key: string): number {
+  const idx = FIELD_DISPLAY_ORDER.indexOf(key);
+  return idx === -1 ? FIELD_DISPLAY_ORDER.length : idx;
+}
+
+export function compareFieldKeys(a: string, b: string): number {
+  const orderDiff = fieldOrderIndex(a) - fieldOrderIndex(b);
+  if (orderDiff !== 0) return orderDiff;
+  return a.localeCompare(b);
 }
 
 // Build a hierarchical difference tree from flat dot/bracket path fields.
@@ -248,7 +290,7 @@ export function buildDifferenceTree(rows: DifferenceRow[]): DifferenceTreeNode[]
 
   return Array.from(roots.values())
     .map(finalize)
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => compareFieldKeys(a.id, b.id));
 }
 
 // Keep only changed leaves and their parent path segments.
