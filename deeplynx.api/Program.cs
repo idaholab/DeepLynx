@@ -275,7 +275,7 @@ try
     builder.Services.AddGrpcReflection();
 
     builder.Services.AddSingleton<IMessageBus>(sp =>
-        new RabbitMqBusBusiness(builder.Configuration["Messaging:RabbitMq:Host"] ?? "localhost"));
+        new RabbitMqBus(builder.Configuration["Messaging:RabbitMq:Host"] ?? "localhost"));
 
     /*
     ╔════════════════════════════╗
