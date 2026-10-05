@@ -11,6 +11,9 @@ interface Props {
   recordId: number;
 }
 
+// Deterministic height of the right column with a comparison active.
+const RIGHT_COLUMN_HEIGHT_PX = 714;
+
 export default function ProvenanceTab({
   organizationId,
   projectId,
@@ -54,7 +57,7 @@ export default function ProvenanceTab({
   }
 
   return (
-    <div className="mt-4 grid grid-cols-1 xl:grid-cols-3 gap-4">
+    <div className="mt-4 grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
       <RecordProvenanceTimeline
         records={history.records}
         recordSummaries={history.recordSummaries}
@@ -64,27 +67,30 @@ export default function ProvenanceTab({
         isComparisonActive={history.isComparisonActive}
         changedCount={history.changedCount}
         placeholderValue={history.placeholderValue}
+        maxHeight={RIGHT_COLUMN_HEIGHT_PX}
       />
-      <RecordHistorySnapshotComparison
-        primaryIndex={history.primaryIndex}
-        comparisonIndex={history.comparisonIndex}
-        selectedMap={history.selectedMap}
-        comparisonMap={history.comparisonMap}
-        showOnlyChanges={history.showOnlyChanges}
-        setShowOnlyChanges={history.setShowOnlyChanges}
-        isUiPending={history.isUiPending}
-        visibleRows={history.visibleRows}
-        expandedRows={history.expandedRows}
-        toggleExpand={history.toggleExpand}
-        hasMoreRows={history.hasMoreRows}
-        onLoadMore={history.onLoadMore}
-        totalRowCount={history.flatRows.length}
-        classInfoMap={history.classInfoMap}
-        isLoadingClasses={history.isLoadingClasses}
-        isLoadingSnapshot={history.isLoadingSelectedSnapshot}
-        isLoadingComparisonSnapshot={history.isLoadingComparisonSnapshot}
-        placeholderValue={history.placeholderValue}
-      />
+      <div className="xl:col-span-2">
+        <RecordHistorySnapshotComparison
+          primaryIndex={history.primaryIndex}
+          comparisonIndex={history.comparisonIndex}
+          selectedMap={history.selectedMap}
+          comparisonMap={history.comparisonMap}
+          showOnlyChanges={history.showOnlyChanges}
+          setShowOnlyChanges={history.setShowOnlyChanges}
+          isUiPending={history.isUiPending}
+          visibleRows={history.visibleRows}
+          expandedRows={history.expandedRows}
+          toggleExpand={history.toggleExpand}
+          hasMoreRows={history.hasMoreRows}
+          onLoadMore={history.onLoadMore}
+          totalRowCount={history.flatRows.length}
+          classInfoMap={history.classInfoMap}
+          isLoadingClasses={history.isLoadingClasses}
+          isLoadingSnapshot={history.isLoadingSelectedSnapshot}
+          isLoadingComparisonSnapshot={history.isLoadingComparisonSnapshot}
+          placeholderValue={history.placeholderValue}
+        />
+      </div>
     </div>
   );
 }

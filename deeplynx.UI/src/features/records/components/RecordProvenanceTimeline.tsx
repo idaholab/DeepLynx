@@ -17,6 +17,7 @@ interface Props {
   isComparisonActive: boolean;
   changedCount: number;
   placeholderValue: string;
+  maxHeight?: number | null;
 }
 
 type RowVariant = "sticky" | "normal" | "ghost";
@@ -28,6 +29,7 @@ export default function RecordProvenanceTimeline({
   comparisonIndex,
   onRowClick,
   placeholderValue,
+  maxHeight,
 }: Props) {
   const { t } = useLanguage();
 
@@ -148,14 +150,17 @@ export default function RecordProvenanceTimeline({
 
   return (
     <div className="xl:col-span-1">
-      <div className="card border border-base-300/50 bg-base-100 shadow-sm">
-        <div className="card-body p-3">
-          <h3 className="font-semibold text-base mb-2">{t.translations.EVENT_LINEAGE}</h3>
-          <div className="flex items-center justify-between mb-2">
+      <div
+        className="card border border-base-300/50 bg-base-100 shadow-sm flex flex-col overflow-hidden"
+        style={maxHeight ? { maxHeight: `${maxHeight}px` } : undefined}
+      >
+        <div className="card-body p-3 flex flex-col flex-1 min-h-0">
+          <h3 className="font-semibold text-base mb-2 shrink-0">{t.translations.EVENT_LINEAGE}</h3>
+          <div className="flex items-center justify-between mb-2 shrink-0">
             <span className="font-semibold">{t.translations.RECORD_HISTORY_VERSIONS}: {records.length}</span>
           </div>
 
-          <div className="max-h-[32rem] overflow-y-auto relative">
+          <div className="flex-1 min-h-0 overflow-y-auto relative">
             {orderedIndices.selected.length > 0 && (
               <div className="sticky top-0 z-10 bg-base-100">
                 {orderedIndices.selected.map((i, pos) =>
