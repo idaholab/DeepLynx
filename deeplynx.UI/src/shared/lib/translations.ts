@@ -2315,8 +2315,10 @@ export const translations = {
       VIEW_ALL_ORGANIZATIONS: "View All Organizations",
       VIEW_AS_JSON: "View as JSON",
       VIEW_LAYOUT: "View Layout",
+      VIEW_PROJECT_DASHBOARD: "View project dashboard",
       VIEW_PROJECT_LEVEL_ROLES_AND_PERMISSIONS:
         "View project roles and inherited organization roles. New project roles start with permissions from the organization's seeded User role. Organization roles are read-only at the project level; create a project role for project-specific permissions.",
+      VIEW_RECORD: "View record",
       VISIT: "Visit",
       VISUALIZE: "Visualize",
       VULNERABILITY_DISCLOSURE: "Click here for the Vulnerability Disclosure",
@@ -4844,8 +4846,10 @@ export const translations = {
       VIEW_ALL_ORGANIZATIONS: "Ver todas las organizaciones",
       VIEW_AS_JSON: "Ver como JSON",
       VIEW_LAYOUT: "Vista",
+      VIEW_PROJECT_DASHBOARD: "Ver el panel del proyecto",
       VIEW_PROJECT_LEVEL_ROLES_AND_PERMISSIONS:
         "Consulta los roles del proyecto y los roles heredados de la organización. Los roles de proyecto nuevos comienzan con los permisos del rol Usuario inicial de la organización. Los roles de organización son de solo lectura a nivel de proyecto; crea un rol de proyecto para permisos específicos del proyecto.",
+      VIEW_RECORD: "Ver registro",
       VISIT: "Visitar",
       VISUALIZE: "Visualizar",
       VULNERABILITY_DISCLOSURE:

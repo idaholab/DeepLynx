@@ -1,12 +1,21 @@
 "use client";
 
 import { useLanguage } from "@/core/providers/Language";
-import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
+import {
+  CheckCircleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 import toast from "react-hot-toast";
 
 const SUCCESS_DURATION_MS = 3000;
+const SUCCESS_WITH_LINK_DURATION_MS = 3000;
 const ERROR_DURATION_MS = 5000;
 const MESSAGE_DURATION_MS = 3000;
+
+// Gives each success-link toast a stable id so its own dismiss button can target it.
+let successLinkToastCount = 0;
 
 function formatBytes(bytes: number): string {
   if (!isFinite(bytes) || bytes < 0) return "0 B";
@@ -34,10 +43,23 @@ export type UploadToastState = {
   cancelDisabled?: boolean;
 };
 
+/** Follow-up link shown inside a success toast, e.g. the record that was just created. */
+export type UploadToastLink = {
+  href: string;
+  label: string;
+  /**
+   * SPA navigation handler. The <Toaster /> lives outside <RouterProvider />, so a
+   * toast cannot use <Link> / useRouter() itself — the caller passes router.push in.
+   * Without it the link falls back to a plain anchor (full page load).
+   */
+  onNavigate?: (href: string) => void;
+};
+
 export type UploadToastManager = {
   show: (state: UploadToastState) => void;
   dismiss: () => void;
   success: (message: string) => void;
+  successWithLink: (message: string, link: UploadToastLink) => void;
   error: (message: string) => void;
   message: (message: string) => void;
 };
@@ -106,6 +128,22 @@ export function createUploadToastManager(): UploadToastManager {
       notify("success", message);
     },
 
+    successWithLink(message: string, link: UploadToastLink) {
+      dismiss();
+
+      const id = `upload-success-link-${++successLinkToastCount}`;
+      toast.custom(
+        () => (
+          <UploadSuccessLinkToast
+            message={message}
+            link={link}
+            onDismiss={() => toast.dismiss(id)}
+          />
+        ),
+        { id, duration: SUCCESS_WITH_LINK_DURATION_MS },
+      );
+    },
+
     error(message: string) {
       notify("error", message);
     },
@@ -114,6 +152,55 @@ export function createUploadToastManager(): UploadToastManager {
       notify("message", message);
     },
   };
+}
+
+function UploadSuccessLinkToast(props: {
+  message: string;
+  link: UploadToastLink;
+  onDismiss: () => void;
+}) {
+  const { t } = useLanguage();
+  const { href, label, onNavigate } = props.link;
+
+  return (
+    <div className="flex items-start gap-2 rounded-lg border border-base-300 bg-base-100 p-3 shadow-lg">
+      <CheckCircleIcon className="mt-0.5 size-5 shrink-0 text-success" />
+      <div className="min-w-0 flex-1">
+        <p className="text-lg font-semibold text-base-content">
+          {props.message}
+        </p>
+        <a
+          href={href}
+          className="link link-primary mt-1 inline-block text-md"
+          onClick={(event) => {
+            // Let modified clicks (new tab/window) fall through to the browser.
+            if (
+              !onNavigate ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            event.preventDefault();
+            onNavigate(href);
+            props.onDismiss();
+          }}
+        >
+          {label}
+        </a>
+      </div>
+      <button
+        type="button"
+        className="btn btn-xs bg-base-100 btn-soft text-base-content"
+        onClick={props.onDismiss}
+        aria-label={t.translations.CLOSE}
+      >
+        <XMarkIcon className="size-4" />
+      </button>
+    </div>
+  );
 }
 
 type UploadProgressToastProps = UploadToastState & {
