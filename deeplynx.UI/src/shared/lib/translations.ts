@@ -1821,6 +1821,7 @@ export const translations = {
       RECORD_HISTORY_NO_DIFFERENCES_FOR_SELECTED_COMPARISON:
         "No differences for the selected comparison.",
       RECORD_HISTORY_NOT_AVAILABLE: "N/A",
+      RECORD_HISTORY_NOT_FOUND: "This record's history could not be found.",
       RECORD_HISTORY_PREVIOUS: "Previous",
       RECORD_HISTORY_SAME: "Same",
       RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Select another record to view its snapshot.",
@@ -4343,6 +4344,7 @@ export const translations = {
       RECORD_HISTORY_NO_DIFFERENCES_FOR_SELECTED_COMPARISON:
         "No hay diferencias para la comparación seleccionada.",
       RECORD_HISTORY_NOT_AVAILABLE: "N/D",
+      RECORD_HISTORY_NOT_FOUND: "No se pudo encontrar el historial de este registro.",
       RECORD_HISTORY_PREVIOUS: "Anterior",
       RECORD_HISTORY_SAME: "Igual",
       RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Selecciona otro registro para ver su instantánea.",

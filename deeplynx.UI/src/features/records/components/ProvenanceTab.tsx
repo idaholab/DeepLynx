@@ -35,10 +35,27 @@ export default function ProvenanceTab({
     );
   }
 
+  if (history.notFoundError) {
+    return (
+      <div className="card mt-4 border border-base-300/50 bg-base-100 shadow-sm">
+        <div className="card-body">
+          <h3 className="card-title">{t.translations.NOT_FOUND}</h3>
+          <p className="opacity-80">{history.notFoundError}</p>
+        </div>
+      </div>
+    );
+  }
+
   if (history.loadError) {
     return (
       <div className="mt-4 alert alert-error">
         <span>{history.loadError}</span>
+        <button
+          className="btn btn-sm btn-outline ml-auto"
+          onClick={history.retry}
+        >
+          {t.translations.RETRY}
+        </button>
       </div>
     );
   }
@@ -49,7 +66,7 @@ export default function ProvenanceTab({
         <div className="card-body">
           <h3 className="card-title">{t.translations.PROVENANCE}</h3>
           <p className="opacity-80">
-            {t.translations.NO_HISTORICAL_VERSIONS_FOUND_FOR_RECORD}
+            {history.emptyMessage}
           </p>
         </div>
       </div>
