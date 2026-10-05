@@ -1,5 +1,8 @@
 "use client";
 
+import { redirect, type LoaderFunction } from "react-router-dom";
+import { isInsightHidden } from "@/shared/lib/featureFlags";
+import { paths } from "@/core/router/paths";
 import SearchBar from "@/shared/components/SearchBar";
 import { useInsightModelSelection } from "@/shared/components/insight/useInsightModelSelection";
 import type {
@@ -63,6 +66,11 @@ const EMPTY_ENDPOINT_HEALTH: InsightEndpointHealthByRole = {
   upload: { ...EMPTY_HEALTH_STATE },
   embedding: { ...EMPTY_HEALTH_STATE },
 };
+
+export const projectInsightLoader: LoaderFunction = ({ params }) =>
+  isInsightHidden()
+    ? redirect(paths.project({ orgId: params.orgId!, projectId: params.projectId! }))
+    : null;
 
 export default function ProjectInsightClientView() {
   // Session context

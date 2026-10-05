@@ -5,7 +5,6 @@
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
 import AllRecordsClient from "@/features/data-catalog/all-records/AllRecordsClient";
 import { getAllProjects } from "@/shared/api/projectsServices";
-import { readOrganizationId } from "@/core/router/session";
 
 type LoaderData = {
   initialProjects: { id: string; name: string }[];
@@ -13,13 +12,13 @@ type LoaderData = {
   initialSearchTerm: string;
 };
 
-export const allRecordsLoader: LoaderFunction = async ({ request }) => {
-  const params = new URL(request.url).searchParams;
-  const fromProject = params.get("fromProject") ?? "";
-  const initialSearchTerm = params.get("search") ?? "";
+export const allRecordsLoader: LoaderFunction = async ({ request, params }) => {
+  const searchParams = new URL(request.url).searchParams;
+  const fromProject = searchParams.get("fromProject") ?? "";
+  const initialSearchTerm = searchParams.get("search") ?? "";
 
-  const organizationId = readOrganizationId();
-  const { items: projects } = await getAllProjects(organizationId as number);
+  const organizationId = Number(params.orgId);
+  const { items: projects } = await getAllProjects(organizationId);
   const initialProjects = projects.map((p) => ({ id: String(p.id), name: p.name }));
   const initialSelectedProjects = fromProject ? [fromProject] : [];
 

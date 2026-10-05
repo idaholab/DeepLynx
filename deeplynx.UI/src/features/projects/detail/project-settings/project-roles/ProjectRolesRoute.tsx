@@ -5,7 +5,7 @@ import RoleSettingsClient from "@/features/projects/detail/project-settings/proj
 import NotFound from "@/core/router/NotFound";
 
 export default function ProjectRolesRoute() {
-  const { id } = useParams<{ id: string }>();
-  if (!id) return <NotFound />;
-  return <RoleSettingsClient projectId={id} />;
+  const { projectId } = useParams<{ projectId: string }>();
+  if (!projectId) return <NotFound />;
+  return <RoleSettingsClient projectId={projectId} />;
 }

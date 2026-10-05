@@ -64,7 +64,7 @@ test.describe("Org Admin editing Permissions of Proj level SLs", () => {
   });
 
   test.beforeEach(async ({ page }) => {
-    await expect(page).toHaveURL(/\/project\/\d+/);
+    await expect(page).toHaveURL(/\/projects\/\d+/);
     await navigateToProjLevelSensitivityLabelPermissions(page);
   });
 });
@@ -77,7 +77,7 @@ test.describe("Project Admin editing Permissions of Proj level SLs on Org level 
   });
 
   test.beforeEach(async ({ page }) => {
-    await expect(page).toHaveURL(/\/project\/\d+/);
+    await expect(page).toHaveURL(/\/projects\/\d+/);
     await navigateToProjLevelSensitivityLabelPermissions(page);
   });
 });
@@ -90,10 +90,10 @@ test.describe("Roles & Permissions", () => {
   });
 
   test.beforeEach(async ({ page, request }) => {
-    await expect(page).toHaveURL(/\/project\/\d+/);
+    await expect(page).toHaveURL(/\/projects\/\d+/);
     // Navigate to Project Settings via sidebar
     await page.getByTestId('nav-project-management').click();
-    await page.waitForURL(/\/project_management\/\d+/);
+    await page.waitForURL(/\/project_management/);
     await expect(
       page.getByRole("heading", { name: "Project Management" }),
     ).toBeVisible({ timeout: 15000 });
@@ -246,8 +246,8 @@ test.describe("Roles & Permissions", () => {
 
     test("clicking a different role selects it", async ({ page, request }) => {
       // make sure a second role is set up
-      const url = new URL(page.url());
-      const projectId = url.pathname.split('/').pop();
+      const match = page.url().match(/\/projects\/(\d+)/);
+      const projectId = match?.[1];
       orgId = await getOrgIdByName(request, ORGS.orgA.name);
 
       // Click a different role than "User" in the sidebar (role buttons contain Source: text)

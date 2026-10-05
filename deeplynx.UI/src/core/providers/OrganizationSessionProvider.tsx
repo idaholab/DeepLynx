@@ -10,6 +10,7 @@ import React, {
   useMemo,
 } from "react";
 import type { ReactNode, Context } from "react";
+import { useParams } from "next/navigation";
 import {
   fetchOrganizationLogo,
   getOrganization,
@@ -51,6 +52,7 @@ export const OrganizationSessionProvider = ({
 }: {
   children: ReactNode;
 }): React.JSX.Element => {
+  const { orgId: urlOrgId } = useParams<{ orgId?: string }>();
   const [organization, setOrganizationState] =
     useState<OrganizationSession | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -83,6 +85,19 @@ export const OrganizationSessionProvider = ({
     applyOrganizationTheme(organization?.themeName ?? "default");
   }, [hasLoaded, organization?.themeName]);
 
+  // URL is the source of truth once /organizations/:orgId is in the address
+  // bar: seed a minimal session from it when it disagrees with what's
+  // stored (deep link, org switch via back/forward, or first load). The
+  // fetch-full-organization effect below picks up the resulting
+  // organizationId change and fills in the rest.
+  useEffect(() => {
+    if (!hasLoaded || !urlOrgId) return;
+    if (organization && String(organization.organizationId) === String(urlOrgId)) {
+      return;
+    }
+    setOrganizationState({ organizationId: urlOrgId, organizationName: "" });
+  }, [hasLoaded, urlOrgId, organization]);
+
   // Fetch full organization data (and its logo) when organizationId changes.
   // Both come from separate endpoints, but merging them into a single state
   // update instead of two avoids a second app-wide context re-render on
@@ -106,6 +121,7 @@ export const OrganizationSessionProvider = ({
 
           const updated = {
             ...prev,
+            organizationName: prev.organizationName || fullOrg.name,
             banner: fullOrg.banner ?? null,
             themeName: fullOrg.theme ?? "default",
             disableFileTransfer: fullOrg.disableFileTransfer ?? false,

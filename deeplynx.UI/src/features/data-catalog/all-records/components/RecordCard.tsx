@@ -9,6 +9,8 @@ import {
   TagIcon,
 } from "@heroicons/react/24/outline";
 import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { paths } from "@/core/router/paths";
 import { RecordTableRow } from "@/shared/types/types";
 import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import { getHighlightedContent, parseRecordTags } from "./utils";
@@ -46,6 +48,7 @@ type Props = {
  */
 export default function RecordCard({ record, activeSearchTerms, isBulkMode=false, isSelected=false, onToggleSelected }: Props) {
   const { t } = useLanguage();
+  const { organization } = useOrganizationSession();
 
   // Highlight matching search terms in every visible text field.
   const name = getHighlightedContent(
@@ -66,7 +69,11 @@ export default function RecordCard({ record, activeSearchTerms, isBulkMode=false
   );
 
   const tags = parseRecordTags(record.tags);
-  const recordHref = `/record?recordId=${record.id}&projectId=${record.projectId}`;
+  const recordHref = paths.record({
+    orgId: organization?.organizationId ?? "",
+    projectId: record.projectId ?? "",
+    recordId: record.id ?? "",
+  });
 
   return (
     <article className={`group grid grid-cols-1 gap-3 p-4 transition hover:bg-base-200/60 ${

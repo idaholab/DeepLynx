@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import PaginationControls from "@/shared/components/PaginationControls";
 import CollectionDashboardCard from "@/shared/components/CollectionDashboardCard";
 import { useToast } from "@/core/providers/ToastProvider";
+import { paths } from "@/core/router/paths";
 
 interface Props {
   organizationId: number;
@@ -116,7 +117,7 @@ export default function RecordCollectionsTab({
           <CollectionDashboardCard
             key={collection.id}
             collection={collection}
-            detailsHref={`/record_collections/${collection.id}?returnTo=${encodeURIComponent(`/record?recordId=${recordId}&projectId=${projectId}`)}`}
+            detailsHref={`${paths.recordCollection({ orgId: organizationId, projectId, collectionId: collection.id })}?returnTo=${encodeURIComponent(paths.record({ orgId: organizationId, projectId, recordId }))}`}
             showBadges={false}
           />
         ))}

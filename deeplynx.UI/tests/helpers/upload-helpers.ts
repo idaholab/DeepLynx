@@ -5,6 +5,7 @@ import * as os from "os";
 import * as zlib from "zlib";
 import { Project } from "@/shared/types/types";
 import { testApiUrl } from "../api-url";
+import { paths } from "@/core/router/paths";
 
 type DataSourceOrStorage = {
   id: string;
@@ -229,16 +230,15 @@ export async function getNonDefaultProject(
   return nonDefault.name;
 }
 
-// Record page URLs look like: http://localhost:3000/record?recordId=955&projectId=213
+// Record page URLs look like: http://localhost:3000/organizations/1/projects/213/records/955
 export function parseRecordFromUrl(
   url: string,
 ): { recordId: string; projectId: string } | null {
   try {
     const parsed = new URL(url);
-    const recordId = parsed.searchParams.get("recordId");
-    const projectId = parsed.searchParams.get("projectId");
-    if (!recordId || !projectId) return null;
-    return { recordId, projectId };
+    const match = parsed.pathname.match(/\/projects\/(\d+)\/records\/(\d+)/);
+    if (!match) return null;
+    return { projectId: match[1], recordId: match[2] };
   } catch {
     return null;
   }
@@ -349,7 +349,7 @@ export async function selectProjectWithRetry(
     try {
       await Promise.all([
         projectButton.click(),
-        page.waitForURL(/\/project\/\d+/, { timeout: 15_000 }),
+        page.waitForURL(/\/projects\/\d+/, { timeout: 15_000 }),
       ]);
       return;
     } catch (e) {
@@ -486,7 +486,7 @@ export async function dragAndDrop(
   // Navigate into the record (data-catalog -> record page) so we can
   // read the recordId/projectId out of the URL for cleanup.
   await recordLink.click();
-  await page.waitForURL(/\/record\?/);
+  await page.waitForURL(/\/records\/\d+/);
 
   return parseRecordFromUrl(page.url());
 }
@@ -610,7 +610,7 @@ export async function clickToBrowse(
   // Navigate into the record (data-catalog -> record page) so we can
   // read the recordId/projectId out of the URL for cleanup.
   await recordLink.click();
-  await page.waitForURL(/\/record\?/);
+  await page.waitForURL(/\/records\/\d+/);
 
   return parseRecordFromUrl(page.url());
 }
@@ -855,9 +855,9 @@ export async function navigateToProjectDashboard(page: Page) {
 }
 
 export async function extractProjectIdFromURL(page: Page) {
-  // Extract project ID from the URL (e.g. /project/42)
+  // Extract project ID from the URL (e.g. /organizations/1/projects/42)
   const url = page.url();
-  const match = url.match(/\/project\/(\d+)/);
+  const match = url.match(/\/projects\/(\d+)/);
   expect(match).not.toBeNull();
   return match![1];
 }
@@ -871,7 +871,11 @@ export async function navigateToUploadCenter(page: Page) {
       page.getByRole("heading", { name: "Upload Center" }),
     ).toBeVisible({ timeout: 10_000 });
   } catch {
-    await page.goto("localhost:3000/upload_center", {
+    const match = page.url().match(/\/organizations\/(\d+)\/projects\/(\d+)/);
+    if (!match) {
+      throw new Error("navigateToUploadCenter: could not resolve org/project from URL");
+    }
+    await page.goto(paths.uploadCenter({ orgId: match[1], projectId: match[2] }), {
       waitUntil: "domcontentloaded",
       timeout: 10_000,
     });

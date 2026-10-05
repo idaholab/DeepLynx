@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLanguage } from "@/core/providers/Language";
+import { paths } from "@/core/router/paths";
 import CreateProject from "./components/CreateProjectsModal";
 import SearchInput from "@/shared/components/SearchInput";
 import { format } from "date-fns";
@@ -88,7 +89,7 @@ export default function HomeDashboardClient({ initialProjects }: Props) {
       projectId: row.id.toString(),
       projectName: row.name,
     });
-    router.push(`/project/${row.id}`);
+    router.push(paths.project({ orgId: organization?.organizationId ?? "", projectId: row.id }));
   };
 
   const compareOptionalText = (
@@ -156,14 +157,14 @@ export default function HomeDashboardClient({ initialProjects }: Props) {
       header: t.translations.PROJECT_NAME,
       data: (row: ProjectResponseDto) => (
         <Link
-          href={`/project/${row.id}`}
+          href={paths.project({ orgId: organization?.organizationId ?? "", projectId: row.id })}
           onClick={(e) => {
             e.preventDefault();
             setProject({
               projectId: row.id.toString(),
               projectName: row.name,
             });
-            router.push(`/project/${row.id}`);
+            router.push(paths.project({ orgId: organization?.organizationId ?? "", projectId: row.id }));
           }}
           className="font-bold text-secondary hover:text-base-content/80 underline underline-offset-2 transition-colors"
         >

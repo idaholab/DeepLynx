@@ -15,7 +15,9 @@ import { CheckIcon } from "@heroicons/react/20/solid";
 import { format, formatDistanceToNow } from "date-fns";
 
 import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { paths } from "@/core/router/paths";
 import { getSavedSearches, deleteSavedSearch } from "@/shared/api/savedSearchServices";
 import {
   SavedSearchFilterRequest,
@@ -340,6 +342,7 @@ function DeleteConfirmModal({
 export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
   const { t } = useLanguage();
   const router = useRouter();
+  const { organization } = useOrganizationSession();
   const { project } = useProjectSession();
   const { projectId } = project ?? {};
 
@@ -449,7 +452,9 @@ export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
     setTimeout(() => {
       setRunning(null);
       setRunDone(search.id);
-      router.push(`/data_catalog/query_builder?${params.toString()}`);
+      router.push(
+        `${paths.queryBuilder({ orgId: organization?.organizationId ?? "" })}?${params.toString()}`,
+      );
     }, 600);
 
     setTimeout(() => setRunDone(null), 2500);
@@ -522,7 +527,10 @@ export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
               {t.translations.SAVED_SEARCHES}
             </h2>
             {!isCatalog && (
-              <Link className="btn btn-secondary btn-sm" href="/data_catalog/query_builder">
+              <Link
+                className="btn btn-secondary btn-sm"
+                href={paths.queryBuilder({ orgId: organization?.organizationId ?? "" })}
+              >
                 {t.translations.VISIT}
               </Link>
             )}

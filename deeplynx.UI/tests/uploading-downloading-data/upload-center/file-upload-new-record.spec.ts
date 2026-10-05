@@ -280,7 +280,7 @@ test.describe("File Upload -> New Record", () => {
                 }).toPass({ timeout: 30_000 });
 
                 await recordLink.click();
-                await page.waitForURL(/\/record\?/);
+                await page.waitForURL(/\/records\/\d+/);
                 createdRecords.push(parseRecordFromUrl(page.url()));
 
                 // Go back to the catalog to search for the next file
