@@ -274,7 +274,7 @@ try
     builder.Services.AddGrpc().AddFlightServer<NexusFlightServer>();
     builder.Services.AddGrpcReflection();
 
-    var bus = await RabbitMqBus.CreateAsync(builder.Configuration["Messaging:RabbitMq:Host"] ?? "localhost");
+    var bus = await RabbitMqBusBusiness.CreateAsync(builder.Configuration["Messaging:RabbitMq:Host"] ?? "localhost");
     builder.Services.AddSingleton<IMessageBus>(bus);
 
     /*

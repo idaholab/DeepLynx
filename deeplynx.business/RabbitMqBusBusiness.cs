@@ -5,23 +5,23 @@ using deeplynx.interfaces;
 
 namespace deeplynx.business;
 
-public class RabbitMqBus : IMessageBus, IAsyncDisposable
+public class RabbitMqBusBusiness : IMessageBus, IAsyncDisposable
 {
     private readonly IConnection _connection;
     private readonly IChannel _channel;
 
-    private RabbitMqBus(IConnection connection, IChannel channel)
+    private RabbitMqBusBusiness(IConnection connection, IChannel channel)
     {
         _connection = connection;
         _channel = channel;
     }
 
-    public static async Task<RabbitMqBus> CreateAsync(string hostName = "localhost")
+    public static async Task<RabbitMqBusBusiness> CreateAsync(string hostName = "localhost")
     {
         var factory = new ConnectionFactory { HostName = hostName };
         var connection = await factory.CreateConnectionAsync();
         var channel = await connection.CreateChannelAsync();
-        return new RabbitMqBus(connection, channel);
+        return new RabbitMqBusBusiness(connection, channel);
     }
 
     public async Task PublishAsync<T>(T message, CancellationToken ct = default)
