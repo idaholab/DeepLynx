@@ -152,26 +152,25 @@ export default function RecordHistoryDifferenceTable({
         )}
 
         {/* Expandable field-by-field difference tree. */}
-        <div className="overflow-auto max-h-[520px]">
-          <table className="table table-zebra table-sm">
+        <div className="overflow-y-auto max-h-[520px]">
+          <table className="table table-zebra table-sm table-fixed w-full">
             <thead>
               <tr>
-                <th className="min-w-[200px]">
+                <th className="w-1/4">
                   {t.translations.RECORD_HISTORY_FIELD}
                 </th>
-                <th className="min-w-[300px]">
+                <th className="w-[37.5%]">
                   {t.translations.RECORD_HISTORY_SELECTED}
                 </th>
-                <th className="min-w-[300px]">
+                <th className="w-[37.5%]">
                   {t.translations.RECORD_HISTORY_COMPARE}
                 </th>
-                <th>{t.translations.RECORD_HISTORY_STATUS}</th>
               </tr>
             </thead>
             <tbody>
               {visibleRows.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="text-center py-8 opacity-70">
+                  <td colSpan={3} className="text-center py-8 opacity-70">
                     {
                       t.translations
                         .RECORD_HISTORY_NO_DIFFERENCES_FOR_SELECTED_COMPARISON
@@ -208,7 +207,7 @@ export default function RecordHistoryDifferenceTable({
                   }
 
                   return (
-                    <tr key={node.id} className={node.changed ? "bg-warning/10" : ""}>
+                    <tr key={node.id} className={node.changed ? "bg-error/10" : ""}>
                       <td className="align-top">
                         <div
                           className="flex items-start gap-2"
@@ -246,7 +245,7 @@ export default function RecordHistoryDifferenceTable({
                       </td>
                       <td
                         className={
-                          node.changed ? "bg-warning/5 align-top" : "align-top"
+                          node.changed ? "bg-error/5 align-top" : "align-top"
                         }
                       >
                         {hasChildren ? (
@@ -261,7 +260,7 @@ export default function RecordHistoryDifferenceTable({
                       </td>
                       <td
                         className={
-                          node.changed ? "bg-warning/5 align-top" : "align-top"
+                          node.changed ? "bg-error/5 align-top" : "align-top"
                         }
                       >
                         {hasChildren ? (
@@ -272,19 +271,6 @@ export default function RecordHistoryDifferenceTable({
                           <div className="whitespace-pre-wrap break-all text-xs">
                             {compareValue?.toString() ?? "N/A"}
                           </div>
-                        )}
-                      </td>
-                      <td className="align-top">
-                        {node.changed ? (
-                          <span className="badge badge-warning badge-sm whitespace-nowrap leading-none">
-                            {hasChildren
-                              ? t.translations.RECORD_HISTORY_CHANGED_SUBTREE
-                              : t.translations.RECORD_HISTORY_CHANGED}
-                          </span>
-                        ) : (
-                          <span className="badge badge-ghost badge-sm whitespace-nowrap leading-none">
-                            {t.translations.RECORD_HISTORY_SAME}
-                          </span>
                         )}
                       </td>
                     </tr>
