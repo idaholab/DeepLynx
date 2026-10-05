@@ -10,6 +10,7 @@ import {
 import { getProvenanceHistory } from "@/features/records/api/provenanceServices";
 import { getHistoricalRecord } from "@/features/records/api/historicalRecordServices";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import axios from "axios";
 import toast from "react-hot-toast";
 import {
   buildDifferenceTree,
@@ -238,6 +239,9 @@ export function useRecordProvenanceHistory(
   const [records, setRecords] = useState<ParsedProvenanceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [notFoundError, setNotFoundError] = useState<string | null>(null);
+  const [emptyMessage, setEmptyMessage] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
 
   const [primaryIndex, setPrimaryIndex] = useState<number | null>(null);
   const [comparisonIndex, setComparisonIndex] = useState<number | null>(null);
@@ -273,6 +277,8 @@ export function useRecordProvenanceHistory(
     const fetchHistory = async () => {
       setIsLoading(true);
       setLoadError(null);
+      setNotFoundError(null);
+      setEmptyMessage(null);
       try {
         const result = await getProvenanceHistory(
           organizationId,
@@ -288,6 +294,11 @@ export function useRecordProvenanceHistory(
         setRecords(sorted);
         setPrimaryIndex(sorted.length > 0 ? 0 : null);
         setComparisonIndex(null);
+        if (sorted.length === 0) {
+          setEmptyMessage(
+            result.message || t.translations.NO_HISTORICAL_VERSIONS_FOUND_FOR_RECORD,
+          );
+        }
       } catch (error) {
         if (cancelled) return;
         console.error(
@@ -295,8 +306,20 @@ export function useRecordProvenanceHistory(
           error,
         );
         setRecords([]);
-        setLoadError(t.translations.FAILED_TO_LOAD_RECORD_HISTORY);
-        toast.error(t.translations.FAILED_TO_LOAD_RECORD_HISTORY);
+        setPrimaryIndex(null);
+        setComparisonIndex(null);
+
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        if (status === 404) {
+          const message =
+            error instanceof Error && error.message
+              ? error.message
+              : t.translations.RECORD_HISTORY_NOT_FOUND;
+          setNotFoundError(message);
+        } else {
+          setLoadError(t.translations.FAILED_TO_LOAD_RECORD_HISTORY);
+          toast.error(t.translations.FAILED_TO_LOAD_RECORD_HISTORY);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -310,8 +333,13 @@ export function useRecordProvenanceHistory(
     organizationId,
     projectId,
     recordId,
+    retryToken,
     t.translations.FAILED_TO_LOAD_RECORD_HISTORY,
+    t.translations.RECORD_HISTORY_NOT_FOUND,
+    t.translations.NO_HISTORICAL_VERSIONS_FOUND_FOR_RECORD,
   ]);
+
+  const retry = () => setRetryToken((n) => n + 1);
 
   useEffect(() => {
     if (!projectId) {
@@ -550,6 +578,9 @@ export function useRecordProvenanceHistory(
   return {
     isLoading,
     loadError,
+    notFoundError,
+    emptyMessage,
+    retry,
     records,
     recordSummaries,
     primaryIndex,
