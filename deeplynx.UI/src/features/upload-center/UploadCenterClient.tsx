@@ -15,6 +15,7 @@ import { uploadBulkMetadata } from "@/features/upload-center/api/metadataService
 import { getAllRecords } from "@/shared/api/recordServices";
 import { parseBackendErrors } from "@/shared/lib/errorParser";
 import { createUploadToastManager } from "@/features/upload-center/lib/uploadToastManager";
+import { paths } from "@/core/router/paths";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -218,13 +219,17 @@ export default function UploadCenterClient() {
   // Follow-up links for the upload success toasts. router.push is passed through so
   // the toast (rendered outside <RouterProvider />) can still navigate client-side.
   const recordToastLink = (recordId: number | string) => ({
-    href: `/record?recordId=${recordId}&projectId=${projectId}`,
+    href: paths.record({
+      orgId: organizationId ?? "",
+      projectId,
+      recordId,
+    }),
     label: t.translations.VIEW_RECORD,
     onNavigate: router.push,
   });
 
   const projectDashboardToastLink = () => ({
-    href: `/project/${projectId}`,
+    href: paths.project({ orgId: organizationId ?? "", projectId }),
     label: t.translations.VIEW_PROJECT_DASHBOARD,
     onNavigate: router.push,
   });
