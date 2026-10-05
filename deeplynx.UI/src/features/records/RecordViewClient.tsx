@@ -59,7 +59,7 @@ import { ClassResponseDto } from "@/shared/types/responseDTOs";
 import AddEdgeModal from "./components/AddEdgeModal";
 import AdditionalPropertiesEditor from "@/shared/components/AdditionalPropertiesEditor";
 import ClassSelectorModal from "./components/ClassSelectorModal";
-import RecordHistoryTab from "./components/RecordHistoryTab";
+import ProvenanceTab from "./components/ProvenanceTab";
 import RecordCollectionsTab from "./components/RecordCollectionsTab";
 import PlotTab from "./components/PlotTab";
 import RecordInsightChat from "./components/RecordInsightChat";
@@ -1341,7 +1341,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         (t.translations as Record<string, string>).PROVENANCE ||
         "Provenance",
       content: (
-        <RecordHistoryTab
+        <ProvenanceTab
           organizationId={organization.organizationId as number}
           projectId={projectId}
           recordId={recordId}

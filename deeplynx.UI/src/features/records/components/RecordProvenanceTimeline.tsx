@@ -107,7 +107,7 @@ export default function RecordProvenanceTimeline({
             )}
             {isCurrent && (
               <span className="badge badge-sm badge-success badge-outline">
-                Current
+                {t.translations.CURRENT}
               </span>
             )}
           </div>
@@ -120,7 +120,7 @@ export default function RecordProvenanceTimeline({
     <div className="xl:col-span-1">
       <div className="card border border-base-300/50 bg-base-100 shadow-sm">
         <div className="card-body p-3">
-          <h3 className="font-semibold text-base mb-2">Event Lineage</h3>
+          <h3 className="font-semibold text-base mb-2">{t.translations.EVENT_LINEAGE}</h3>
           <div className="flex items-center justify-between mb-2">
             <span className="font-semibold">{t.translations.RECORD_HISTORY_VERSIONS}: {records.length}</span>
           </div>

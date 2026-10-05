@@ -11,7 +11,7 @@ interface Props {
   recordId: number;
 }
 
-export default function RecordHistoryTab({
+export default function ProvenanceTab({
   organizationId,
   projectId,
   recordId,
