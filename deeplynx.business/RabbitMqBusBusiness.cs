@@ -1,72 +1,71 @@
 using System.Text.Json;
+using deeplynx.interfaces;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
-using deeplynx.interfaces;
-
-namespace deeplynx.business;
 
 public class RabbitMqBusBusiness : IMessageBus, IAsyncDisposable
 {
-    private readonly IConnection _connection;
-    private readonly IChannel _channel;
+    private readonly string _hostName;
+    private IConnection? _connection;
+    private IChannel? _channel;
+    private readonly SemaphoreSlim _lock = new(1, 1);
 
-    private RabbitMqBusBusiness(IConnection connection, IChannel channel)
-    {
-        _connection = connection;
-        _channel = channel;
-    }
+    public RabbitMqBusBusiness(string hostName) => _hostName = hostName;
 
-    public static async Task<RabbitMqBusBusiness> CreateAsync(string hostName = "localhost")
+    private async Task<IChannel> GetChannelAsync(CancellationToken ct)
     {
-        var factory = new ConnectionFactory { HostName = hostName };
-        var connection = await factory.CreateConnectionAsync();
-        var channel = await connection.CreateChannelAsync();
-        return new RabbitMqBusBusiness(connection, channel);
+        if (_channel is not null) return _channel;
+
+        await _lock.WaitAsync(ct);
+        try
+        {
+            if (_channel is not null) return _channel;
+            var factory = new ConnectionFactory { HostName = _hostName };
+            _connection = await factory.CreateConnectionAsync(ct);
+            _channel = await _connection.CreateChannelAsync(cancellationToken: ct);
+            return _channel;
+        }
+        finally { _lock.Release(); }
     }
 
     public async Task PublishAsync<T>(T message, CancellationToken ct = default)
         where T : class
     {
+        var channel = await GetChannelAsync(ct);
         var queue = typeof(T).Name;
 
-        await _channel.QueueDeclareAsync(
-            queue: queue, durable: true, exclusive: false,
+        await channel.QueueDeclareAsync(queue, durable: true, exclusive: false,
             autoDelete: false, arguments: null, cancellationToken: ct);
 
         var body = JsonSerializer.SerializeToUtf8Bytes(message);
-
-        await _channel.BasicPublishAsync(
-            exchange: "", routingKey: queue, body: body, cancellationToken: ct);
+        await channel.BasicPublishAsync("", queue, body, cancellationToken: ct);
     }
 
     public async Task SubscribeAsync<T>(
         Func<T, CancellationToken, Task> handler, CancellationToken ct = default)
         where T : class
     {
+        var channel = await GetChannelAsync(ct);
         var queue = typeof(T).Name;
 
-        await _channel.QueueDeclareAsync(
-            queue: queue, durable: true, exclusive: false,
+        await channel.QueueDeclareAsync(queue, durable: true, exclusive: false,
             autoDelete: false, arguments: null, cancellationToken: ct);
 
-        var consumer = new AsyncEventingBasicConsumer(_channel);
-
+        var consumer = new AsyncEventingBasicConsumer(channel);
         consumer.ReceivedAsync += async (sender, ea) =>
         {
             var message = JsonSerializer.Deserialize<T>(ea.Body.Span);
-            if (message is not null)
-                await handler(message, ct);
-
-            await _channel.BasicAckAsync(ea.DeliveryTag, multiple: false, ct);
+            if (message is not null) await handler(message, ct);
+            await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, ct);
         };
 
-        await _channel.BasicConsumeAsync(
-            queue: queue, autoAck: false, consumer: consumer, cancellationToken: ct);
+        await channel.BasicConsumeAsync(queue, autoAck: false, consumer: consumer,
+            cancellationToken: ct);
     }
 
     public async ValueTask DisposeAsync()
     {
-        await _channel.DisposeAsync();
-        await _connection.DisposeAsync();
+        if (_channel is not null) await _channel.DisposeAsync();
+        if (_connection is not null) await _connection.DisposeAsync();
     }
 }
