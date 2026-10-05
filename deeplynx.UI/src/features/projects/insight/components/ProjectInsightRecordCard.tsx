@@ -4,6 +4,8 @@ import Link from "next/link";
 import React, { useState } from "react";
 import { DocumentTextIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { paths } from "@/core/router/paths";
 import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import type {
   ProjectInsightRecord,
@@ -28,6 +30,7 @@ export default function ProjectInsightRecordCard({
   onToggle,
 }: ProjectInsightRecordCardProps) {
   const { t } = useLanguage();
+  const { organization } = useOrganizationSession();
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const statusLabel =
@@ -102,7 +105,7 @@ export default function ProjectInsightRecordCard({
                   </h3>
                 </div>
                 <Link
-                  href={`/record?recordId=${record.id}&projectId=${projectId}`}
+                  href={paths.record({ orgId: organization?.organizationId ?? "", projectId, recordId: record.id })}
                   className="btn btn-ghost btn-xs shrink-0"
                 >
                   {t.translations.VISIT}

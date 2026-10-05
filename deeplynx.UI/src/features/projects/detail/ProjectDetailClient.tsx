@@ -13,7 +13,9 @@ import { WidgetType } from "@/shared/types/types";
 import RecentRecordsCard from "@/features/projects/components/RecentRecordsCard";
 import { ProjectResponseDto } from "@/shared/types/responseDTOs";
 import { useLanguage } from "@/core/providers/Language";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { paths } from "@/core/router/paths";
 import { useProjectTour } from "@/shared/tours/useProjectTour";
 
 type Props = {
@@ -33,6 +35,7 @@ export default function ProjectDetailClient({
 }: Props) {
   const { t } = useLanguage();
   const router = useRouter();
+  const { organization } = useOrganizationSession();
   const { setProject: setProjectSession, hasLoaded } = useProjectSession();
 
   const { startTour } = useProjectTour();
@@ -65,7 +68,7 @@ export default function ProjectDetailClient({
       search: searchTerm,
     }).toString();
 
-    router.push(`/data_catalog/all_records?${query}`);
+    router.push(`${paths.allRecords({ orgId: organization?.organizationId ?? "" })}?${query}`);
   };
 
   // Loading states
@@ -142,7 +145,7 @@ export default function ProjectDetailClient({
                 <Link
                   className="btn btn-secondary btn-sm"
                   href={{
-                    pathname: "/data_catalog/all_records",
+                    pathname: paths.allRecords({ orgId: organization?.organizationId ?? "" }),
                     query: {
                       fromProject: projectId,
                     },

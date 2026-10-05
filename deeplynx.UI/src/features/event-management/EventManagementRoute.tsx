@@ -4,15 +4,15 @@
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
 import EventHistoryClient from "@/shared/components/EventHistoryClient";
 import { getAllProjects } from "@/shared/api/projectsServices";
-import { readOrganizationId, readProjectId } from "@/core/router/session";
+import { readProjectId } from "@/core/router/session";
 
 type LoaderData = {
   initialProjects: { id: string; name: string }[];
   initialSelectedProjects: string[];
 };
 
-export const eventManagementLoader: LoaderFunction = async () => {
-  const organizationId = readOrganizationId() as number;
+export const eventManagementLoader: LoaderFunction = async ({ params }) => {
+  const organizationId = Number(params.orgId);
   const { items: projects } = await getAllProjects(organizationId);
   const initialProjects = projects.map((p) => ({ id: String(p.id), name: p.name }));
 

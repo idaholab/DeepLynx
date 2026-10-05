@@ -27,6 +27,7 @@ import {
   getSelectedRecordTagNames,
   getSensitivityClass,
 } from "@/features/record-collections/lib/record_helpers";
+import { paths } from "@/core/router/paths";
 
 type Params = {
   organizationId: number;
@@ -587,7 +588,7 @@ export function useNewCollectionWorkflow({
         t.translations.RECORD_COLLECTIONS_CREATED,
         "toast-center toast-top",
       );
-      router.push("/record_collections");
+      router.push(paths.recordCollections({ orgId: organizationId, projectId }));
       router.refresh();
     } catch (error) {
       console.error("Failed to create record collection:", error);
@@ -750,7 +751,7 @@ export function useNewCollectionWorkflow({
     actions: {
       onCancelToAllCollections: () => {
         setNewCollectionStep("Records");
-        router.push("/record_collections");
+        router.push(paths.recordCollections({ orgId: organizationId, projectId }));
       },
       onGoToModifyStep: goToNewCollectionModifyStep,
       onGoToReviewStep: goToNewCollectionReviewStep,

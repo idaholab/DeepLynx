@@ -126,7 +126,8 @@ test.describe("Settings Page", () => {
       await page.getByRole('button', { name: 'Dismiss' }).click();
 
       await expect(rows).toHaveCount(previousCount + 1);
-      await expect(page.getByRole('main').getByText(`1${key}`, { exact: true })).toBeVisible();
+      const lastEight = key?.slice(-8).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      await expect(page.getByRole('main').getByText(new RegExp(`${lastEight}$`))).toBeVisible();
     });
   });
 

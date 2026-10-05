@@ -70,6 +70,8 @@ interface PropertyTableProps {
   recordName?: string | null;
   uri?: string;
   onEditProperties?: () => void;
+  projectId?: number;
+  recordId?: number;
 }
 
 const PropertyTable: React.FC<PropertyTableProps> = ({
@@ -79,6 +81,8 @@ const PropertyTable: React.FC<PropertyTableProps> = ({
   recordName,
   uri,
   onEditProperties,
+  projectId,
+  recordId,
 }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editValue, setEditValue] = useState<string>("");
@@ -104,15 +108,14 @@ const PropertyTable: React.FC<PropertyTableProps> = ({
   const redirect = (uriType === "redirect");
   const show = (uri !== undefined);
 
-  const searchParams = useSearchParams();
   const [isFolder, setIsFolder] = useState(false);
   const isFolderRef = useRef(false);
-  const projectIdParam = searchParams.get("projectId");
   const [folderDownloadSpeed, setFolderDownloadSpeed] = React.useState<number | null>(null);
-  const recordIdParam = searchParams.get("recordId");
-  const projectId = projectIdParam ? Number(projectIdParam) : NaN;
-  const recordId = recordIdParam ? Number(recordIdParam) : NaN;
-  const canDownload = !downloadBlocked && Number.isFinite(projectId) && Number.isFinite(recordId);
+
+  const canDownload =
+    !downloadBlocked &&
+    Number.isFinite(projectId) &&
+    Number.isFinite(recordId);
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -121,6 +124,7 @@ const PropertyTable: React.FC<PropertyTableProps> = ({
 
   const handleDownload = async () => {
     if (!canDownload) return;
+    if (projectId === undefined || recordId === undefined) return;
 
     const controller = new AbortController();
     setAbortController(controller);
@@ -585,6 +589,7 @@ const PropertyTable: React.FC<PropertyTableProps> = ({
                     </button>
                   ) : (
                     <button
+                      data-testid="download-file-btn"
                       onClick={handleDownload}
                       disabled={!canDownload}
                       title={

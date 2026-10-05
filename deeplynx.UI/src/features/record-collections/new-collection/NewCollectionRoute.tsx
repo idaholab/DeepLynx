@@ -3,12 +3,14 @@
 // <NewCollectionClient organizationId projectId />.
 import { useLoaderData, type LoaderFunction } from "react-router-dom";
 import NewCollectionClient from "@/features/record-collections/new-collection/NewCollectionClient";
-import { requireRecordCollectionsContext } from "@/core/router/session";
 
 type LoaderData = { organizationId: number; projectId: number };
 
-export const newCollectionLoader: LoaderFunction = async () => {
-  return requireRecordCollectionsContext() satisfies LoaderData;
+export const newCollectionLoader: LoaderFunction = async ({ params }) => {
+  return {
+    organizationId: Number(params.orgId),
+    projectId: Number(params.projectId),
+  } satisfies LoaderData;
 };
 
 export default function NewCollectionRoute() {

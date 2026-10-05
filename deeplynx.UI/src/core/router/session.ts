@@ -1,5 +1,3 @@
-import { redirect } from "react-router-dom";
-
 // Browser-side equivalents of the cookie reads every ported page.tsx used to
 // do via next/headers' cookies(). Loaders run before React mounts, so they
 // can't use OrganizationSessionProvider/ProjectSessionProvider's context —
@@ -34,24 +32,4 @@ export function readProjectId(): number | undefined {
   } catch {
     return undefined;
   }
-}
-
-// Client-side equivalent of record_collections/serverContext.ts's
-// getRecordCollectionsRouteContext(): same redirect targets, same order
-// (missing/unparseable org cookie -> /select-org, missing projectId -> /).
-export function requireRecordCollectionsContext(): {
-  organizationId: number;
-  projectId: number;
-} {
-  const organizationId = readOrganizationId();
-  if (organizationId === undefined) {
-    throw redirect("/select-org");
-  }
-
-  const projectId = readProjectId();
-  if (projectId === undefined) {
-    throw redirect("/");
-  }
-
-  return { organizationId, projectId };
 }

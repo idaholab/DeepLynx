@@ -1,20 +1,18 @@
-// page.tsx today: reads organizationId from the org cookie, redirects to
-// /select-org if missing/unparseable, fetches getAllProjectsServer, and
-// renders <HomeDashboardClient initialProjects={projects} />.
-import { redirect, useLoaderData, type LoaderFunction } from "react-router-dom";
+// The org dashboard, at `organizations/:orgId` (see routeTable.tsx). Scoped
+// by the :orgId URL segment rather than the org cookie: the parent
+// `organization` route's loader has already validated that segment and
+// redirected to /select-org if it was missing or unparseable, so there's
+// nothing left to check here.
+import { useLoaderData, type LoaderFunction } from "react-router-dom";
 import HomeDashboardClient from "@/features/dashboard/HomeDashboardClient";
 import { mapToProjectResponseDtos } from "@/shared/types/dtoMappers";
 import { ProjectResponseDto } from "@/shared/types/responseDTOs";
 import { getAllProjects } from "@/shared/api/projectsServices";
-import { readOrganizationId } from "@/core/router/session";
 
 type LoaderData = { projects: ProjectResponseDto[] };
 
-export const homeLoader: LoaderFunction = async () => {
-  const organizationId = readOrganizationId();
-  if (organizationId == null) {
-    throw redirect("/select-org");
-  }
+export const organizationDashboardLoader: LoaderFunction = async ({ params }) => {
+  const organizationId = Number(params.orgId);
 
   let projects: ProjectResponseDto[] = [];
   try {
@@ -27,7 +25,7 @@ export const homeLoader: LoaderFunction = async () => {
   return { projects } satisfies LoaderData;
 };
 
-export default function HomeRoute() {
+export default function OrganizationDashboardRoute() {
   const { projects } = useLoaderData() as LoaderData;
   return <HomeDashboardClient initialProjects={projects} />;
 }

@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { usePathname } from "next/navigation";
+import { useParams } from "next/navigation";
 import { RBACProvider } from "./RBACContext";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
@@ -20,18 +20,13 @@ const normalizeId = (
 };
 
 export function RBACWrapper({ children }: Props) {
-  const pathname = usePathname();
+  const params = useParams<{ orgId?: string; projectId?: string }>();
   const { organization, hasLoaded: hasLoadedOrganization } =
     useOrganizationSession();
   const { project, hasLoaded: hasLoadedProject } = useProjectSession();
 
-  const orgId = normalizeId(organization?.organizationId);
-  const routeProjectId = pathname?.match(
-    /^\/(?:project|project_management)\/(\d+)(?:\/|$)/,
-  )?.[1];
-  
-  // Prioritizes the route project ID before the session project ID
-  const projectId = normalizeId(routeProjectId ?? project?.projectId);
+  const orgId = normalizeId(organization?.organizationId ?? params.orgId);
+  const projectId = normalizeId(project?.projectId ?? params.projectId);
 
   if (!hasLoadedOrganization || !hasLoadedProject) {
     return null;

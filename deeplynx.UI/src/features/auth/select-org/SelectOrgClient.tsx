@@ -8,6 +8,7 @@ import { CreateOrganizationRequestDto } from "@/shared/types/requestDTOs";
 import { OrganizationResponseDto, UserResponseDto } from "@/shared/types/responseDTOs";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { paths } from "@/core/router/paths";
 import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 import {
   createOrganization,
@@ -150,7 +151,7 @@ const SelectOrgClient = ({ session, organizations, initialUsersByOrg }: Props) =
       themeName: org.theme,
     });
 
-    router.push("/organization_management");
+    router.push(paths.organizationManagement({ orgId: org.id }));
   };
 
   const formatUserName = (fullName?: string | null): string => {

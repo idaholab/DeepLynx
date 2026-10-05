@@ -10,6 +10,8 @@ import { interpolateTemplate } from "@/features/record-collections/lib/record_he
 import type { CollectionDetailsController } from "../collection-details/hooks/useCollectionDetails";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { paths } from "@/core/router/paths";
 
 type Props = {
   controller: CollectionDetailsController["recordsController"];
@@ -43,6 +45,7 @@ export default function SelectedCollectionRecordsTab({
   },
 }: Props) {
   const { t } = useLanguage();
+  const { organization } = useOrganizationSession();
 
   const {
     currentPage: visibleRecordPage,
@@ -217,7 +220,11 @@ export default function SelectedCollectionRecordsTab({
                 key: record.id ?? record.name,
                 name: record.id ? (
                   <Link
-                    href={`/record?recordId=${record.id}&projectId=${record.projectId ?? projectId}`}
+                    href={paths.record({
+                      orgId: organization?.organizationId ?? "",
+                      projectId: record.projectId ?? projectId,
+                      recordId: record.id,
+                    })}
                     className="link text-base-content hover:text-base-content/80"
                   >
                     {recordName}

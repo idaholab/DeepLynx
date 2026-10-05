@@ -12,6 +12,7 @@ import {
 } from "@/shared/types/responseDTOs";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { paths } from "@/core/router/paths";
 import { UpdateRoleRequestDto } from "@/shared/types/requestDTOs";
 
 interface RoleSettingsProps {
@@ -48,7 +49,9 @@ const RoleSettings = ({ id }: RoleSettingsProps) => {
   }, [searchParams, organization?.organizationId, project?.projectId]);
 
   const onCancel = () => {
-    router.push(`/project/${id}/project_settings?tab=Roles`);
+    router.push(
+      `${paths.projectSettings({ orgId: organization?.organizationId ?? "", projectId: String(id ?? "") })}?tab=Roles`
+    );
   };
 
   //Function for saving roles and permissions
@@ -74,7 +77,9 @@ const RoleSettings = ({ id }: RoleSettingsProps) => {
             (updatedRole: { id: number }) => updatedRole.id === role.id
           ) || null
         );
-        router.push(`/project/${id}/project_settings?tab=Roles`);
+        router.push(
+          `${paths.projectSettings({ orgId: organization?.organizationId ?? "", projectId: String(id ?? "") })}?tab=Roles`
+        );
       } catch (error) {
         console.error("Error updating role:", error);
       }

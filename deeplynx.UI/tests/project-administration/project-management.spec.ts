@@ -9,10 +9,10 @@ test.describe("Project Management", () => {
   });
 
   test.beforeEach(async ({ page }) => {
-    await expect(page).toHaveURL(/\/project\/\d+/);
+    await expect(page).toHaveURL(/\/projects\/\d+/);
 
     await page.getByTestId("nav-project-management").click();
-    await page.waitForURL(/\/project_management\/\d+/);
+    await page.waitForURL(/\/project_management/);
     await expect(
       page.getByRole("heading", { name: "Project Management" }),
     ).toBeVisible();

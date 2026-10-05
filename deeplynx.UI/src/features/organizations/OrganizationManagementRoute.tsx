@@ -20,7 +20,6 @@ import { getAllProjects } from "@/shared/api/projectsServices";
 import { getAllOrgRoles } from "@/shared/api/roleServices";
 import { getAllSensitivityLabelsOrg } from "@/shared/api/sensitivityLabelsServices";
 import { getAllUsers, getCurrentUser } from "@/shared/api/userServices";
-import { readOrganizationId } from "@/core/router/session";
 
 type LoaderData = {
   organizationId: number;
@@ -33,11 +32,8 @@ type LoaderData = {
   labels: SensitivityLabelsDto[];
 };
 
-export const organizationManagementLoader: LoaderFunction = async ({ request }) => {
-  const organizationId = readOrganizationId();
-  if (organizationId == null) {
-    throw redirect("/select-org");
-  }
+export const organizationManagementLoader: LoaderFunction = async ({ request, params }) => {
+  const organizationId = Number(params.orgId);
 
   const currentUser = await getCurrentUser(organizationId);
   if (!currentUser.isSysAdmin && !currentUser.isOrgAdmin) {
