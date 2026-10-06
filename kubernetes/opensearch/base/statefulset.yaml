@@ -28,7 +28,7 @@ spec:
           ports:
             - name: https
               containerPort: 9200
-            - name: performance-analyzer
+            - name: perf-analyzer
               containerPort: 9600
           env:
             - name: discovery.type

@@ -15,9 +15,9 @@ spec:
     - name: https
       port: 9200
       targetPort: https
-    - name: performance-analyzer
+    - name: perf-analyzer
       port: 9600
-      targetPort: performance-analyzer
+      targetPort: perf-analyzer
 ---
 apiVersion: v1
 kind: Service
