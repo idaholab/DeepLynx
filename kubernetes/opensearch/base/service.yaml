@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: opensearch
+  labels:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/component: search
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/component: search
+  ports:
+    - name: https
+      port: 9200
+      targetPort: https
+    - name: performance-analyzer
+      port: 9600
+      targetPort: performance-analyzer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opensearch-client
+  labels:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/component: search
+spec:
+  selector:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/component: search
+  ports:
+    - name: https
+      port: 9200
+      targetPort: https

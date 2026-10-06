@@ -681,6 +681,17 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
       - shell: bash
+        name: Create OpenSearch Secret
+        env:
+          OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${{ secrets.OPENSEARCH_INITIAL_ADMIN_PASSWORD }}
+        run: |
+          test -n "$OPENSEARCH_INITIAL_ADMIN_PASSWORD"
+          kubectl create secret generic opensearch-admin-credentials \
+            --from-literal=password="$OPENSEARCH_INITIAL_ADMIN_PASSWORD" \
+            --namespace=deeplynxv3-dev \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - shell: bash
         name: Create Kubernetes ConfigMap
         run: |
           kubectl create configmap app-config \
@@ -754,3 +765,11 @@ jobs:
           strategy: basic
           manifests: |
             kubernetes/manifest.yaml
+
+      - shell: bash
+        name: Deploy OpenSearch
+        run: |
+          kubectl apply -k kubernetes/opensearch/overlays/development
+          kubectl rollout status statefulset/opensearch \
+            --namespace=deeplynxv3-dev \
+            --timeout=10m
