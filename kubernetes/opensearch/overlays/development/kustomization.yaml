@@ -4,7 +4,4 @@ kind: Kustomization
 namespace: deeplynxv3-dev
 
 resources:
-  - ../../base
-
-patches:
-  - path: statefulset-patch.yaml
+  - ../single-node
