@@ -184,7 +184,7 @@ try
         // // If running multiple server instances behind a load balancer, state must be shared
         // .PersistKeysToFileSystem(new DirectoryInfo(@"/shared/keys"))
         // // or .PersistKeysToAzureBlobStorage(...), .PersistKeysToStackExchangeRedis(...), etc.
-        // .SetApplicationName("Nexus");
+        // .SetApplicationName("Nexus");    
 
     /*
     ╔════════════════════════════╗
@@ -273,6 +273,9 @@ try
 
     builder.Services.AddGrpc().AddFlightServer<NexusFlightServer>();
     builder.Services.AddGrpcReflection();
+
+    builder.Services.AddSingleton<IMessageBus>(sp =>
+        new RabbitMqBus(builder.Configuration["Messaging:RabbitMq:Host"] ?? "localhost"));
 
     /*
     ╔════════════════════════════╗

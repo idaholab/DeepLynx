@@ -29,6 +29,7 @@
         <PackageReference Include="Pgvector" Version="0.3.2" />
         <PackageReference Include="Testcontainers" Version="4.14.0" />
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.14.0" />
+        <PackageReference Include="Testcontainers.RabbitMq" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Redis" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Azurite" Version="4.14.0" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
