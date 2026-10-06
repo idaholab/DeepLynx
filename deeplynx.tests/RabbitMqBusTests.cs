@@ -1,5 +1,11 @@
 namespace deeplynx.tests;
 
+public class TestMessage
+{
+    public string Text { get; set; } = "";
+    public DateTime SentAt { get; set; }
+}
+
 [Collection("Test Suite Collection")]
 public class RabbitMqBusTests : IntegrationTestBase
 {
@@ -28,16 +34,16 @@ public class RabbitMqBusTests : IntegrationTestBase
     {
         // Arrange
         await using var bus = CreateBus();
-        var received = new TaskCompletionSource<LazyStartTestMessage>(
+        var received = new TaskCompletionSource<TestMessage>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        await bus.SubscribeAsync<LazyStartTestMessage>((msg, ct) =>
+        await bus.SubscribeAsync<TestMessage>((msg, ct) =>
         {
             received.TrySetResult(msg);
             return Task.CompletedTask;
         });
 
-        var sent = new LazyStartTestMessage
+        var sent = new TestMessage
         {
             Text = $"roundtrip-{Guid.NewGuid()}",
             SentAt = DateTime.UtcNow
@@ -60,7 +66,7 @@ public class RabbitMqBusTests : IntegrationTestBase
         // Act & Assert - publishing to a queue with no listener should not throw;
         // the message just sits in the queue. Proves publish is independent of consumption.
         var ex = await Record.ExceptionAsync(() =>
-            bus.PublishAsync(new LazyStartTestMessage
+            bus.PublishAsync(new TestMessage
             {
                 Text = $"no-subscriber-{Guid.NewGuid()}",
                 SentAt = DateTime.UtcNow
@@ -80,7 +86,7 @@ public class RabbitMqBusTests : IntegrationTestBase
             TaskCreationOptions.RunContinuationsAsynchronously);
         var seen = new System.Collections.Concurrent.ConcurrentBag<string>();
 
-        await bus.SubscribeAsync<LazyStartTestMessage>((msg, ct) =>
+        await bus.SubscribeAsync<TestMessage>((msg, ct) =>
         {
             seen.Add(msg.Text);
             if (Interlocked.Decrement(ref remaining) == 0)
@@ -94,7 +100,7 @@ public class RabbitMqBusTests : IntegrationTestBase
 
         // Act - publish several; also exercises the lazy connection being reused
         foreach (var text in sentTexts)
-            await bus.PublishAsync(new LazyStartTestMessage { Text = text, SentAt = DateTime.UtcNow });
+            await bus.PublishAsync(new TestMessage { Text = text, SentAt = DateTime.UtcNow });
 
         // Assert - every message we sent was received
         await AwaitOrTimeout(allReceived.Task, seconds: 10);
@@ -108,10 +114,10 @@ public class RabbitMqBusTests : IntegrationTestBase
         await using var bus = CreateBus();
 
         var expectedText = $"live-{Guid.NewGuid()}";
-        var received = new TaskCompletionSource<LazyStartTestMessage>(
+        var received = new TaskCompletionSource<TestMessage>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        await bus.SubscribeAsync<LazyStartTestMessage>((msg, ct) =>
+        await bus.SubscribeAsync<TestMessage>((msg, ct) =>
         {
             if (msg.Text == expectedText)          // ignore stragglers from other tests
                 received.TrySetResult(msg);
@@ -120,7 +126,7 @@ public class RabbitMqBusTests : IntegrationTestBase
 
         await Task.Delay(200);
 
-        var sent = new LazyStartTestMessage { Text = expectedText, SentAt = DateTime.UtcNow };
+        var sent = new TestMessage { Text = expectedText, SentAt = DateTime.UtcNow };
         await bus.PublishAsync(sent);
 
         var result = await AwaitOrTimeout(received.Task);
