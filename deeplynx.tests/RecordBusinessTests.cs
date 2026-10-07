@@ -52,6 +52,7 @@ public class RecordBusinessTests : IntegrationTestBase
     private OlapBusiness _olapBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private ClassBusiness _classBusiness = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
     public long cid; // class ID
     public long did; // datasource ID
     public long did2;
@@ -94,7 +95,8 @@ public class RecordBusinessTests : IntegrationTestBase
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyUpsertExecutor);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
         _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
@@ -349,6 +351,14 @@ public class RecordBusinessTests : IntegrationTestBase
         Context.Organizations.Add(organization);
         await Context.SaveChangesAsync();
         organizationId = organization.Id;
+
+        var orgUser = new OrganizationUser
+        {
+            OrganizationId = organization.Id,
+            UserId = uid
+        }; 
+        Context.OrganizationUsers.Add(orgUser);
+        await Context.SaveChangesAsync();
 
         // Add projects
         var project = new Project
