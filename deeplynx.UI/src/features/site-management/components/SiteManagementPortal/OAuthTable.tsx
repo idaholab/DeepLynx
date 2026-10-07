@@ -43,16 +43,22 @@ const OAuthManagement = ({ initialApplications, onApplicationsChange }: Props) =
     selectedOAuthApplicationAppOwnerEmail,
     setSelectedOAuthApplicationAppOwnerEmail,
   ] = useState<string>("");
-  const [selectedOAuthApplications, setSelectedOAuthApplications] = useState<
-    boolean[]
-  >([]);
-  const [selectAll, setSelectAll] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setSelectedOAuthApplications(new Array(data.length).fill(false));
-    setSelectAll(false);
-  }, [data.length]);
+    // Drop any selected ids that no longer exist in data 
+    setSelectedIds((prev) => {
+      const validIds = new Set(data.map((d) => d.id as number));
+      const next = new Set<number>();
+      prev.forEach((id) => {
+        if (validIds.has(id)) next.add(id);
+      });
+      return next;
+    });
+  }, [data]);
+
+  const selectAll = data.length > 0 && data.every((d) => selectedIds.has(d.id as number));
 
   const refreshOAuthApplications = async () => {
     try {
@@ -69,23 +75,29 @@ const OAuthManagement = ({ initialApplications, onApplicationsChange }: Props) =
   };
 
   const handleSelectAll = () => {
-    const next = !selectAll;
-    setSelectAll(next);
-    setSelectedOAuthApplications(new Array(data.length).fill(next));
+    if (selectAll) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(data.map((d) => d.id as number)));
+    }
   };
 
-  const handleCheckboxChange = (index: number) => {
-    const next = [...selectedOAuthApplications];
-    next[index] = !next[index];
-    setSelectedOAuthApplications(next);
-    setSelectAll(next.every(Boolean));
+  const handleCheckboxChange = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
   };
 
-  const handleDelete = async (index: number) => {
-    const oauthId = data[index].id as number;
+  const handleDelete = async (id: number) => {
     try {
-      await archiveOauthApplication(oauthId);
-      setData((prev) => prev.filter((_, i) => i !== index));
+      await archiveOauthApplication(id);
+      setData((prev) => prev.filter((app) => app.id !== id));
     } catch (err) {
       console.error("Failed to delete organization:", err);
       setError("Failed to delete organization.");
@@ -93,24 +105,20 @@ const OAuthManagement = ({ initialApplications, onApplicationsChange }: Props) =
   };
 
   const handleDeleteSelected = async () => {
-    const selectedOAuthIds = data
-      .filter((_, i) => selectedOAuthApplications[i])
-      .map((app) => app.id);
+    const idsToDelete = Array.from(selectedIds);
     try {
       await Promise.all(
-        selectedOAuthIds.map((appId) =>
-          archiveOauthApplication(appId as number)
-        )
+        idsToDelete.map((appId) => archiveOauthApplication(appId))
       );
-      setData((prev) => prev.filter((_, i) => !selectedOAuthApplications[i]));
+      setData((prev) => prev.filter((app) => !selectedIds.has(app.id as number)));
+      setSelectedIds(new Set());
     } catch (err) {
       console.error("Failed to delete selected organizations:", err);
       setError("Failed to delete selected organizations.");
     }
   };
 
-  const multipleSelected = () =>
-    selectedOAuthApplications.filter(Boolean).length > 1;
+  const multipleSelected = () => selectedIds.size > 1;
 
   const openEditModal = (
     id: number,
@@ -139,14 +147,17 @@ const OAuthManagement = ({ initialApplications, onApplicationsChange }: Props) =
           onChange={handleSelectAll}
         />
       ),
-      cell: (_row, index) => (
-        <input
-          type="checkbox"
-          className="checkbox"
-          checked={!!selectedOAuthApplications[index]}
-          onChange={() => handleCheckboxChange(index)}
-        />
-      ),
+      cell: (row) => {
+        const id = (row as OauthApplicationResponseDto).id as number;
+        return (
+          <input
+            type="checkbox"
+            className="checkbox"
+            checked={selectedIds.has(id)}
+            onChange={() => handleCheckboxChange(id)}
+          />
+        );
+      },
       sortable: false,
     },
     {
@@ -208,9 +219,9 @@ const OAuthManagement = ({ initialApplications, onApplicationsChange }: Props) =
           )}
         </div>
       ),
-      cell: (_row, index) => (
+      cell: (row) => (
         <div className="flex">
-          <button onClick={() => handleDelete(index)}>
+          <button onClick={() => handleDelete(row.id as number)}>
             <TrashIcon className="size-6 text-red-500" />
           </button>
         </div>
