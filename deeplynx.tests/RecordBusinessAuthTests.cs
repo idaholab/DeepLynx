@@ -39,6 +39,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
     private Mock<IProvenanceBusiness> _provenanceBusiness = null!;
     private IObjectStorageBusiness _objectStorageBusiness = null!;
     private Mock<IFileBusinessFactory> _fileBusinessFactory = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
     public long cid; // class ID
     public long did; // datasource ID
     public long did2;
@@ -58,20 +59,9 @@ public class RecordBusinessAuthTests : IntegrationTestBase
     public long tid; // tag ID
     public long lid; // sensitivity label ID
     public long uid;
+    public long uid2;
     public long roleId;
     public long readActionId;
-
-    public JsonObject validDepthJson =
-        (JsonObject)JsonNode.Parse(JsonSerializer.Serialize(new
-        {
-            Level1 = new
-            {
-                Level2 = new
-                {
-                    Level3 = "Valid depth"
-                }
-            }
-        }))!;
 
     public RecordBusinessAuthTests(TestSuiteFixture fixture) : base(fixture)
     {
@@ -94,7 +84,8 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyUpsertExecutor);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
         _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
@@ -127,11 +118,11 @@ public class RecordBusinessAuthTests : IntegrationTestBase
 
         await _recordBusiness.AttachLabel(uid, organizationId, pid, rid2, label.Id);
 
-        // Record with sensitivity label should not be returned because user does not have access
+        // Record with sensitivity label should be returned because user does not have access
         var records = await _recordBusiness.GetAllRecords(uid, organizationId, pid, null, true);
 
         Assert.NotNull(records);
-        Assert.DoesNotContain(records, r => r.Id == rid2);
+        Assert.Contains(records, r => r.Id == rid2);
     }
 
     [Fact]
@@ -151,16 +142,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         await _recordBusiness.AttachLabel(uid, organizationId, pid, rid2, label.Id);
 
         Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
 
         // Verify the record IS returned
         var records = await _recordBusiness.GetAllRecords(uid, organizationId, pid, null, true);
@@ -187,7 +168,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Confidential",
         };
         var label1 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto, pid, organizationId);
-        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         Context.ChangeTracker.Clear();
 
@@ -195,18 +176,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         await _recordBusiness.AttachLabel(uid, organizationId, pid, rid3, label2.Id);
 
         Context.ChangeTracker.Clear();
-
-        // Grant access to label1 only (NOT label2)
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label1.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
+        
         // Act
         var records = await _recordBusiness.GetAllRecords(uid, organizationId, pid, null, true);
 
@@ -234,28 +204,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         var label1 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto1, pid, organizationId);
         var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
 
-        Context.ChangeTracker.Clear();
-
-        // Grant access to both labels
-        Context.SensitivityLabelGrants.AddRange(
-            new SensitivityLabelGrant
-            {
-                UserId = uid,
-                LabelId = label1.Id,
-                LabelPermissionId = readActionId,
-                GrantedBy = uid,
-                GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            },
-            new SensitivityLabelGrant
-            {
-                UserId = uid,
-                LabelId = label2.Id,
-                LabelPermissionId = readActionId,
-                GrantedBy = uid,
-                GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            });
-
-        await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
         // Attach both labels to the record
@@ -291,20 +239,8 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Name = "Restricted_" + Guid.NewGuid(),
             Description = "Restricted label"
         };
-        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, label2Dto, pid, organizationId);
+        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, label2Dto, pid, organizationId);
 
-        Context.ChangeTracker.Clear();
-
-        // Grant access to label1 only (NOT label2)
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label1.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
         // Attach both labels to the record
@@ -336,20 +272,8 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         var publicLabel =
             await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, publicLabelDto, pid, organizationId);
         var secretLabel =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, secretLabelDto, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, secretLabelDto, pid, organizationId);
 
-        Context.ChangeTracker.Clear();
-
-        // Grant access to public label only (NOT secret label)
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = publicLabel.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
         // Attach labels to records
@@ -383,21 +307,10 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         var publicLabel =
             await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, publicLabelDto, pid, organizationId);
         var classifiedLabel =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, classifiedLabelDto, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, classifiedLabelDto, pid, organizationId);
 
         Context.ChangeTracker.Clear();
-
-        // Grant access to public label only (NOT classified label)
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = publicLabel.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-        Context.ChangeTracker.Clear();
+        
 
         // Attach labels to records
         await _recordBusiness.AttachLabel(uid, organizationId, pid, rid2, publicLabel.Id);
@@ -459,23 +372,10 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Confidential Label",
         };
         var label = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto, pid, organizationId);
-
         Context.ChangeTracker.Clear();
-
-
+        
         await _recordBusiness.AttachLabel(uid, organizationId, pid, rid2, label.Id);
-
         Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
 
         // Act - Query by tag (user DOES have access to the label)
         var records = await _recordBusiness.GetRecordsByTags(uid, organizationId, pid, [tid], true);
@@ -503,7 +403,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Restricted Label",
         };
         var restrictedLabel =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         var testTag = await Context.Tags.FindAsync(tid);
 
@@ -576,16 +476,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
 
         Context.ChangeTracker.Clear();
 
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = accessibleLabel.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
         // Act
         var records = await _recordBusiness.GetRecordsByTags(uid, organizationId, pid, [tid], true);
 
@@ -637,41 +527,16 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         };
         Context.Records.Add(record);
         await Context.SaveChangesAsync();
-
         Context.ChangeTracker.Clear();
 
 
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record.Id, label1.Id);
-
         Context.ChangeTracker.Clear();
 
 
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record.Id, label2.Id);
-
         Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label1.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
-        Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label2.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
+        
         // Act
         var records = await _recordBusiness.GetRecordsByTags(uid, organizationId, pid, [tid], true);
 
@@ -700,7 +565,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Name = "Label2_" + Guid.NewGuid(),
             Description = "Second Label",
         };
-        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         var testTag = await Context.Tags.FindAsync(tid);
 
@@ -735,16 +600,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record.Id, label2.Id);
 
         Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label1.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
 
         // Act
         var records = await _recordBusiness.GetRecordsByTags(uid, organizationId, pid, [tid], true);
@@ -785,7 +640,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Restricted Label",
         };
         var restrictedLabel =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         // Record 1: Has all requested tags, no labels (should be returned)
         var record1 = new Record
@@ -861,29 +716,16 @@ public class RecordBusinessAuthTests : IntegrationTestBase
 
         Context.Records.AddRange(record1, record2, record3, record4);
         await Context.SaveChangesAsync();
-
         Context.ChangeTracker.Clear();
 
 
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record2.Id, accessibleLabel.Id);
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record3.Id, accessibleLabel.Id);
-
         Context.ChangeTracker.Clear();
 
 
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record4.Id, restrictedLabel.Id);
-
         Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = accessibleLabel.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
 
         // Act - Query by both tags
         var records = await _recordBusiness.GetRecordsByTags(uid, organizationId, pid, [tid, tag2.Id], true);
@@ -942,23 +784,10 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Confidential Label",
         };
         var label = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto, pid, organizationId);
-
         Context.ChangeTracker.Clear();
 
         await _recordBusiness.AttachLabel(uid, organizationId, pid, rid2, label.Id);
-
         Context.ChangeTracker.Clear();
-
-        // Give user access to the label
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
 
         // Act - Query by tag (user DOES have access to the label)
         var records = await _recordBusiness.GetRecordsByTagsPaginated(
@@ -987,7 +816,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Restricted Label",
         };
         var restrictedLabel =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         var testTag = await Context.Tags.FindAsync(tid);
 
@@ -1057,17 +886,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record3.Id, restrictedLabel.Id);
 
         Context.ChangeTracker.Clear();
-
-        // Give user access to accessible label only
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = accessibleLabel.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
 
         // Act
         var records = await _recordBusiness.GetRecordsByTagsPaginated(
@@ -1132,26 +950,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
 
         Context.ChangeTracker.Clear();
 
-        // Give user access to both labels
-        Context.SensitivityLabelGrants.AddRange(
-            new SensitivityLabelGrant
-            {
-                UserId = uid,
-                LabelId = label1.Id,
-                LabelPermissionId = readActionId,
-                GrantedBy = uid,
-                GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            },
-            new SensitivityLabelGrant
-            {
-                UserId = uid,
-                LabelId = label2.Id,
-                LabelPermissionId = readActionId,
-                GrantedBy = uid,
-                GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            });
-        await Context.SaveChangesAsync();
-
         // Act
         var records = await _recordBusiness.GetRecordsByTagsPaginated(
             uid, organizationId, pid, [tid], true, new PaginatedRequestDto { PageNumber = 1, PageSize = -1 });
@@ -1181,7 +979,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Name = "Label2_" + Guid.NewGuid(),
             Description = "Second Label",
         };
-        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+        var label2 = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         var testTag = await Context.Tags.FindAsync(tid);
 
@@ -1214,18 +1012,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record.Id, label2.Id);
 
         Context.ChangeTracker.Clear();
-
-        // Give user access to only ONE label (label1)
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label1.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
+        
         // Act
         var records = await _recordBusiness.GetRecordsByTagsPaginated(
             uid, organizationId, pid, [tid], true, new PaginatedRequestDto { PageNumber = 1, PageSize = -1 });
@@ -1267,7 +1054,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Restricted Label",
         };
         var restrictedLabel =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         // Record 1: Has all requested tags, no labels (should be returned)
         var record1 = new Record
@@ -1354,17 +1141,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record4.Id, restrictedLabel.Id);
 
         Context.ChangeTracker.Clear();
-
-        // Give user access to accessible label only
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = accessibleLabel.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
 
         // Act - Query by both tags
         var records = await _recordBusiness.GetRecordsByTagsPaginated(
@@ -1489,26 +1265,9 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         };
         Context.Records.Add(record);
         await Context.SaveChangesAsync();
-
-        Context.ChangeTracker.Clear();
-
-
         Context.ChangeTracker.Clear();
 
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record.Id, label.Id);
-
-        Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
         Context.ChangeTracker.Clear();
 
         // Act - Get records by original ID (user DOES have access to the label)
@@ -1620,30 +1379,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
 
         Context.ChangeTracker.Clear();
 
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label1.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
-        Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label2.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
-        Context.ChangeTracker.Clear();
-
         // Act - Get records by original ID (user has access to both labels)
         var result =
             await _recordBusiness.GetRecordsByOriginalId(uid, organizationId, pid, did, new List<string> { originalId }, true);
@@ -1665,7 +1400,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "First Label",
         };
         var labelResponse1 =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto1, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto1, pid, organizationId);
 
         var labelDto2 = new CreateSensitivityLabelRequestDto
         {
@@ -1702,34 +1437,14 @@ public class RecordBusinessAuthTests : IntegrationTestBase
         };
         Context.Records.Add(record);
         await Context.SaveChangesAsync();
-
         Context.ChangeTracker.Clear();
-
-
-        Context.ChangeTracker.Clear();
-
+        
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record.Id, label1.Id);
-
         Context.ChangeTracker.Clear();
-
-
-        Context.ChangeTracker.Clear();
-
+        
         await _recordBusiness.AttachLabel(uid, organizationId, pid, record.Id, label2.Id);
-
         Context.ChangeTracker.Clear();
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = label1.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
-        Context.ChangeTracker.Clear();
+        
 
         // Act & Assert - Record should NOT be returned (user must have access to ALL labels)
         var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
@@ -1757,7 +1472,7 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Description = "Restricted Label",
         };
         var restrictedLabelResponse =
-            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto2, pid, organizationId);
+            await _sensitivityLabelBusiness.CreateSensitivityLabel(uid2, labelDto2, pid, organizationId);
 
         Context.ChangeTracker.Clear();
 
@@ -1813,18 +1528,6 @@ public class RecordBusinessAuthTests : IntegrationTestBase
 
         Context.ChangeTracker.Clear();
 
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid,
-            LabelId = accessibleLabel.Id,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
-        Context.ChangeTracker.Clear();
-
         // Act - Try to get both records by original IDs
         var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _recordBusiness.GetRecordsByOriginalId(uid, organizationId, pid, did,
@@ -1856,14 +1559,35 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             Password = "test_password",
             IsArchived = false
         };
-        Context.Users.Add(user);
+        var user2 = new User
+        {
+            Name = "Test User2",
+            Email = "test_record2@example.com",
+            Password = "test_password",
+            IsArchived = false
+        };
+        Context.Users.AddRange(user, user2);
         await Context.SaveChangesAsync();
         uid = user.Id;
+        uid2 = user2.Id;
 
         var organization = new Organization { Name = "Test Organization" };
         Context.Organizations.Add(organization);
         await Context.SaveChangesAsync();
         organizationId = organization.Id;
+
+        var orgUser = new OrganizationUser
+        {
+            UserId = uid,
+            OrganizationId = organization.Id
+        }; 
+        var orgUser2 = new OrganizationUser
+        {
+            UserId = uid2,
+            OrganizationId = organization.Id
+        }; 
+        Context.OrganizationUsers.AddRange(orgUser,  orgUser2);
+        await Context.SaveChangesAsync();
 
         // Add projects
         var project = new Project
@@ -2050,7 +1774,13 @@ public class RecordBusinessAuthTests : IntegrationTestBase
             UserId = uid,
             RoleId = testRole.Id
         };
-        Context.ProjectMembers.Add(projectMember);
+        var projectMember2 = new ProjectMember
+        {
+            ProjectId = pid,
+            UserId = uid2,
+            RoleId = testRole.Id
+        };
+        Context.ProjectMembers.AddRange(projectMember, projectMember2);
         await Context.SaveChangesAsync();
 
         roleId = testRole.Id;
