@@ -135,11 +135,18 @@ export default function ClassSelectorModal({
                 <input
                   type="text"
                   className="input input-bordered w-full"
+                  maxLength={50}
                   value={newClassName}
                   onChange={(e) => setNewClassName(e.target.value)}
                   placeholder={t.translations.ENTER_CLASS_NAME}
                   disabled={isSaving}
                 />
+                <span className={`text-xs float-right mt-1 ${newClassName.length >= 50 ? "text-error" :
+                  newClassName.length >= 40 ? "text-warning" :
+                    "text-base-content"
+                  }`}>
+                  {newClassName.length}/50
+                </span>
               </div>
 
               <div className="form-control">

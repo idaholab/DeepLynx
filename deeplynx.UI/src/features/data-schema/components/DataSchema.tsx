@@ -842,6 +842,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
             </span>
             <input
               className="input input-bordered"
+              maxLength={50}
               value={classDraft.name}
               onChange={(event) =>
                 setClassDraft((previous) => ({
@@ -850,6 +851,12 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                 }))
               }
             />
+            <span className={`text-xs float-right mt-1 ${classDraft.name.length >= 50 ? "text-error" :
+              classDraft.name.length >= 40 ? "text-warning" :
+                "text-base-content"
+              }`}>
+              {classDraft.name.length}/50
+            </span>
           </label>
           <label className="form-control">
             <span className="mb-2 block text-sm font-medium text-base-content">
@@ -1266,6 +1273,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                 <input
                   className="input input-bordered"
                   placeholder={t.translations.EXAMPLE_ASSET}
+                  maxLength={50}
                   value={newClassDraft.name}
                   onChange={(event) =>
                     setNewClassDraft((previous) => ({
@@ -1274,6 +1282,12 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                     }))
                   }
                 />
+                <span className={`text-xs float-right mt-1 ${newClassDraft.name.length >= 50 ? "text-error" :
+                  newClassDraft.name.length >= 40 ? "text-warning" :
+                    "text-base-content"
+                  }`}>
+                  {newClassDraft.name.length}/50
+                </span>
               </label>
               <label className="form-control">
                 <span className="label-text mb-2 text-sm font-medium">
