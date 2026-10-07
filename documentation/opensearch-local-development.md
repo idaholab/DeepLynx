@@ -6,13 +6,30 @@ keeping the service on the existing `nexus-network` network.
 
 ## Start OpenSearch
 
+Prerequisites:
+
+- Docker Desktop or another Docker Engine with Compose support
+- At least 2GiB of memory available to Docker
+
+From the repository root, create the local environment file if it does not
+already exist:
+
+```bash
+cp .env_sample .env
+```
+
+Do not overwrite an existing `.env` file if it contains other local settings.
+Edit `.env` and set `OPENSEARCH_INITIAL_ADMIN_PASSWORD` before starting the
+containers.
+
+Start only OpenSearch and Dashboards while validating the search runtime:
+
 ```bash
 docker compose up -d opensearch opensearch-dashboards
 ```
 
-Set `OPENSEARCH_INITIAL_ADMIN_PASSWORD` in the root `.env` file before starting
-the stack. Do not use a project name or a committed example password. Generate
-a strong value locally, for example:
+Do not use a project name or a committed example password. Generate a strong
+value locally, for example:
 
 ```bash
 printf 'A!9%s' "$(openssl rand -hex 24)"
