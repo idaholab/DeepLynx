@@ -85,7 +85,25 @@ public class OrganizationBusiness : IOrganizationBusiness
 
         var orderedQuery = query.OrderBy(o => o.Id);
 
-        return await orderedQuery.Select(o => OrganizationToResponse(o)).ToPaginatedAsync(paginatedRequestDto);
+        return await orderedQuery
+            .Select(o => new OrganizationResponseDto
+            {
+                Id = o.Id,
+                Name = o.Name,
+                Description = o.Description,
+                LastUpdatedAt = o.LastUpdatedAt,
+                LastUpdatedBy = o.LastUpdatedBy,
+                IsArchived = o.IsArchived,
+                DefaultOrg = o.DefaultOrg,
+                Banner = o.Banner,
+                RequireSensitivityLabel = o.RequireSensitivityLabel,
+                Theme = o.Theme,
+                CreateContainerPerProject = o.CreateContainerPerProject,
+                DisableFileTransfer = o.DisableFileTransfer,
+                DefaultObjectStorageId = o.DefaultObjectStorageId,
+                IsOrgAdmin = o.OrganizationUsers.Any(ou => ou.UserId == userId && ou.IsOrgAdmin)
+            })
+            .ToPaginatedAsync(paginatedRequestDto);
     }
 
     /// <summary>
