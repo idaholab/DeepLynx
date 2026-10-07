@@ -1078,24 +1078,4 @@ public class OrganizationBusiness : IOrganizationBusiness
         await _roleBusiness.SetPermissionsByPattern(userRoleId, DefaultRolePermissions.User.AllowedPermissions,
             organizationId, null);
     }
-
-    private static OrganizationResponseDto OrganizationToResponse(Organization organization)
-    {
-        return new OrganizationResponseDto
-        {
-            Id = organization.Id,
-            Name = organization.Name,
-            Description = organization.Description,
-            LastUpdatedAt = organization.LastUpdatedAt,
-            LastUpdatedBy = organization.LastUpdatedBy,
-            IsArchived = organization.IsArchived,
-            DefaultOrg = organization.DefaultOrg,
-            Banner = organization.Banner,
-            RequireSensitivityLabel = organization.RequireSensitivityLabel,
-            Theme = organization.Theme,
-            CreateContainerPerProject = organization.CreateContainerPerProject,
-            DisableFileTransfer = organization.DisableFileTransfer,
-            DefaultObjectStorageId = organization.DefaultObjectStorageId
-        };
-    }
 }
