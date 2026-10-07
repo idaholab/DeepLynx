@@ -116,6 +116,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
     private Mock<IInsightBusiness> _insightBusiness = null!;
     private Mock<IProvenanceBusiness> _provenanceBusiness = null!;
     private BulkCopyUpsertExecutor _mockBulkCopyUpsertExecutor = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
 
 
     // Test data IDs
@@ -186,6 +187,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
 
         _edgeBusiness = new Mock<IEdgeBusiness>();
         _sensitivityLabelService = new SensitivityLabelService(Context);
+        
 
         _recordBusiness = null!; // Will be initialized later after dependencies are ready
         _eventBusiness = null!;
@@ -195,6 +197,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
         _sensitivityLabelBusiness = null!;
         _objectStorageBusiness = null!;
         _notificationBusiness = null!;
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
 
         // Initialize dependent services in order:
         _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness, new Mock<IServiceProvider>().Object);
@@ -242,7 +245,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
             _eventBusiness,
             _mockPermissionService.Object,
             _mockAdminService.Object);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
 
         _fileAzureBusiness = new FileAzureBusiness(Context, _encryptionHelper, protectProvider);
 

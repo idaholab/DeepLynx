@@ -64,6 +64,7 @@ public class MetricsBusinessTests : IntegrationTestBase, IClassFixture<MetricsAz
     private SensitivityLabelBusiness _labelBusiness;
     private RecordBusiness _recordBusiness;
     private EncryptionHelper _encryptionHelper = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
 
     // Organization IDs
     private long _org1Id;
@@ -145,7 +146,7 @@ public class MetricsBusinessTests : IntegrationTestBase, IClassFixture<MetricsAz
         _notificationBusiness = new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyUpsertExecutor);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
-        _labelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _labelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _recordBusiness = new RecordBusiness(Context, _eventBusiness, _mockBulkCopyUpsertExecutor, _tagBusiness, _labelBusiness, _sensitivityLabelService, _provenanceBusiness.Object, _mockRecordLogger.Object, _objectStorageBusiness, _fileBusinessFactory);
     }
 

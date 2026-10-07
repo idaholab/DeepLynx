@@ -91,6 +91,7 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
     private TagBusiness _tagBusiness = null!;
     private long _userId;
     private const string CsvHeaders = "timestamp,sensor_id,value,temperature,pressure";
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
 
     // Static constructor runs before anything else, ensuring env var is set
     // before TimeseriesBusiness static field is initialized
@@ -151,7 +152,7 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
 
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _recordBusiness = new RecordBusiness(
             Context,
             _eventBusiness,

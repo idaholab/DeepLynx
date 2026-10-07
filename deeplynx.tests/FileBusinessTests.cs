@@ -55,6 +55,7 @@ public class FileBusinessTests : IntegrationTestBase
     private EncryptionHelper _encryptionHelper = null!;
     private ObjectStorageConfigDto _osConfig = null!;
     private ITimeLimitedDataProtector _downloadProtector = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
 
     public long did; // datasource ID
     public long oid; // organization ID
@@ -105,7 +106,8 @@ public class FileBusinessTests : IntegrationTestBase
 
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _sensitivityLabelService = new SensitivityLabelService(Context);
         _recordBusiness = new RecordBusiness(
             Context,

@@ -66,6 +66,7 @@ public class ProjectBusinessTests : IntegrationTestBase
     private Mock<ILogger<OlapBusiness>> _mockTimeseriesLogger = null!;
     private OlapBusiness _olapBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
     private long cid; // class ID
     private long did; // datasource ID
     private long os1;
@@ -151,7 +152,7 @@ public class ProjectBusinessTests : IntegrationTestBase
         _provenanceBusiness = new Mock<IProvenanceBusiness>();
         _mockRecordLogger = new Mock<ILogger<RecordBusiness>>();
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _recordBusiness = new RecordBusiness(
             Context,
