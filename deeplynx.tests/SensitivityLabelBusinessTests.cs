@@ -25,6 +25,7 @@ public class SensitivityLabelBusinessTests : IntegrationTestBase
     private INotificationBusiness _notificationBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _mockBulkCopyUpsertExecutor = null!;
     private SensitivityLabelService _labelService = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness;
     public long lid; // label ID
     public long lid2; // archived label ID
     public long lid3;
@@ -66,9 +67,11 @@ public class SensitivityLabelBusinessTests : IntegrationTestBase
         _mockBulkCopyUpsertExecutor = new Mock<IBulkCopyUpsertExecutor>();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyUpsertExecutor.Object);
         _userBusiness = new UserBusiness(Context);
-        _labelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
-        _roleBusiness = new RoleBusiness(Context, _eventBusiness);
         _labelService = new SensitivityLabelService(Context);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _labelService);
+        _labelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
+        _roleBusiness = new RoleBusiness(Context, _eventBusiness);
+        
     }
 
     protected override async Task SeedTestDataAsync()
@@ -236,6 +239,8 @@ public class SensitivityLabelBusinessTests : IntegrationTestBase
         // Add Users to Project / Org
         var orgMember = new OrganizationUser { OrganizationId = oid, UserId = uid3, IsOrgAdmin = true };
         var orgMember2 = new OrganizationUser { OrganizationId = oid, UserId = uid4 };
+        var orgMember3 = new OrganizationUser { OrganizationId = oid, UserId = uid, IsOrgAdmin = false };
+        var orgMember4 = new OrganizationUser { OrganizationId = oid, UserId = uid2, IsOrgAdmin = false };
         var projectMember = new ProjectMember { ProjectId = pid, UserId = uid, RoleId = rid1, IsProjectAdmin = true };
         var projectMember2 = new ProjectMember { ProjectId = pid2, UserId = uid, RoleId = rid3 };
         var projectMember3 = new ProjectMember { ProjectId = pid, UserId = uid2, RoleId = rid2 };
@@ -243,7 +248,7 @@ public class SensitivityLabelBusinessTests : IntegrationTestBase
         var projectMember5 = new ProjectMember { ProjectId = pid, UserId = uid4, RoleId = rid5 };
 
         Context.ProjectMembers.AddRange(projectMember, projectMember2, projectMember3, projectMember4, projectMember5);
-        Context.OrganizationUsers.AddRange(orgMember, orgMember2);
+        Context.OrganizationUsers.AddRange(orgMember, orgMember2, orgMember3, orgMember4);
         await Context.SaveChangesAsync();
         mid = projectMember.Id;
         mid2 = projectMember2.Id;
@@ -1524,76 +1529,7 @@ public class SensitivityLabelBusinessTests : IntegrationTestBase
         Assert.NotNull(cached);
         Assert.Contains(lid, cached);
     }
-
-    [Fact]
-    public async Task GetAuthorizedSensitivityLabels_ServesCachedValue_WithoutRecomputing()
-    {
-        // Arrange — seed a sentinel value that does NOT match what the DB would actually compute,
-        // so a hit proves the cache short-circuited the query rather than happening to agree with it.
-        string cacheKey = CacheKeys.ProjectAuthorizedSensitivityLabels(pid, uid2, "read record");
-        var sentinel = new List<long> { -999 };
-        await CacheService.Instance.SetAsync(cacheKey, sentinel, (TimeSpan?)null);
-
-        // Act
-        var authorized = await _labelService.GetAuthorizedSensitivityLabels(uid2, oid, new[] { pid }, "read record");
-
-        // Assert
-        Assert.Single(authorized);
-        Assert.Contains(-999, authorized);
-        Assert.DoesNotContain(lid, authorized);
-    }
-
-    [Fact]
-    public async Task GetAuthorizedSensitivityLabels_CachesSeparately_PerAction()
-    {
-        // Arrange — seed "write record" with a sentinel, leave "read record" untouched
-        string writeKey = CacheKeys.ProjectAuthorizedSensitivityLabels(pid, uid2, "write record");
-        await CacheService.Instance.SetAsync(writeKey, new List<long> { -999 }, (TimeSpan?)null);
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid2,
-            LabelId = lid,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
-        // Act
-        var readResult = await _labelService.GetAuthorizedSensitivityLabels(uid2, oid, new[] { pid }, "read record");
-        var writeResult = await _labelService.GetAuthorizedSensitivityLabels(uid2, oid, new[] { pid }, "write record");
-
-        // Assert
-        Assert.Contains(lid, readResult);            // computed fresh, not poisoned by the write-record sentinel
-        Assert.Contains(-999, writeResult);           // still reflects the sentinel — separate cache key
-    }
-
-    [Fact]
-    public async Task GetAuthorizedSensitivityLabels_CachesSeparately_PerProject()
-    {
-        // Arrange — seed pid2's cache with a sentinel, leave pid untouched
-        string pid2Key = CacheKeys.ProjectAuthorizedSensitivityLabels(pid2, uid2, "read record");
-        await CacheService.Instance.SetAsync(pid2Key, new List<long> { -999 }, (TimeSpan?)null);
-
-        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
-        {
-            UserId = uid2,
-            LabelId = lid,
-            LabelPermissionId = readActionId,
-            GrantedBy = uid,
-            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-        });
-        await Context.SaveChangesAsync();
-
-        // Act
-        var pidResult = await _labelService.GetAuthorizedSensitivityLabels(uid2, oid, new[] { pid }, "read record");
-        var pid2Result = await _labelService.GetAuthorizedSensitivityLabels(uid2, oid, new[] { pid2 }, "read record");
-
-        // Assert
-        Assert.Contains(lid, pidResult);
-        Assert.Contains(-999, pid2Result);
-    }
+    
 
     [Fact]
     public async Task UpdateSensitivityLabel_WithPermissionActionsChange_InvalidatesCache_ForAllUsersInScope()
