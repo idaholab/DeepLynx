@@ -1,22 +1,115 @@
 # OpenSearch Kubernetes deployment
 
-This directory contains the shared OpenSearch resources and environment
-overlays. It is intentionally separate from the application manifests so the
-cluster is not duplicated in `development.yaml` and `sandbox.yaml`.
+This directory provisions the self-managed OpenSearch runtime used by Nexus.
+It is separate from the large application manifests in `kubernetes/` so the
+OpenSearch resources are defined once and are not duplicated in the dev and
+test application deployments.
 
-The development overlay provisions one OpenSearch node with a 50Gi persistent
-volume. Local Docker remains a separate single-node setup. The admin password
-is supplied at deployment time
-through the `opensearch-admin-credentials` Secret; credentials are not stored
-in Git. Generate a value with `printf 'A!9%s' "$(openssl rand -hex 24)"` and
-store it in the `OPENSEARCH_INITIAL_ADMIN_PASSWORD` GitHub Secret.
+## Environment layout
 
-Build the development manifest locally with:
+Development and test use separate OpenSearch instances:
+
+| Environment | Namespace | Kustomize overlay | OpenSearch Service |
+| --- | --- | --- | --- |
+| Development | `deeplynxv3-dev` | `overlays/development` | `opensearch-client` |
+| Test | `deeplynx-test` | `overlays/test` | `opensearch-client` |
+
+The overlays share the same single-node configuration, but they do not share
+pods, Services, Secrets, PVCs, or data. The same YAML configuration is reused;
+the runtime instances are isolated by namespace and storage.
+
+Local Docker is separate from Kubernetes and also uses one OpenSearch node.
+
+## Resources
+
+The Kustomize layers have these responsibilities:
+
+- `base/` defines the OpenSearch StatefulSet and Services.
+- `overlays/single-node/` defines the shared one-node resource sizing and 50Gi
+  `ReadWriteOnce` volume.
+- `overlays/development/` selects the `deeplynxv3-dev` namespace.
+- `overlays/test/` selects the `deeplynx-test` namespace.
+
+The StatefulSet uses the pinned image
+`opensearchproject/opensearch:2.19.1`, HTTPS on port `9200`, and a persistent
+volume per OpenSearch node. Readiness and liveness probes call the local
+OpenSearch cluster-health endpoint.
+
+## Credentials
+
+The admin password is never stored in Git. Both GitHub Actions environments
+must provide a Secret named:
+
+```text
+OPENSEARCH_INITIAL_ADMIN_PASSWORD
+```
+
+The workflows use that GitHub Secret to create the namespaced Kubernetes
+Secret:
+
+```text
+opensearch-admin-credentials
+```
+
+The OpenSearch container reads the Kubernetes Secret using the official
+`OPENSEARCH_INITIAL_ADMIN_PASSWORD` environment variable.
+
+Generate a password locally with:
+
+```bash
+printf 'A!9%s' "$(openssl rand -hex 24)"
+```
+
+Store the generated value in the appropriate GitHub environment. Do not put it
+in a manifest, commit it, or print it in workflow output.
+
+## Deploy
+
+The development workflow applies:
+
+```bash
+kubectl apply -k kubernetes/opensearch/overlays/development
+kubectl rollout status statefulset/opensearch \
+  --namespace=deeplynxv3-dev \
+  --timeout=10m
+```
+
+The test workflow applies the equivalent test overlay. A successful rollout
+means the pod became ready and passed the OpenSearch health probe.
+
+To render manifests without applying them:
 
 ```bash
 kubectl kustomize kubernetes/opensearch/overlays/development
+kubectl kustomize kubernetes/opensearch/overlays/test
 ```
 
-The API will later connect through the in-cluster `opensearch-client` Service on
-port `9200`. This first step only defines the cluster; deployment workflow
-changes and API wiring are intentionally handled separately.
+## Service connectivity
+
+The client Service is internal to Kubernetes. The environment-specific DNS
+names are:
+
+```text
+opensearch-client.deeplynxv3-dev.svc:9200
+opensearch-client.deeplynx-test.svc:9200
+```
+
+OpenSearch is not exposed publicly by these manifests. Application-level
+indexing and search integration are intentionally outside this ticket.
+
+## Storage and reset policy
+
+Each environment has its own `ReadWriteOnce` PVC. Normal deployments update
+the StatefulSet and preserve the PVC. They must not delete OpenSearch data.
+
+Deleting a StatefulSet or PVC is a destructive operation and is not part of the
+normal workflow. A one-time cleanup was used during the initial migration from
+an older empty dev deployment; that cleanup has been removed from the workflow.
+
+## Current limitation
+
+Development and test currently share one physical Kubernetes worker. One
+OpenSearch node is therefore intentional: multiple pods on the same worker
+would not provide physical redundancy. Multi-node and multi-zone scheduling
+requires additional independent workers and is documented as a hardware
+constraint rather than silently presented as high availability.

@@ -1,32 +1,49 @@
 # OpenSearch Kubernetes sizing
 
-This documents the OpenSearch infrastructure currently supported by the
-repository. Application indexing and search schema are intentionally outside
-this scope.
+This document records the current OpenSearch infrastructure sizing and the
+reasoning behind it. It covers provisioning only. Index mappings, indexing
+pipelines, application search, monitoring, and alerting are separate work.
 
-## Current environments
+## Current sizing
 
-| Environment | OpenSearch nodes | Kubernetes worker capacity | Storage | Resources | Rationale |
-| --- | ---: | --- | ---: | --- | --- |
-| Local Docker | 1 | Developer workstation | Docker volume | 512Mi JVM heap | Keeps local development lightweight. |
-| Development | 1 | One shared physical Kubernetes worker | 50Gi PVC | 500m CPU / 1Gi request; 1 CPU / 2Gi limit; 512Mi JVM heap | Matches the available shared hardware. A second pod would not provide physical redundancy. |
-| Test | 1 | Same shared physical Kubernetes worker | 50Gi PVC | Same as development | Keeps test behavior consistent with development until additional workers are available. |
+| Environment | Nodes | Worker capacity | Storage | CPU | Memory | JVM heap |
+| --- | ---: | --- | ---: | --- | --- | --- |
+| Local Docker | 1 | Developer workstation | Docker volume | Docker-managed | Docker-managed | 512Mi |
+| Development | 1 | One shared physical Kubernetes worker | 50Gi PVC | 500m request / 1 limit | 1Gi request / 2Gi limit | 512Mi |
+| Test | 1 | Same shared physical Kubernetes worker | 50Gi PVC | 500m request / 1 limit | 1Gi request / 2Gi limit | 512Mi |
 
-The PVC uses `ReadWriteOnce` because OpenSearch data is owned by one node. The
-50Gi allocation is an initial development/test capacity for functional testing;
-it should be revisited after index growth and retention requirements are known.
+The Kubernetes values are intentionally the same for development and test so
+both environments exercise the same OpenSearch resource profile. The exact
+underlying worker hardware is managed outside this repository; the current
+constraint is one shared physical worker, not a dedicated instance type.
+
+## Storage rationale
+
+The 50Gi allocation is an initial capacity for development and test functional
+work. It is not based on production index growth because indexing and schema
+design are out of scope for this ticket. Storage should be revisited when the
+team has measurements for document volume, retention, replicas, query rate,
+and expected growth.
+
+Each OpenSearch node receives its own `ReadWriteOnce` PVC. The data volume is
+not shared with Nexus application storage or with the other environment.
 
 ## Availability limitation
 
-Development and test currently run on one shared physical Kubernetes worker.
-They therefore do not provide node or availability-zone redundancy. Satisfying
-multi-node, multi-zone availability requires at least three independent worker
-failure domains and is intentionally blocked by the current hardware capacity.
+Development and test run on one shared physical Kubernetes worker. A second
+OpenSearch pod on that same worker would not protect against worker failure,
+so the current configuration deliberately uses one node.
 
-## Provisioning
+Multi-node, multi-zone availability requires at least three independent worker
+failure domains, plus zone-aware scheduling and one persistent volume per node.
+That requirement is not currently achievable with the available hardware and
+is the remaining infrastructure limitation for the multi-zone acceptance
+criterion.
 
-The shared OpenSearch StatefulSet and Services are defined under
-`kubernetes/opensearch/base`. The `single-node` overlay contains the shared
-resource sizing, while the `development` and `test` overlays provide only
-their namespaces. GitHub Actions applies the appropriate overlay for each
-environment.
+## Acceptance status for DL-3266
+
+- Dev deployment and internal Service reachability: complete.
+- Environment sizing and rationale: documented above.
+- Multi-zone node distribution: blocked by the single-worker constraint.
+- Provisioning as code: complete through Kubernetes StatefulSet, Services,
+  PVC templates, Kustomize overlays, and GitHub Actions.
