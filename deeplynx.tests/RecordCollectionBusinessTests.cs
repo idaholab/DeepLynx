@@ -30,6 +30,7 @@ public class RecordCollectionBusinessTests : IntegrationTestBase
     private SensitivityLabelService _sensitivityLabelService = null!;
     private TagBusiness _tagBusiness = null!;
     private BulkCopyUpsertExecutor _bulkCopyUpsertExecutor = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
 
     private long _archivedCollectionId;
     private long _archivedRecordId;
@@ -63,7 +64,7 @@ public class RecordCollectionBusinessTests : IntegrationTestBase
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _bulkCopyUpsertExecutor);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _sensitivityLabelService = new SensitivityLabelService(Context);
         _recordCollectionBusiness = new RecordCollectionBusiness(
             Context,
