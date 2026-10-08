@@ -1340,7 +1340,7 @@ public class ClassBusinessTests : IntegrationTestBase
 
         var dto = new CreateClassRequestDto
         {
-            Name = $"Project Stats Cache Invalidation Class {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Name = $"Stats Cache Class {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
             Description = "Verifies project stats cache invalidation on create"
         };
 
@@ -1358,12 +1358,12 @@ public class ClassBusinessTests : IntegrationTestBase
         {
             new()
             {
-                Name = $"Bulk Project Stats Cache Class 1 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Name = $"Bulk Stats Cache 1 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                 Description = "Bulk create project stats cache invalidation test"
             },
             new()
             {
-                Name = $"Bulk Project Stats Cache Class 2 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Name = $"Bulk Stats Cache 2 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                 Description = "Bulk create project stats cache invalidation test"
             }
         };

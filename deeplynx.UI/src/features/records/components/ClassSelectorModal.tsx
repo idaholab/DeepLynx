@@ -135,11 +135,18 @@ export default function ClassSelectorModal({
                 <input
                   type="text"
                   className="input input-bordered w-full"
+                  maxLength={50}
                   value={newClassName}
                   onChange={(e) => setNewClassName(e.target.value)}
                   placeholder={t.translations.ENTER_CLASS_NAME}
                   disabled={isSaving}
                 />
+                <span className={`text-xs float-right mt-1 ${newClassName.length >= 50 ? "text-error" :
+                  newClassName.length >= 40 ? "text-warning" :
+                    "text-base-content"
+                  }`}>
+                  {newClassName.length}/50
+                </span>
               </div>
 
               <div className="form-control">
@@ -150,12 +157,19 @@ export default function ClassSelectorModal({
                 </label>
                 <textarea
                   className="textarea textarea-bordered w-full"
+                  maxLength={250}
                   value={newClassDescription}
                   onChange={(e) => setNewClassDescription(e.target.value)}
                   placeholder={t.translations.ENTER_CLASS_DESCRIPTION_OPTIONAL}
                   rows={3}
                   disabled={isSaving}
                 />
+                <span className={`text-xs float-right mt-1 ${newClassDescription.length >= 250 ? "text-error" :
+                  newClassDescription.length >= 240 ? "text-warning" :
+                    "text-base-content"
+                  }`}>
+                  {newClassDescription.length}/250
+                </span>
               </div>
 
               <button
