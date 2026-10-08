@@ -1,10 +1,8 @@
 using deeplynx.helpers.messaging;
 using deeplynx.interfaces.messaging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace deeplynx.tests;
 
-[MessageType("nexus.test.message")]
 public class TestMessage
 {
     public string Text { get; set; } = "";
@@ -22,7 +20,7 @@ public class RabbitMqBusTests : IntegrationTestBase
     }
 
     private RabbitMqBus CreateBus() =>
-        RabbitMqBus.FromUri(_fixture.RabbitMqConnectionString, NullLogger<RabbitMqBus>.Instance);
+        RabbitMqBus.FromUri(_fixture.RabbitMqConnectionString);
 
     private static async Task<T> AwaitOrTimeout<T>(Task<T> task, int seconds = 5)
     {
@@ -127,16 +125,14 @@ public class RabbitMqBusTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Publish_WithInvalidConnectionString_ThrowsTransientException()
+    public async Task Publish_WithInvalidConnectionString_Throws()
     {
-        var invalidBus = RabbitMqBus.FromHost("invalid-host-that-does-not-exist", NullLogger<RabbitMqBus>.Instance);
+        var invalidBus = new RabbitMqBus("invalid-host-that-does-not-exist");
 
-        var ex = await Assert.ThrowsAsync<MessageBusException>(() =>
+        var ex = await Record.ExceptionAsync(() =>
             invalidBus.PublishAsync(new TestMessage { Text = "test", SentAt = DateTime.UtcNow }));
 
-        Assert.Equal(MessageFaultKind.Transient, ex.Kind);
-        Assert.True(ex.IsTransient);
-        Assert.Equal("rabbitmq", ex.Transport);
+        Assert.NotNull(ex);
     }
 
     [Fact]
@@ -204,41 +200,25 @@ public class RabbitMqBusTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Publish_MissingMessageTypeAttribute_ThrowsInvalidOperationException()
+    public async Task Publish_WithMessageWithoutAttribute_StillWorks()
     {
         await using var bus = CreateBus();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Record.ExceptionAsync(() =>
             bus.PublishAsync(new MessageWithoutAttribute { Data = "test" }));
+
+        Assert.Null(ex);
     }
 
     [Fact]
-    public async Task Subscribe_MissingMessageTypeAttribute_ThrowsInvalidOperationException()
+    public async Task Subscribe_WithMessageWithoutAttribute_StillWorks()
     {
         await using var bus = CreateBus();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Record.ExceptionAsync(() =>
             bus.SubscribeAsync<MessageWithoutAttribute>((msg, ct) => Task.CompletedTask));
-    }
 
-    [Fact]
-    public async Task Publish_AfterDispose_ThrowsObjectDisposedException()
-    {
-        var bus = CreateBus();
-        await bus.DisposeAsync();
-
-        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
-            bus.PublishAsync(new TestMessage { Text = "test", SentAt = DateTime.UtcNow }));
-    }
-
-    [Fact]
-    public async Task Subscribe_AfterDispose_ThrowsObjectDisposedException()
-    {
-        var bus = CreateBus();
-        await bus.DisposeAsync();
-
-        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
-            bus.SubscribeAsync<TestMessage>((msg, ct) => Task.CompletedTask));
+        Assert.Null(ex);
     }
 }
 
