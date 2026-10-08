@@ -8,6 +8,7 @@ using deeplynx.helpers.Hubs;
 using deeplynx.helpers;
 using Microsoft.AspNetCore.Http;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.SignalR;
 using Testcontainers.Azurite;
@@ -117,7 +118,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
     private Mock<IProvenanceBusiness> _provenanceBusiness = null!;
     private BulkCopyUpsertExecutor _mockBulkCopyUpsertExecutor = null!;
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
-    private Mock<IMessageBus> _messageBus = null!;
+    private Mock<IMessagePublisher> _messageBus = null!;
 
     // Test data IDs
     private long _oid;
@@ -251,7 +252,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
 
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
         
-        _messageBus = new Mock<IMessageBus>();
+        _messageBus = new Mock<IMessagePublisher>();
 
         _fileBusiness = new FileBusiness(
             Context,
