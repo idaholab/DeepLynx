@@ -92,6 +92,7 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
     private long _userId;
     private const string CsvHeaders = "timestamp,sensor_id,value,temperature,pressure";
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
+    private Mock<IMessageBus> _messageBus = null!;
 
     // Static constructor runs before anything else, ensuring env var is set
     // before TimeseriesBusiness static field is initialized
@@ -188,6 +189,8 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
         // and UploadFile no longer auto-creates a missing container, so the shared
         // container tests rely on must be recreated here before each test.
         await new BlobContainerClient(_connectionString, _containerName).CreateIfNotExistsAsync();
+        
+        _messageBus = new Mock<IMessageBus>();
 
         _fileBusiness = new FileBusiness(
             Context,
@@ -200,7 +203,8 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
+            protectProvider,
+            _messageBus.Object
         );
     }
 
