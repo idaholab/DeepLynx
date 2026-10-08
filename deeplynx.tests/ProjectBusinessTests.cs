@@ -67,6 +67,7 @@ public class ProjectBusinessTests : IntegrationTestBase
     private OlapBusiness _olapBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
+    private Mock<IMessageBus> _messageBus = null!;
     private long cid; // class ID
     private long did; // datasource ID
     private long os1;
@@ -168,6 +169,8 @@ public class ProjectBusinessTests : IntegrationTestBase
         _insightBusiness = new Mock<IInsightBusiness>();
         _mockTimeseriesLogger = new Mock<ILogger<OlapBusiness>>();
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
+        
+        _messageBus = new Mock<IMessageBus>();
 
         _fileBusiness = new FileBusiness(
             Context,
@@ -180,7 +183,8 @@ public class ProjectBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
+            protectProvider,
+            _messageBus.Object
         );
     }
 

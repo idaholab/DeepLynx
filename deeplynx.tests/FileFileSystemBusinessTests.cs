@@ -75,6 +75,7 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
     private ISensitivityLabelService _sensitivityLabelService = null!;
     private const string CsvHeaders = "timestamp,sensor_id,value,temperature,pressure";
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
+    private Mock<IMessageBus> _messageBus = null!;
 
 
     public FileFileSystemBusinessTests(TestSuiteFixture fixture) : base(fixture)
@@ -164,6 +165,8 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
             _mockRecordBusiness.Object, protectProvider);
 
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
+        
+        _messageBus = new Mock<IMessageBus>();
 
         _realFileBusiness = new FileBusiness(
             Context,
@@ -176,7 +179,8 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
+            protectProvider,
+            _messageBus.Object
         );
 
     }
