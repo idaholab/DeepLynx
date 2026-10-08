@@ -1,6 +1,6 @@
 # DeepLynx Nexus
 
-[Watch the DeepLynx demo](DeepLynx.mov)
+[Watch the DeepLynx video](DeepLynx.mov)
 
 ## Feature Requests and Bug Reporting
 
