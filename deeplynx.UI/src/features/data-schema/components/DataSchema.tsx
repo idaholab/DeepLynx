@@ -876,6 +876,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
           </span>
           <textarea
             className="textarea textarea-bordered min-h-28"
+            maxLength={250}
             value={classDraft.description}
             onChange={(event) =>
               setClassDraft((previous) => ({
@@ -884,6 +885,12 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               }))
             }
           />
+          <span className={`text-xs float-right mt-1 ${classDraft.description.length >= 250 ? "text-error" :
+            classDraft.description.length >= 240 ? "text-warning" :
+              "text-base-content"
+            }`}>
+            {classDraft.description.length}/250
+          </span>
         </label>
 
         <div className="grid gap-3">
@@ -1296,6 +1303,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                 <input
                   className="input input-bordered"
                   placeholder={t.translations.OPTIONAL_AUTO_GENERATED_IF_LEFT_BLANK}
+                  maxLength={50}
                   value={newClassDraft.uuid}
                   onChange={(event) =>
                     setNewClassDraft((previous) => ({
@@ -1304,6 +1312,12 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                     }))
                   }
                 />
+                <span className={`text-xs float-right mt-1 ${newClassDraft.uuid.length >= 50 ? "text-error" :
+                  newClassDraft.uuid.length >= 40 ? "text-warning" :
+                    "text-base-content"
+                  }`}>
+                  {newClassDraft.uuid.length}/50
+                </span>
               </label>
             </div>
 
@@ -1314,6 +1328,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               <textarea
                 className="textarea textarea-bordered min-h-28"
                 placeholder={t.translations.CLASS_DESCRIPTION_HELP}
+                maxLength={250}
                 value={newClassDraft.description}
                 onChange={(event) =>
                   setNewClassDraft((previous) => ({
@@ -1322,6 +1337,12 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                   }))
                 }
               />
+              <span className={`text-xs float-right mt-1 ${newClassDraft.description.length >= 250 ? "text-error" :
+                newClassDraft.description.length >= 240 ? "text-warning" :
+                  "text-base-content"
+                }`}>
+                {newClassDraft.description.length}/250
+              </span>
             </label>
 
           </div>

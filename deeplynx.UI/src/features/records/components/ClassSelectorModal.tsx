@@ -157,12 +157,19 @@ export default function ClassSelectorModal({
                 </label>
                 <textarea
                   className="textarea textarea-bordered w-full"
+                  maxLength={250}
                   value={newClassDescription}
                   onChange={(e) => setNewClassDescription(e.target.value)}
                   placeholder={t.translations.ENTER_CLASS_DESCRIPTION_OPTIONAL}
                   rows={3}
                   disabled={isSaving}
                 />
+                <span className={`text-xs float-right mt-1 ${newClassDescription.length >= 250 ? "text-error" :
+                  newClassDescription.length >= 240 ? "text-warning" :
+                    "text-base-content"
+                  }`}>
+                  {newClassDescription.length}/250
+                </span>
               </div>
 
               <button
