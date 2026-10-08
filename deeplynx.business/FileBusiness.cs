@@ -30,7 +30,8 @@ public class FileBusiness : IFileControllerBusiness
     private readonly ILogger<FileBusiness> _logger;
     private readonly IEventBusiness _eventBusiness;
     private readonly ITimeLimitedDataProtector _downloadProtector;
-
+    private readonly IMessageBus _messageBus;
+    
     // NOTE: Chunked upload methods currently only support filesystem storage.
     // When Azure/S3 chunked uploads are needed, refactor these methods to 
     // delegate to storage-specific implementations (IFileBusiness interface).
@@ -45,7 +46,8 @@ public class FileBusiness : IFileControllerBusiness
         IObjectStorageBusiness objectStorageBusiness,
         ILogger<FileBusiness> logger,
         IEventBusiness eventBusiness,
-        IDataProtectionProvider dataProtectionProvider)
+        IDataProtectionProvider dataProtectionProvider,
+        IMessageBus messageBus)
     {
         _context = context;
         _factory = factory;
@@ -60,6 +62,7 @@ public class FileBusiness : IFileControllerBusiness
         _downloadProtector = dataProtectionProvider
             .CreateProtector(RecordUrlHelper.DownloadProtector)
             .ToTimeLimitedDataProtector();
+        _messageBus = messageBus;
 
         var chunkSizeStr = Environment.GetEnvironmentVariable("RECOMMENDED_CHUNK_SIZE")
                            ?? throw new InvalidOperationException(
@@ -200,6 +203,30 @@ public class FileBusiness : IFileControllerBusiness
 
         await InvalidateProjectStorageSizeCache(projectId);
         await InvalidateFileCountCaches(organizationId, projectId);
+        
+        // emit uploadFile event
+        try
+        {
+            await _messageBus.PublishAsync(new FileUploadEvent
+            {
+                OrganizationId = organizationId,
+                ProjectId = projectId,
+                RecordId = createdRecord.Id,
+                DataSourceId = createdRecord.DataSourceId,
+                ObjectStorageId = objectStorage.Id,
+                FileName = file.FileName,
+                FileType = fileType,
+                FileSize = fileSize,
+                Uri = createdRecord.Uri,
+                EmbeddingRequested = embed,
+                UploadedBy = currentUserId,
+                OccurredAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+            });
+        }
+        catch
+        {
+            _logger.LogError($"Failed to invoke file upload event for record: {createdRecord.Id}");
+        }
 
         return createdRecord;
     }
