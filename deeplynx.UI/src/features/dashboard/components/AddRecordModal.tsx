@@ -513,6 +513,7 @@ const AddRecordModal: React.FC<Props> = ({
                     type="text"
                     className="input input-bordered w-full"
                     placeholder={t.translations.CLASS_NAME_PLACEHOLDER}
+                    maxLength={50}
                     value={classNameOpt}
                     onChange={(e) => setClassNameOpt(e.target.value)}
                   />
