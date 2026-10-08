@@ -342,28 +342,28 @@ spec:
             - name: AIRFLOW_JWT
               value: ${AIRFLOW_JWT}
             - name: ENABLE_SEARCH_SYNC
-              value: ${ENABLE_SEARCH_SYNC}
+              value: "${ENABLE_SEARCH_SYNC}"
             - name: OPENSEARCH_URL
-              value: ${OPENSEARCH_URL}
+              value: "${OPENSEARCH_URL}"
             - name: OPENSEARCH_USERNAME
-              value: ${OPENSEARCH_USERNAME}
+              value: "${OPENSEARCH_USERNAME}"
             - name: OPENSEARCH_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: opensearch-admin-credentials
                   key: password
             - name: OPENSEARCH_INDEX_ALIAS
-              value: ${OPENSEARCH_INDEX_ALIAS}
+              value: "${OPENSEARCH_INDEX_ALIAS}"
             - name: OPENSEARCH_REPLICAS
-              value: ${OPENSEARCH_REPLICAS}
+              value: "${OPENSEARCH_REPLICAS}"
             - name: SEARCH_SYNC_BATCH_SIZE
-              value: ${SEARCH_SYNC_BATCH_SIZE}
+              value: "${SEARCH_SYNC_BATCH_SIZE}"
             - name: SEARCH_SYNC_POLL_MS
-              value: ${SEARCH_SYNC_POLL_MS}
+              value: "${SEARCH_SYNC_POLL_MS}"
             - name: SEARCH_SYNC_MAX_ATTEMPTS
-              value: ${SEARCH_SYNC_MAX_ATTEMPTS}
+              value: "${SEARCH_SYNC_MAX_ATTEMPTS}"
             - name: OPENSEARCH_ALLOW_INVALID_CERT
-              value: ${OPENSEARCH_ALLOW_INVALID_CERT}
+              value: "${OPENSEARCH_ALLOW_INVALID_CERT}"
               # Backend may also need these environment variables
             - name: OKTA_CLIENT_SECRET
               valueFrom:
