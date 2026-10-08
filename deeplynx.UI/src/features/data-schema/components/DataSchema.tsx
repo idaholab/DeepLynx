@@ -875,7 +875,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
             {t.translations.DESCRIPTION}
           </span>
           <textarea
-            className="textarea textarea-bordered min-h-28"
+            className="textarea textarea-bordered min-h-28 w-full"
             maxLength={250}
             value={classDraft.description}
             onChange={(event) =>
@@ -1326,7 +1326,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                 {t.translations.DESCRIPTION}
               </span>
               <textarea
-                className="textarea textarea-bordered min-h-28"
+                className="textarea textarea-bordered min-h-28 w-full"
                 placeholder={t.translations.CLASS_DESCRIPTION_HELP}
                 maxLength={250}
                 value={newClassDraft.description}
