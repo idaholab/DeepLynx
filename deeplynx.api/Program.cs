@@ -8,6 +8,7 @@ using deeplynx.helpers.BigData;
 using deeplynx.helpers.ExceptionHandlers;
 using deeplynx.helpers.Hubs;
 using deeplynx.helpers.Json;
+using deeplynx.helpers.messaging;
 using deeplynx.interfaces;
 using deeplynx.api.Routing;
 using deeplynx.api.Services;
@@ -274,8 +275,7 @@ try
     builder.Services.AddGrpc().AddFlightServer<NexusFlightServer>();
     builder.Services.AddGrpcReflection();
 
-    builder.Services.AddSingleton<IMessageBus>(sp =>
-        new RabbitMqBus(builder.Configuration["Messaging:RabbitMq:Host"] ?? "localhost"));
+    builder.Services.AddNexusMessaging();
 
     /*
     ╔════════════════════════════╗
