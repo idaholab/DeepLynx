@@ -1,6 +1,6 @@
 # DeepLynx Nexus
 
-<video src="Deeplynx.mov" width="100%" controls></video>
+[Watch the DeepLynx demo](DeepLynx.mov)
 
 ## Feature Requests and Bug Reporting
 
