@@ -792,6 +792,15 @@ jobs:
           LATTICE_MODEL: ${{ vars.LATTICE_MODEL }}
           NEXUS_API_URL: ${{ vars.NEXUS_API_URL }}
           NEXT_PUBLIC_API_VERSION: ${{ vars.NEXT_PUBLIC_API_VERSION }}
+          ENABLE_SEARCH_SYNC: ${{ vars.ENABLE_SEARCH_SYNC }}
+          OPENSEARCH_URL: ${{ vars.OPENSEARCH_URL }}
+          OPENSEARCH_USERNAME: ${{ vars.OPENSEARCH_USERNAME }}
+          OPENSEARCH_INDEX_ALIAS: ${{ vars.OPENSEARCH_INDEX_ALIAS }}
+          OPENSEARCH_REPLICAS: ${{ vars.OPENSEARCH_REPLICAS }}
+          SEARCH_SYNC_BATCH_SIZE: ${{ vars.SEARCH_SYNC_BATCH_SIZE }}
+          SEARCH_SYNC_POLL_MS: ${{ vars.SEARCH_SYNC_POLL_MS }}
+          SEARCH_SYNC_MAX_ATTEMPTS: ${{ vars.SEARCH_SYNC_MAX_ATTEMPTS }}
+          OPENSEARCH_ALLOW_INVALID_CERT: ${{ vars.OPENSEARCH_ALLOW_INVALID_CERT }}
         run: |
           cd $GITHUB_WORKSPACE/kubernetes
           envsubst < sandbox.yaml > manifest.yaml
