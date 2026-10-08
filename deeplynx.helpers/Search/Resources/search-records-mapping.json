@@ -1,0 +1,31 @@
+{
+  "settings": { "number_of_shards": 1, "number_of_replicas": __REPLICAS__ },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id":                  { "type": "long" },
+      "original_id":         { "type": "keyword" },
+      "name":                { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } } },
+      "description":         { "type": "text" },
+      "properties":          { "type": "flat_object" },
+      "class_id":            { "type": "long" },
+      "class_name":          { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } } },
+      "data_source_id":      { "type": "long" },
+      "data_source_name":    { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } } },
+      "object_storage_id":   { "type": "long" },
+      "object_storage_name": { "type": "keyword" },
+      "project_id":          { "type": "long" },
+      "project_name":        { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } } },
+      "organization_id":     { "type": "long" },
+      "file_type":           { "type": "keyword" },
+      "file_size":           { "type": "long" },
+      "tags":                { "properties": { "id": { "type": "long" }, "name": { "type": "keyword" } } },
+      "label_ids":           { "type": "long" },
+      "label_count":         { "type": "integer" },
+      "labels":              { "properties": { "id": { "type": "long" }, "name": { "type": "keyword" } } },
+      "last_updated_at":     { "type": "date" },
+      "last_updated_by":     { "type": "long" },
+      "is_archived":         { "type": "boolean" }
+    }
+  }
+}

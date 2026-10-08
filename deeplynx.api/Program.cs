@@ -13,6 +13,8 @@ using deeplynx.api.Routing;
 using deeplynx.api.Services;
 using deeplynx.api.OpenApi;
 using deeplynx.api.ExceptionHandlers;
+using deeplynx.helpers.Clients;
+using deeplynx.helpers.Search;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
@@ -116,6 +118,9 @@ try
         if (string.IsNullOrWhiteSpace(audience))
             throw new InvalidOperationException("JWT_AUDIENCE not configured");
 
+        // Validates OPENSEARCH_URL/USERNAME/PASSWORD are present and TLS is enforced when enabled.
+        OpenSearchSettings.FromEnvironment();
+
         builder.Services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddScheme<JwtBearerOptions, NexusAuthenticationMiddleware>(
@@ -196,7 +201,8 @@ try
     var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
     dataSourceBuilder.UseVector();
     var dataSource = dataSourceBuilder.Build();
-    
+    builder.Services.AddSingleton(dataSource);
+
     builder.Services.AddDbContext<DeeplynxContext>(options =>
          options.UseNpgsql(dataSource, npgsqlOptions =>
         {
@@ -277,6 +283,17 @@ try
     builder.Services.AddSingleton<IMessageBus>(sp =>
         new RabbitMqBus(builder.Configuration["Messaging:RabbitMq:Host"] ?? "localhost"));
 
+    var openSearchSettings = OpenSearchSettings.FromEnvironment();
+    builder.Services.AddSingleton(openSearchSettings);
+    if (openSearchSettings.Enabled)
+    {
+        builder.Services.AddSingleton(OpenSearchClientFactory.Create(openSearchSettings));
+        builder.Services.AddSingleton<SearchIndexManager>();
+        builder.Services.AddSingleton<SearchReindexService>();
+        builder.Services.AddHostedService<SearchSyncWorker>();
+    }
+    builder.Services.AddTransient<ISearchBusiness, SearchBusiness>();
+
     /*
     ╔════════════════════════════╗
     ║  Global Exception Handling ║
@@ -332,6 +349,13 @@ try
         await latticeContext.Database.MigrateAsync();
 
         Log.Information("Migrations applied successfully.");
+
+        if (openSearchSettings.Enabled)
+        {
+            var indexManager = scope.ServiceProvider.GetRequiredService<SearchIndexManager>();
+            await indexManager.EnsureAliasExistsAsync();
+            Log.Information("OpenSearch alias '{Alias}' verified.", openSearchSettings.IndexAlias);
+        }
     }
 
     app.UseStaticFiles();

@@ -1,0 +1,373 @@
+using deeplynx.business;
+using deeplynx.datalayer.Models;
+using deeplynx.helpers;
+using deeplynx.helpers.BigData;
+using deeplynx.helpers.Clients;
+using deeplynx.interfaces;
+using deeplynx.models;
+using Moq;
+using OpenSearch.Net;
+
+namespace deeplynx.tests;
+
+[Collection("Test Suite Collection")]
+public class SearchBusinessTests : IntegrationTestBase
+{
+    private Mock<IProjectRolePermissionService> _mockPermissionService = null!;
+    private Mock<IAdminService> _mockAdminService = null!;
+    private Mock<IOpenSearchLowLevelClient> _mockClient = null!;
+    private ISensitivityLabelService _sensitivityLabelService = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
+    private SensitivityLabelBusiness _sensitivityLabelBusiness = null!;
+    private EventBusiness _eventBusiness = null!;
+    private NotificationBusiness _notificationBusiness = null!;
+    private UserBusiness _userBusiness = null!;
+    private BulkCopyUpsertExecutor _bulkCopyUpsertExecutor = null!;
+    private SearchBusiness _searchBusiness = null!;
+    private OpenSearchSettings _settings = null!;
+
+    public long organizationId;
+    public long pid; // project ID - accessible
+    public long pid2; // project ID - not accessible to the restricted user
+    public long uid; // user with project membership
+    public long uid2; // user with no project membership
+
+    public SearchBusinessTests(TestSuiteFixture fixture) : base(fixture)
+    {
+    }
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+
+        _mockPermissionService = new Mock<IProjectRolePermissionService>();
+        _mockAdminService = new Mock<IAdminService>();
+        _mockClient = new Mock<IOpenSearchLowLevelClient>();
+        _sensitivityLabelService = new SensitivityLabelService(Context);
+
+        _notificationBusiness = new NotificationBusiness(
+            Context,
+            new Mock<Microsoft.Extensions.Logging.ILogger<NotificationBusiness>>().Object,
+            new Mock<Microsoft.AspNetCore.SignalR.IHubContext<deeplynx.helpers.Hubs.EventNotificationHub>>().Object);
+        _bulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
+        _eventBusiness = new EventBusiness(Context, _notificationBusiness, _bulkCopyUpsertExecutor);
+        _userBusiness = new UserBusiness(Context);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(
+            Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
+
+        _settings = new OpenSearchSettings(
+            Enabled: true,
+            Url: "https://localhost:9200",
+            Username: "admin",
+            Password: "admin",
+            IndexAlias: "deeplynx-records",
+            Replicas: 0,
+            SyncBatchSize: 200,
+            SyncPollMs: 2000,
+            SyncMaxAttempts: 10,
+            AllowInvalidCert: true);
+
+        _searchBusiness = new SearchBusiness(
+            _settings,
+            Context,
+            _mockPermissionService.Object,
+            _sensitivityLabelService,
+            _mockAdminService.Object,
+            _mockClient.Object);
+    }
+
+    protected override async Task SeedTestDataAsync()
+    {
+        await base.SeedTestDataAsync();
+
+        var user = new User { Name = "Search User", Email = "search_user@example.com", Password = "pw", IsArchived = false };
+        var user2 = new User { Name = "Search User 2", Email = "search_user2@example.com", Password = "pw", IsArchived = false };
+        Context.Users.AddRange(user, user2);
+        await Context.SaveChangesAsync();
+        uid = user.Id;
+        uid2 = user2.Id;
+
+        var organization = new Organization { Name = "Search Test Organization" };
+        Context.Organizations.Add(organization);
+        await Context.SaveChangesAsync();
+        organizationId = organization.Id;
+
+        Context.OrganizationUsers.AddRange(
+            new OrganizationUser { UserId = uid, OrganizationId = organizationId },
+            new OrganizationUser { UserId = uid2, OrganizationId = organizationId });
+        await Context.SaveChangesAsync();
+
+        var project = new Project
+        {
+            Name = "Search Project",
+            Description = "project accessible to uid",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            LastUpdatedBy = uid,
+            OrganizationId = organizationId
+        };
+        var project2 = new Project
+        {
+            Name = "Search Project 2",
+            Description = "second project in the org",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            LastUpdatedBy = uid,
+            OrganizationId = organizationId
+        };
+        Context.Projects.AddRange(project, project2);
+        await Context.SaveChangesAsync();
+        pid = project.Id;
+        pid2 = project2.Id;
+
+        var role = new Role
+        {
+            Name = "Search Test Role",
+            Description = "role for search tests",
+            ProjectId = pid,
+            OrganizationId = organizationId,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            LastUpdatedBy = uid
+        };
+        Context.Roles.Add(role);
+        await Context.SaveChangesAsync();
+
+        Context.ProjectMembers.Add(new ProjectMember { ProjectId = pid, UserId = uid, RoleId = role.Id });
+        await Context.SaveChangesAsync();
+    }
+
+    private static StringResponse SuccessResponse(string json)
+        => new StringResponse(json) { ApiCall = new ApiCallDetails { Success = true, HttpStatusCode = 200 } };
+
+    private void SetupSearchResponse(string json)
+    {
+        _mockClient
+            .Setup(c => c.SearchAsync<StringResponse>(
+                It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(SuccessResponse(json));
+    }
+
+    private static string EmptyHitsJson() => "{\"hits\":{\"total\":{\"value\":0},\"hits\":[]}}";
+
+    [Fact]
+    public async Task SearchRecords_EmptyProjectIntersection_ReturnsEmptyPageWithoutCallingOpenSearch()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid2 }); // caller only has pid2, but requests pid
+
+        var search = new SearchRecordRequestDto { ProjectIds = new[] { pid } };
+        var result = await _searchBusiness.SearchRecords(uid, organizationId, search, new PaginatedRequestDto());
+
+        Assert.NotNull(result);
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.TotalCount);
+        _mockClient.Verify(
+            c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SearchRecords_NonAdminNoAccessibleProjects_ReturnsEmptyPage()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid2, "read", "record"))
+            .ReturnsAsync(new List<long>());
+
+        var search = new SearchRecordRequestDto();
+        var result = await _searchBusiness.SearchRecords(uid2, organizationId, search, new PaginatedRequestDto());
+
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task SearchRecords_SysAdmin_UsesFullOrgProjectScope_AndBypassesLabelFilter()
+    {
+        SetupSearchResponse(EmptyHitsJson());
+
+        var search = new SearchRecordRequestDto();
+        var result = await _searchBusiness.SearchRecords(
+            uid, organizationId, search, new PaginatedRequestDto(), isSysAdmin: true);
+
+        Assert.NotNull(result);
+        // Sysadmin bypass must never consult project role permissions or project-admin checks.
+        _mockPermissionService.Verify(s => s.GetPermittedProjectIdsAsync(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockAdminService.Verify(s => s.ProjectAdminCheck(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<List<long>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SearchRecords_ProjectAdmin_PartialBypass_StillAppliesLabelFilter()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid, pid2 });
+
+        // Admin on only one of the two scoped projects: no bypass should be granted.
+        _mockAdminService
+            .Setup(s => s.ProjectAdminCheck(uid, organizationId, It.Is<List<long>>(l => l.Contains(pid) && l.Contains(pid2))))
+            .ReturnsAsync(false);
+
+        SetupSearchResponse(EmptyHitsJson());
+
+        var search = new SearchRecordRequestDto();
+        await _searchBusiness.SearchRecords(uid, organizationId, search, new PaginatedRequestDto(), isProjectAdmin: true);
+
+        _mockAdminService.Verify(s => s.ProjectAdminCheck(uid, organizationId, It.IsAny<List<long>>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SearchRecords_ProjectAdmin_FullBypass_SkipsLabelLookup()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        _mockAdminService
+            .Setup(s => s.ProjectAdminCheck(uid, organizationId, It.IsAny<List<long>>()))
+            .ReturnsAsync(true);
+
+        SetupSearchResponse(EmptyHitsJson());
+
+        var search = new SearchRecordRequestDto();
+        await _searchBusiness.SearchRecords(uid, organizationId, search, new PaginatedRequestDto(), isProjectAdmin: true);
+
+        // Full bypass means the label all-or-nothing lookup should never run.
+        _mockClient.Verify(
+            c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task SearchRecords_NonAdmin_UsesAuthorizedLabelsForFilter()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var labelDto = new CreateSensitivityLabelRequestDto { Name = "Label_" + Guid.NewGuid(), Description = "d" };
+        var label = await _sensitivityLabelBusiness.CreateSensitivityLabel(uid, labelDto, pid, organizationId);
+        Context.ChangeTracker.Clear();
+
+        string? capturedBody = null;
+        _mockClient
+            .Setup(c => c.SearchAsync<StringResponse>(
+                It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()))
+            .Callback<string, PostData, SearchRequestParameters, CancellationToken>((_, body, _, _) =>
+            {
+                using var ms = new MemoryStream();
+                body.Write(ms, new ConnectionConfiguration(new Uri(_settings.Url)));
+                capturedBody = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            })
+            .ReturnsAsync(SuccessResponse(EmptyHitsJson()));
+
+        var search = new SearchRecordRequestDto();
+        await _searchBusiness.SearchRecords(uid, organizationId, search, new PaginatedRequestDto());
+
+        Assert.NotNull(capturedBody);
+        Assert.Contains(label.Id.ToString(), capturedBody);
+        Assert.Contains("label_count", capturedBody);
+    }
+
+    [Fact]
+    public async Task SearchRecords_DefaultExcludesArchived_IncludeArchivedAddsNoFilter()
+    {
+        string? bodyWithoutArchived = null;
+        string? bodyWithArchived = null;
+
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        _mockClient
+            .Setup(c => c.SearchAsync<StringResponse>(
+                It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()))
+            .Callback<string, PostData, SearchRequestParameters, CancellationToken>((_, body, _, _) =>
+            {
+                using var ms = new MemoryStream();
+                body.Write(ms, new ConnectionConfiguration(new Uri(_settings.Url)));
+                var json = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+                if (bodyWithoutArchived is null) bodyWithoutArchived = json;
+                else bodyWithArchived = json;
+            })
+            .ReturnsAsync(SuccessResponse(EmptyHitsJson()));
+
+        await _searchBusiness.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
+        await _searchBusiness.SearchRecords(uid, organizationId, new SearchRecordRequestDto { IncludeArchived = true }, new PaginatedRequestDto());
+
+        Assert.Contains("is_archived", bodyWithoutArchived);
+        Assert.DoesNotContain("is_archived", bodyWithArchived);
+    }
+
+    [Fact]
+    public async Task SearchRecords_PagingBeyond10kCap_Throws()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var search = new SearchRecordRequestDto();
+        var paginated = new PaginatedRequestDto { PageNumber = 21, PageSize = 500 }; // from = 10,000
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            _searchBusiness.SearchRecords(uid, organizationId, search, paginated));
+    }
+
+    [Fact]
+    public async Task SearchRecords_ParsesHitsIntoDtosWithTotalCount()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var json = $@"{{
+            ""hits"": {{
+                ""total"": {{ ""value"": 1 }},
+                ""hits"": [
+                    {{
+                        ""_source"": {{
+                            ""id"": 42,
+                            ""original_id"": ""og-1"",
+                            ""name"": ""Parsed Record"",
+                            ""description"": ""desc"",
+                            ""class_id"": 1,
+                            ""class_name"": ""ClassA"",
+                            ""data_source_id"": {pid},
+                            ""data_source_name"": ""DS"",
+                            ""object_storage_id"": null,
+                            ""object_storage_name"": null,
+                            ""project_id"": {pid},
+                            ""project_name"": ""Search Project"",
+                            ""organization_id"": {organizationId},
+                            ""file_type"": ""pdf"",
+                            ""file_size"": 100,
+                            ""tags"": [],
+                            ""labels"": [],
+                            ""last_updated_at"": ""2026-01-01T00:00:00Z"",
+                            ""last_updated_by"": {uid},
+                            ""is_archived"": false
+                        }}
+                    }}
+                ]
+            }}
+        }}";
+        SetupSearchResponse(json);
+
+        var result = await _searchBusiness.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Single(result.Items);
+        Assert.Equal(42, result.Items[0].Id);
+        Assert.Equal("Parsed Record", result.Items[0].Name);
+    }
+
+    [Fact]
+    public async Task SearchRecords_WhenSearchSyncDisabled_Throws()
+    {
+        var disabledSettings = _settings with { Enabled = false };
+        var business = new SearchBusiness(
+            disabledSettings, Context, _mockPermissionService.Object, _sensitivityLabelService, _mockAdminService.Object, _mockClient.Object);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto()));
+    }
+}
