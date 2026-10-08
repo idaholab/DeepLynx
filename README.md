@@ -1,6 +1,6 @@
 # DeepLynx Nexus
 
-space for video
+<video src="Deeplynx.mov" width="100%" controls></video>
 
 ## Feature Requests and Bug Reporting
 
