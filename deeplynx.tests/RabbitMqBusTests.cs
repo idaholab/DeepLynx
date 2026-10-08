@@ -1,5 +1,10 @@
+using deeplynx.helpers.messaging;
+using deeplynx.interfaces.messaging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace deeplynx.tests;
 
+[MessageType("nexus.test.message")]
 public class TestMessage
 {
     public string Text { get; set; } = "";
@@ -16,12 +21,9 @@ public class RabbitMqBusTests : IntegrationTestBase
         _fixture = fixture;
     }
 
-    // Small helper so every test builds the bus the same way, pointed at the container.
     private RabbitMqBus CreateBus() =>
-        RabbitMqBus.FromUri(_fixture.RabbitMqConnectionString);
+        RabbitMqBus.FromUri(_fixture.RabbitMqConnectionString, NullLogger<RabbitMqBus>.Instance);
 
-    // Waits for a TaskCompletionSource to complete, or fails the test after a timeout
-    // instead of hanging forever if a message never arrives.
     private static async Task<T> AwaitOrTimeout<T>(Task<T> task, int seconds = 5)
     {
         var winner = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(seconds)));
@@ -32,14 +34,13 @@ public class RabbitMqBusTests : IntegrationTestBase
     [Fact]
     public async Task PublishThenSubscribe_RoundTripsMessage()
     {
-        // Arrange
         await using var bus = CreateBus();
         var received = new TaskCompletionSource<TestMessage>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        await bus.SubscribeAsync<TestMessage>((msg, ct) =>
+        await using var subscription = await bus.SubscribeAsync<TestMessage>((message, ct) =>
         {
-            received.TrySetResult(msg);
+            received.TrySetResult(message);
             return Task.CompletedTask;
         });
 
@@ -49,10 +50,8 @@ public class RabbitMqBusTests : IntegrationTestBase
             SentAt = DateTime.UtcNow
         };
 
-        // Act
         await bus.PublishAsync(sent);
 
-        // Assert - the exact message we sent comes back through the broker
         var result = await AwaitOrTimeout(received.Task);
         Assert.Equal(sent.Text, result.Text);
     }
@@ -60,11 +59,8 @@ public class RabbitMqBusTests : IntegrationTestBase
     [Fact]
     public async Task Publish_WithNoSubscriber_StillSucceeds_AndQueuesMessage()
     {
-        // Arrange - no consumer attached
         await using var bus = CreateBus();
 
-        // Act & Assert - publishing to a queue with no listener should not throw;
-        // the message just sits in the queue. Proves publish is independent of consumption.
         var ex = await Record.ExceptionAsync(() =>
             bus.PublishAsync(new TestMessage
             {
@@ -78,7 +74,6 @@ public class RabbitMqBusTests : IntegrationTestBase
     [Fact]
     public async Task MultiplePublishes_AllArrive()
     {
-        // Arrange
         await using var bus = CreateBus();
         const int count = 5;
         var remaining = count;
@@ -86,9 +81,9 @@ public class RabbitMqBusTests : IntegrationTestBase
             TaskCreationOptions.RunContinuationsAsynchronously);
         var seen = new System.Collections.Concurrent.ConcurrentBag<string>();
 
-        await bus.SubscribeAsync<TestMessage>((msg, ct) =>
+        await using var subscription = await bus.SubscribeAsync<TestMessage>((message, ct) =>
         {
-            seen.Add(msg.Text);
+            seen.Add(message.Text);
             if (Interlocked.Decrement(ref remaining) == 0)
                 allReceived.TrySetResult(true);
             return Task.CompletedTask;
@@ -98,11 +93,9 @@ public class RabbitMqBusTests : IntegrationTestBase
             .Select(i => $"multi-{i}-{Guid.NewGuid()}")
             .ToList();
 
-        // Act - publish several; also exercises the lazy connection being reused
         foreach (var text in sentTexts)
             await bus.PublishAsync(new TestMessage { Text = text, SentAt = DateTime.UtcNow });
 
-        // Assert - every message we sent was received
         await AwaitOrTimeout(allReceived.Task, seconds: 10);
         foreach (var text in sentTexts)
             Assert.Contains(text, seen);
@@ -117,10 +110,10 @@ public class RabbitMqBusTests : IntegrationTestBase
         var received = new TaskCompletionSource<TestMessage>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        await bus.SubscribeAsync<TestMessage>((msg, ct) =>
+        await using var subscription = await bus.SubscribeAsync<TestMessage>((message, ct) =>
         {
-            if (msg.Text == expectedText)          // ignore stragglers from other tests
-                received.TrySetResult(msg);
+            if (message.Text == expectedText)
+                received.TrySetResult(message);
             return Task.CompletedTask;
         });
 
@@ -132,4 +125,124 @@ public class RabbitMqBusTests : IntegrationTestBase
         var result = await AwaitOrTimeout(received.Task);
         Assert.Equal(sent.Text, result.Text);
     }
+
+    [Fact]
+    public async Task Publish_WithInvalidConnectionString_ThrowsTransientException()
+    {
+        var invalidBus = RabbitMqBus.FromHost("invalid-host-that-does-not-exist", NullLogger<RabbitMqBus>.Instance);
+
+        var ex = await Assert.ThrowsAsync<MessageBusException>(() =>
+            invalidBus.PublishAsync(new TestMessage { Text = "test", SentAt = DateTime.UtcNow }));
+
+        Assert.Equal(MessageFaultKind.Transient, ex.Kind);
+        Assert.True(ex.IsTransient);
+        Assert.Equal("rabbitmq", ex.Transport);
+    }
+
+    [Fact]
+    public async Task Subscribe_HandlerThrows_MessageIsRequeued()
+    {
+        await using var bus = CreateBus();
+        var attemptCount = 0;
+        var firstAttempt = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondAttempt = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var subscription = await bus.SubscribeAsync<TestMessage>((message, ct) =>
+        {
+            var count = Interlocked.Increment(ref attemptCount);
+
+            if (count == 1)
+            {
+                firstAttempt.TrySetResult(true);
+                throw new InvalidOperationException("Simulated handler failure");
+            }
+
+            if (count == 2)
+            {
+                secondAttempt.TrySetResult(true);
+                return Task.CompletedTask;
+            }
+
+            return Task.CompletedTask;
+        });
+
+        await bus.PublishAsync(new TestMessage
+        {
+            Text = $"retry-test-{Guid.NewGuid()}",
+            SentAt = DateTime.UtcNow
+        });
+
+        await AwaitOrTimeout(firstAttempt.Task, seconds: 5);
+        await AwaitOrTimeout(secondAttempt.Task, seconds: 5);
+
+        Assert.Equal(2, attemptCount);
+    }
+
+    [Fact]
+    public async Task Subscribe_HandlerSucceeds_MessageNotRedelivered()
+    {
+        await using var bus = CreateBus();
+        var received = new TaskCompletionSource<TestMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var attemptCount = 0;
+
+        await using var subscription = await bus.SubscribeAsync<TestMessage>((message, ct) =>
+        {
+            Interlocked.Increment(ref attemptCount);
+            received.TrySetResult(message);
+            return Task.CompletedTask;
+        });
+
+        var messageText = $"ack-test-{Guid.NewGuid()}";
+        await bus.PublishAsync(new TestMessage { Text = messageText, SentAt = DateTime.UtcNow });
+
+        var result = await AwaitOrTimeout(received.Task);
+        Assert.Equal(messageText, result.Text);
+
+        await Task.Delay(1000);
+        Assert.Equal(1, attemptCount);
+    }
+
+    [Fact]
+    public async Task Publish_MissingMessageTypeAttribute_ThrowsInvalidOperationException()
+    {
+        await using var bus = CreateBus();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            bus.PublishAsync(new MessageWithoutAttribute { Data = "test" }));
+    }
+
+    [Fact]
+    public async Task Subscribe_MissingMessageTypeAttribute_ThrowsInvalidOperationException()
+    {
+        await using var bus = CreateBus();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            bus.SubscribeAsync<MessageWithoutAttribute>((msg, ct) => Task.CompletedTask));
+    }
+
+    [Fact]
+    public async Task Publish_AfterDispose_ThrowsObjectDisposedException()
+    {
+        var bus = CreateBus();
+        await bus.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
+            bus.PublishAsync(new TestMessage { Text = "test", SentAt = DateTime.UtcNow }));
+    }
+
+    [Fact]
+    public async Task Subscribe_AfterDispose_ThrowsObjectDisposedException()
+    {
+        var bus = CreateBus();
+        await bus.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
+            bus.SubscribeAsync<TestMessage>((msg, ct) => Task.CompletedTask));
+    }
+}
+
+public class MessageWithoutAttribute
+{
+    public string Data { get; set; } = "";
 }
