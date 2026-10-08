@@ -119,6 +119,8 @@ services:
       DISABLE_BACKEND_AUTHENTICATION: true # change to false if supplying okta info on lines 12-13, 25-26
       SUPERUSER_EMAIL: jaren.brownlee@inl.gov
       INSIGHT_FASTAPI_URL: http://insight-fastapi:5009
+      MESSAGE_BUS_PROVIDER: rabbitmq
+      RABBITMQ_HOST: insight-rabbitmq # broker runs under the "insight" profile
       OPENSEARCH_URL: https://opensearch:9200
       OPENSEARCH_USERNAME: admin
       OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Set OPENSEARCH_INITIAL_ADMIN_PASSWORD in .env}
