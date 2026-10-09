@@ -214,6 +214,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     useState(false);
   const [isRecordInsightEmbedded, setIsRecordInsightEmbedded] = useState(false);
   const [isRecordInsightEmbedding, setIsRecordInsightEmbedding] = useState(false);
+  const [insightEmbedPollTrigger, setInsightEmbedPollTrigger] = useState(0);
   const [endpointHealth, setEndpointHealth] = useState<InsightEndpointHealthByRole>(EMPTY_ENDPOINT_HEALTH);
   const isQueryModelUnavailable =
     endpointHealth.query.response !== null
@@ -886,6 +887,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
       });
       toast.success(t.translations.LATTICE_QUEUED_SUCCESS);
       setIsRecordInsightEmbedding(true);
+      setInsightEmbedPollTrigger((n) => n + 1);
     } catch {
       toast.error(t.translations.LATTICE_QUEUE_FAILED);
     } finally {
@@ -1038,21 +1040,18 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
           fileId: recordId,
         });
 
+        let pipelineInProgress = false;
         try {
           const pipelineStatus = await fetchInsightPipelineStatus({
             organizationId: organization.organizationId as number,
             projectId,
             fileId: recordId
           });
-          if (pipelineStatus.status == "in_progress") {
-            setIsRecordInsightEmbedding(true);
-          } else if (pipelineStatus.status == "completed") {
-            setIsRecordInsightEmbedding(false);
-          } else if (pipelineStatus.status == "No pipeline status exists for this record yet.") {
-            setIsRecordInsightEmbedding(false);
-          }
+          pipelineInProgress = pipelineStatus.status == "in_progress";
+          setIsRecordInsightEmbedding(pipelineInProgress);
         } catch (error) {
           console.log("No pipeline status exists for this record yet.")
+          setIsRecordInsightEmbedding(false);
         }
 
         if (cancelled) return;
@@ -1065,6 +1064,15 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
             toast.success(t.translations.EMBEDDED_SUCCESSFULLY)
           }
 
+          if (recordEmbedPollRef.current) {
+            clearInterval(recordEmbedPollRef.current);
+            recordEmbedPollRef.current = null;
+          }
+          return;
+        }
+
+        // Only keep polling while Insight reports an active pipeline job.
+        if (!pipelineInProgress) {
           if (recordEmbedPollRef.current) {
             clearInterval(recordEmbedPollRef.current);
             recordEmbedPollRef.current = null;
@@ -1123,7 +1131,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         recordEmbedPollRef.current = null;
       }
     };
-  }, [organization?.organizationId, projectId, recordId, selectedInsightModels.queryModelConfigId, selectedInsightModels.uploadModelConfigId, selectedInsightModels.embeddingModelConfigId]);
+  }, [organization?.organizationId, projectId, recordId, selectedInsightModels.queryModelConfigId, selectedInsightModels.uploadModelConfigId, selectedInsightModels.embeddingModelConfigId, insightEmbedPollTrigger]);
 
   useEffect(() => {
     if (!organization?.organizationId || !projectId) return;
