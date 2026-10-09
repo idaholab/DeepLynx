@@ -1,3 +1,4 @@
+using Amazon.EventBridge;
 using deeplynx.interfaces.messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,8 @@ public static class MessagingServiceFactory
     public const string MessagingProviderVariable = "MESSAGING_PROVIDER";
     public const string RabbitMqHostVariable = "RABBITMQ_HOST";
     public const string RabbitMqUriVariable = "RABBITMQ_URI";
+    public const string EventBridgeBusNameVariable = "EVENTBRIDGE_BUS_NAME";
+    public const string EventBridgeSourceVariable = "EVENTBRIDGE_SOURCE";
 
     public static IServiceCollection AddNexusMessaging(this IServiceCollection services)
     {
@@ -31,10 +34,11 @@ public static class MessagingServiceFactory
                 break;
 
             case "eventbridge":
-                throw new NotImplementedException("EventBridge not yet implemented.");
-                // Future:
-                // services.AddSingleton<IMessagePublisher, EventBridgeBus>();
-                // services.AddSingleton<IMessageSubscriber, EventBridgeBus>();
+                services.AddSingleton<EventBridgeBus>(CreateEventBridgeBus);
+                services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<EventBridgeBus>());
+                // Subscriber not yet implemented
+                services.AddSingleton<IMessageSubscriber, NoOpMessageBus>();
+                break;
 
             case "eventgrid":
                 throw new NotImplementedException("Event Grid not yet implemented.");
@@ -62,6 +66,20 @@ public static class MessagingServiceFactory
                 $"{RabbitMqHostVariable} or {RabbitMqUriVariable} must be configured for RabbitMQ messaging.");
 
         return new RabbitMqBus(host);
+    }
+
+    private static EventBridgeBus CreateEventBridgeBus(IServiceProvider sp)
+    {
+        var busName = Environment.GetEnvironmentVariable(EventBridgeBusNameVariable);
+        var source = Environment.GetEnvironmentVariable(EventBridgeSourceVariable);
+
+        // Use AWS SDK default credential resolution (env vars, profiles, IAM roles)
+        var client = new AmazonEventBridgeClient();
+
+        return new EventBridgeBus(
+            client,
+            eventBusName: busName ?? "default",
+            source: source ?? "nexus");
     }
 
     /// <summary>
