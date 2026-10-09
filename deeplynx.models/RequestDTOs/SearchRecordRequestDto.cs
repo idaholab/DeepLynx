@@ -21,8 +21,6 @@ public class SearchRecordRequestDto
 
     public long[]? ClassIds { get; set; }
 
-    public long[]? DataSourceIds { get; set; }
-
     public long[]? TagIds { get; set; }
 
     public string? FileType { get; set; }

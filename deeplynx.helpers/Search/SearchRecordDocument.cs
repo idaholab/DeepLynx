@@ -31,18 +31,6 @@ public class SearchRecordDocument
     [JsonPropertyName("class_name")]
     public string? ClassName { get; set; }
 
-    [JsonPropertyName("data_source_id")]
-    public long DataSourceId { get; set; }
-
-    [JsonPropertyName("data_source_name")]
-    public string DataSourceName { get; set; } = null!;
-
-    [JsonPropertyName("object_storage_id")]
-    public long? ObjectStorageId { get; set; }
-
-    [JsonPropertyName("object_storage_name")]
-    public string? ObjectStorageName { get; set; }
-
     [JsonPropertyName("project_id")]
     public long ProjectId { get; set; }
 

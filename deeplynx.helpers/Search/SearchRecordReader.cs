@@ -41,10 +41,6 @@ public static class SearchRecordReader
         var iProperties = reader.GetOrdinal("properties");
         var iClassId = reader.GetOrdinal("class_id");
         var iClassName = reader.GetOrdinal("class_name");
-        var iDataSourceId = reader.GetOrdinal("data_source_id");
-        var iDataSourceName = reader.GetOrdinal("data_source_name");
-        var iObjectStorageId = reader.GetOrdinal("object_storage_id");
-        var iObjectStorageName = reader.GetOrdinal("object_storage_name");
         var iProjectId = reader.GetOrdinal("project_id");
         var iProjectName = reader.GetOrdinal("project_name");
         var iOrganizationId = reader.GetOrdinal("organization_id");
@@ -69,10 +65,6 @@ public static class SearchRecordReader
                 Properties = JsonDocument.Parse(reader.GetString(iProperties)).RootElement,
                 ClassId = reader.IsDBNull(iClassId) ? null : reader.GetInt64(iClassId),
                 ClassName = reader.IsDBNull(iClassName) ? null : reader.GetString(iClassName),
-                DataSourceId = reader.GetInt64(iDataSourceId),
-                DataSourceName = reader.GetString(iDataSourceName),
-                ObjectStorageId = reader.IsDBNull(iObjectStorageId) ? null : reader.GetInt64(iObjectStorageId),
-                ObjectStorageName = reader.IsDBNull(iObjectStorageName) ? null : reader.GetString(iObjectStorageName),
                 ProjectId = reader.GetInt64(iProjectId),
                 ProjectName = reader.GetString(iProjectName),
                 OrganizationId = reader.GetInt64(iOrganizationId),

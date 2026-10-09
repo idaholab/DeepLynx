@@ -156,6 +156,10 @@ public class SearchSyncWorker : BackgroundService
         return claimed.Count >= settings.SyncBatchSize;
     }
 
+    /// <summary>
+    /// Tries to acquire the single-active-processor advisory lock for the duration of the
+    /// transaction, so only one worker instance drains the outbox at a time.
+    /// </summary>
     private static async Task<bool> TryAcquireAdvisoryLockAsync(
         NpgsqlConnection connection, NpgsqlTransaction tx, CancellationToken ct)
     {
@@ -166,7 +170,7 @@ public class SearchSyncWorker : BackgroundService
     }
 
     /// <summary>
-    /// Expands non-`record` fan-out rows (class/tag/sensitivity_label/data_source/object_storage/
+    /// Expands non-`record` fan-out rows (class/tag/sensitivity_label/
     /// project renames) into `record` rows for every affected record, then deletes the fan-out
     /// row. Claims up to a batch worth at a time with `FOR UPDATE SKIP LOCKED`.
     /// </summary>
@@ -196,8 +200,6 @@ public class SearchSyncWorker : BackgroundService
             var selectRecordIdsSql = entityType switch
             {
                 "class" => "SELECT id FROM deeplynx.records WHERE class_id = @entityId",
-                "data_source" => "SELECT id FROM deeplynx.records WHERE data_source_id = @entityId",
-                "object_storage" => "SELECT id FROM deeplynx.records WHERE object_storage_id = @entityId",
                 "project" => "SELECT id FROM deeplynx.records WHERE project_id = @entityId",
                 "tag" => "SELECT record_id AS id FROM deeplynx.record_tags WHERE tag_id = @entityId",
                 "sensitivity_label" => "SELECT record_id AS id FROM deeplynx.record_labels WHERE label_id = @entityId",
@@ -225,6 +227,11 @@ public class SearchSyncWorker : BackgroundService
         }
     }
 
+    /// <summary>
+    /// Claims up to a batch worth of pending `record` outbox rows (excluding rows that have
+    /// hit <see cref="OpenSearchSettings.SyncMaxAttempts"/>) with `FOR UPDATE SKIP LOCKED`, so
+    /// concurrent processors never claim the same row.
+    /// </summary>
     private static async Task<List<(long OutboxId, long RecordId, int Attempts)>> ClaimRecordRowsAsync(
         NpgsqlConnection connection, NpgsqlTransaction tx, OpenSearchSettings settings, CancellationToken ct)
     {
@@ -264,6 +271,11 @@ public class SearchSyncWorker : BackgroundService
         return collapsed;
     }
 
+    /// <summary>
+    /// Returns which of the given record ids still exist, used to distinguish an OpenSearch
+    /// delete (record gone) from a `search_records` view bug (record exists but didn't come
+    /// back from <see cref="SearchRecordReader"/>).
+    /// </summary>
     private static async Task<HashSet<long>> LoadExistingRecordIdsAsync(
         NpgsqlConnection connection, NpgsqlTransaction tx, IReadOnlyCollection<long> ids, CancellationToken ct)
     {
@@ -359,6 +371,11 @@ public class SearchSyncWorker : BackgroundService
         return outcomes;
     }
 
+    /// <summary>
+    /// Deletes outbox rows whose record synced successfully, and bumps `attempts`/`last_error`
+    /// on the rest for retry. Rows for ids flagged in <paramref name="skippedBug"/> are left
+    /// untouched for investigation.
+    /// </summary>
     private static async Task ApplyOutboxOutcomesAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction tx,

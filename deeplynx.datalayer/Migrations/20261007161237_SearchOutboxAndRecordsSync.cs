@@ -135,18 +135,6 @@ namespace deeplynx.datalayer.Migrations
                   EXECUTE FUNCTION deeplynx.enqueue_search_rename('sensitivity_label');
             ");
             migrationBuilder.Sql(@"
-                CREATE TRIGGER search_data_sources_rename
-                  AFTER UPDATE OF name ON deeplynx.data_sources
-                  FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name)
-                  EXECUTE FUNCTION deeplynx.enqueue_search_rename('data_source');
-            ");
-            migrationBuilder.Sql(@"
-                CREATE TRIGGER search_object_storages_rename
-                  AFTER UPDATE OF name ON deeplynx.object_storages
-                  FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name)
-                  EXECUTE FUNCTION deeplynx.enqueue_search_rename('object_storage');
-            ");
-            migrationBuilder.Sql(@"
                 CREATE TRIGGER search_projects_rename
                   AFTER UPDATE OF name ON deeplynx.projects
                   FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name)
@@ -158,8 +146,6 @@ namespace deeplynx.datalayer.Migrations
                 CREATE VIEW deeplynx.search_records AS
                 SELECT r.id, r.properties, r.original_id, r.name, r.description,
                        r.class_id, c.name AS class_name,
-                       r.data_source_id, d.name AS data_source_name,
-                       r.object_storage_id, o.name AS object_storage_name,
                        r.project_id, p.name AS project_name,
                        r.organization_id, r.file_type, r.file_size,
                        COALESCE(tg.tags, '[]'::jsonb)   AS tags,
@@ -170,8 +156,6 @@ namespace deeplynx.datalayer.Migrations
                        r.last_updated_by, r.is_archived
                 FROM deeplynx.records r
                 LEFT JOIN deeplynx.classes c         ON c.id = r.class_id
-                LEFT JOIN deeplynx.object_storages o ON o.id = r.object_storage_id
-                LEFT JOIN deeplynx.data_sources d    ON d.id = r.data_source_id
                 LEFT JOIN deeplynx.projects p        ON p.id = r.project_id
                 LEFT JOIN LATERAL (
                   SELECT jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name) ORDER BY t.id) AS tags
@@ -195,8 +179,6 @@ namespace deeplynx.datalayer.Migrations
             migrationBuilder.Sql(@"DROP VIEW IF EXISTS deeplynx.search_records;");
 
             migrationBuilder.Sql(@"DROP TRIGGER IF EXISTS search_projects_rename ON deeplynx.projects;");
-            migrationBuilder.Sql(@"DROP TRIGGER IF EXISTS search_object_storages_rename ON deeplynx.object_storages;");
-            migrationBuilder.Sql(@"DROP TRIGGER IF EXISTS search_data_sources_rename ON deeplynx.data_sources;");
             migrationBuilder.Sql(@"DROP TRIGGER IF EXISTS search_sensitivity_labels_rename ON deeplynx.sensitivity_labels;");
             migrationBuilder.Sql(@"DROP TRIGGER IF EXISTS search_tags_rename ON deeplynx.tags;");
             migrationBuilder.Sql(@"DROP TRIGGER IF EXISTS search_classes_rename ON deeplynx.classes;");

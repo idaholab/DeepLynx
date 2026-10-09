@@ -184,11 +184,6 @@ public class SearchBusiness : ISearchBusiness
             filters.Add(new { terms = new Dictionary<string, object> { ["class_id"] = search.ClassIds } });
         }
 
-        if (search.DataSourceIds is { Length: > 0 })
-        {
-            filters.Add(new { terms = new Dictionary<string, object> { ["data_source_id"] = search.DataSourceIds } });
-        }
-
         if (search.TagIds is { Length: > 0 })
         {
             filters.Add(new { terms = new Dictionary<string, object> { ["tags.id"] = search.TagIds } });
@@ -270,10 +265,6 @@ public class SearchBusiness : ISearchBusiness
             Description = GetStringOrNull(source, "description"),
             ClassId = GetNullableInt64(source, "class_id"),
             ClassName = GetStringOrNull(source, "class_name"),
-            DataSourceId = source.GetProperty("data_source_id").GetInt64(),
-            DataSourceName = source.GetProperty("data_source_name").GetString()!,
-            ObjectStorageId = GetNullableInt64(source, "object_storage_id"),
-            ObjectStorageName = GetStringOrNull(source, "object_storage_name"),
             ProjectId = source.GetProperty("project_id").GetInt64(),
             ProjectName = source.GetProperty("project_name").GetString()!,
             OrganizationId = source.GetProperty("organization_id").GetInt64(),
