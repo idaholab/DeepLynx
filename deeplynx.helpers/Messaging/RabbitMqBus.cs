@@ -76,6 +76,9 @@ public class RabbitMqBus : IMessagePublisher, IMessageSubscriber, IAsyncDisposab
         var consumerTag = await channel.BasicConsumeAsync(queue, autoAck: false, consumer: consumer,
             cancellationToken: ct);
 
+        // Return a disposable handle that represents the active subscription.
+        // When disposed, it cancels the consumer and stops receiving messages from RabbitMQ.
+        // This allows callers to control subscription lifetime: await subscription.DisposeAsync() to unsubscribe.
         return new Subscription(channel, consumerTag);
     }
 

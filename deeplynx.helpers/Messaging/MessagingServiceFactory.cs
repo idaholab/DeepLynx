@@ -16,17 +16,18 @@ public static class MessagingServiceFactory
 
         switch (provider)
         {
-            case "rabbitmq":
-                services.AddSingleton<RabbitMqBus>(CreateRabbitMqBus);
-                services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<RabbitMqBus>());
-                services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<RabbitMqBus>());
-                break;
-
+            // With no configuration no messages will be sent. Warning will be logged. 
             case null:
             case "":
             case "none":
                 services.AddSingleton<IMessagePublisher, NoOpMessageBus>();
                 services.AddSingleton<IMessageSubscriber, NoOpMessageBus>();
+                break;
+
+            case "rabbitmq":
+                services.AddSingleton<RabbitMqBus>(CreateRabbitMqBus);
+                services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<RabbitMqBus>());
+                services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<RabbitMqBus>());
                 break;
 
             case "eventbridge":
