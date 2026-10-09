@@ -45,7 +45,6 @@ public static class SearchRecordReader
         var iProjectName = reader.GetOrdinal("project_name");
         var iOrganizationId = reader.GetOrdinal("organization_id");
         var iFileType = reader.GetOrdinal("file_type");
-        var iFileSize = reader.GetOrdinal("file_size");
         var iTags = reader.GetOrdinal("tags");
         var iLabelIds = reader.GetOrdinal("label_ids");
         var iLabelCount = reader.GetOrdinal("label_count");
@@ -69,7 +68,6 @@ public static class SearchRecordReader
                 ProjectName = reader.GetString(iProjectName),
                 OrganizationId = reader.GetInt64(iOrganizationId),
                 FileType = reader.IsDBNull(iFileType) ? null : reader.GetString(iFileType),
-                FileSize = reader.IsDBNull(iFileSize) ? null : reader.GetInt64(iFileSize),
                 Tags = ParseRefs(reader.GetString(iTags)),
                 LabelIds = (long[])reader.GetValue(iLabelIds),
                 LabelCount = reader.GetInt32(iLabelCount),

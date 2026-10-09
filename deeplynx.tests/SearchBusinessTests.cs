@@ -335,7 +335,6 @@ public class SearchBusinessTests : IntegrationTestBase
                             ""project_name"": ""Search Project"",
                             ""organization_id"": {organizationId},
                             ""file_type"": ""pdf"",
-                            ""file_size"": 100,
                             ""tags"": [],
                             ""labels"": [],
                             ""last_updated_at"": ""2026-01-01T00:00:00Z"",

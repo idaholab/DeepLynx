@@ -17,7 +17,6 @@ public class SearchRecordResponseDto
     public string ProjectName { get; set; } = null!;
     public long OrganizationId { get; set; }
     public string? FileType { get; set; }
-    public long? FileSize { get; set; }
     public List<SearchRecordRefResponseDto> Tags { get; set; } = [];
     public List<SearchRecordRefResponseDto> Labels { get; set; } = [];
     public DateTime LastUpdatedAt { get; set; }

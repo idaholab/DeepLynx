@@ -43,9 +43,6 @@ public class SearchRecordDocument
     [JsonPropertyName("file_type")]
     public string? FileType { get; set; }
 
-    [JsonPropertyName("file_size")]
-    public long? FileSize { get; set; }
-
     [JsonPropertyName("tags")]
     public List<SearchRecordRef> Tags { get; set; } = [];
 

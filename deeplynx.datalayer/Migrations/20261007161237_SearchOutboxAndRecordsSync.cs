@@ -147,7 +147,7 @@ namespace deeplynx.datalayer.Migrations
                 SELECT r.id, r.properties, r.original_id, r.name, r.description,
                        r.class_id, c.name AS class_name,
                        r.project_id, p.name AS project_name,
-                       r.organization_id, r.file_type, r.file_size,
+                       r.organization_id, r.file_type,
                        COALESCE(tg.tags, '[]'::jsonb)   AS tags,
                        COALESCE(lb.label_ids, '{}')     AS label_ids,
                        COALESCE(cardinality(lb.label_ids), 0) AS label_count,

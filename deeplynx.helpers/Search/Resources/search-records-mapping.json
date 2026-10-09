@@ -14,7 +14,6 @@
       "project_name":        { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } } },
       "organization_id":     { "type": "long" },
       "file_type":           { "type": "keyword" },
-      "file_size":           { "type": "long" },
       "tags":                { "properties": { "id": { "type": "long" }, "name": { "type": "keyword" } } },
       "label_ids":           { "type": "long" },
       "label_count":         { "type": "integer" },

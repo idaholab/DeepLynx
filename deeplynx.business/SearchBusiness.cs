@@ -269,7 +269,6 @@ public class SearchBusiness : ISearchBusiness
             ProjectName = source.GetProperty("project_name").GetString()!,
             OrganizationId = source.GetProperty("organization_id").GetInt64(),
             FileType = GetStringOrNull(source, "file_type"),
-            FileSize = GetNullableInt64(source, "file_size"),
             Tags = MapRefs(source, "tags"),
             Labels = MapRefs(source, "labels"),
             LastUpdatedAt = source.GetProperty("last_updated_at").GetDateTime(),
