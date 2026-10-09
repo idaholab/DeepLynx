@@ -7,10 +7,13 @@ import {
   createRecordCollection,
 } from "@/shared/api/recordCollectionServices";
 import { createSensitivityLabelProject } from "@/shared/api/sensitivityLabelsServices";
-import { queryBuilder } from "@/shared/api/queryServices";
+import {
+  fullTextSearchPaginated,
+  getMultiProjectRecords,
+} from "@/shared/api/queryServices";
 import { getRecord } from "@/shared/api/recordServices";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
 import {
   NewCollectionSelectedRecord,
@@ -92,7 +95,6 @@ export function useNewCollectionWorkflow({
   const [submittedRecordSearchTerm, setSubmittedRecordSearchTerm] = useState("");
   const [selectAllSearchedRecordsLoading, setSelectAllSearchedRecordsLoading] =
     useState(false);
-  const newCollectionRecordSearchFailedRef = useRef(false);
   const [enrichingSelectedRecordIds, setEnrichingSelectedRecordIds] = useState<
     number[]
   >([]);
@@ -299,14 +301,21 @@ export function useNewCollectionWorkflow({
 
     setSelectAllSearchedRecordsLoading(true);
     try {
-      const response = await queryBuilder(
-        organizationId,
-        [],
-        [projectId],
-        query.trim() || null,
-        1,
-        -1,
-      );
+      const response = query
+        ? await fullTextSearchPaginated(
+            organizationId,
+            query,
+            [projectId],
+            1,
+            -1,
+          )
+        : await getMultiProjectRecords(
+            organizationId,
+            [projectId],
+            true,
+            1,
+            -1,
+          );
 
       await addNewCollectionRecords(response.items);
     } catch (error) {
@@ -431,23 +440,26 @@ export function useNewCollectionWorkflow({
       setNewCollectionRecordSearchLoading(true);
 
       try {
-        const response = await queryBuilder(
-          organizationId,
-          [],
-          [projectId],
-          query.trim() || null,
-          pageNumber,
-          pageSize,
-        );
+        const response = query
+          ? await fullTextSearchPaginated(
+              organizationId,
+              query,
+              [projectId],
+              pageNumber,
+              pageSize,
+            )
+          : await getMultiProjectRecords(
+              organizationId,
+              [projectId],
+              true,
+              pageNumber,
+              pageSize,
+            );
 
         setNewCollectionRecordSearchResults(response.items);
         setNewCollectionRecordTotalCount(response.totalCount);
-        newCollectionRecordSearchFailedRef.current = false;
       } catch (error) {
         console.error("Failed to search records:", error);
-        newCollectionRecordSearchFailedRef.current = true;
-        setNewCollectionRecordSearchResults([]);
-        setNewCollectionRecordTotalCount(0);
         showToast(
           "error",
           t.translations.RECORD_COLLECTIONS_FAILED_SEARCH_RECORDS,
@@ -481,7 +493,6 @@ export function useNewCollectionWorkflow({
         overrideTerm ?? newCollectionRecordSearchTerm
       ).trim();
 
-      newCollectionRecordSearchFailedRef.current = false;
       setSubmittedRecordSearchTerm(query);
       setNewCollectionRecordPage(1);
 
@@ -525,8 +536,7 @@ export function useNewCollectionWorkflow({
       newCollectionStep !== "Records" ||
       newCollectionRecordSearchTerm.trim() ||
       newCollectionRecordSearchResults.length > 0 ||
-      newCollectionRecordSearchLoading ||
-      newCollectionRecordSearchFailedRef.current
+      newCollectionRecordSearchLoading
     ) {
       return;
     }

@@ -345,12 +345,42 @@ public class QueryBusiness : IQueryBusiness
         if (string.IsNullOrWhiteSpace(userQuery))
             throw new Exception("Search query is required.");
 
+        var authorizedProjectIds = projectIds;
+        if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
+        {
+            if (_projectRolePermissionService == null)
+            {
+                return new PaginatedResponse<QueryRecordViewResponseDto>
+                {
+                    Items = [],
+                    PageNumber = paginatedRequestDto.PageNumber,
+                    PageSize = paginatedRequestDto.PageSize,
+                    TotalCount = 0
+                };
+            }
+
+            var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
+                currentUserId, projectIds, "read", "record");
+
+            authorizedProjectIds = permittedProjects.ToArray();
+            if (!authorizedProjectIds.Any())
+            {
+                return new PaginatedResponse<QueryRecordViewResponseDto>
+                {
+                    Items = [],
+                    PageNumber = paginatedRequestDto.PageNumber,
+                    PageSize = paginatedRequestDto.PageSize,
+                    TotalCount = 0
+                };
+            }
+        }
+
         // if user is not admin, filter out unauthorized labels
         var authorizedLabelIds = new List<long>();
         if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
         {
             authorizedLabelIds = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
-                    currentUserId, organizationId, projectIds, "read record");
+                    currentUserId, organizationId, authorizedProjectIds, "read record");
         }
 
         var processedQuery = string.Join(" & ",
@@ -423,7 +453,7 @@ public class QueryBusiness : IQueryBusiness
         {
             new NpgsqlParameter("processed_query", processedQuery),
             new NpgsqlParameter("original_query", userQuery),
-            new NpgsqlParameter("project_ids", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = projectIds },
+            new NpgsqlParameter("project_ids", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = authorizedProjectIds },
             new NpgsqlParameter("organization_id", organizationId)
         };
 
@@ -438,7 +468,7 @@ public class QueryBusiness : IQueryBusiness
         var entityQuery = _context.QueryRecords.FromSqlRaw(sql, parameters.ToArray());
 
         var isUriAuthorized = await ExposeUriHelper.GetQueryRecordUriExposer(
-            _sensitivityLabelService, currentUserId, organizationId, projectIds,
+            _sensitivityLabelService, currentUserId, organizationId, authorizedProjectIds,
             isSysAdmin || isOrgAdmin || isProjectAdmin);
 
         if (paginatedRequestDto.PageSize == -1)
@@ -664,17 +694,47 @@ public class QueryBusiness : IQueryBusiness
         if (projectId.Length == 0)
             return new PaginatedResponse<QueryRecordViewResponseDto> { Items = [], PageSize = paginated.PageSize, PageNumber = paginated.PageNumber };
 
+        var authorizedProjectIds = projectId;
+        if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
+        {
+            if (_projectRolePermissionService == null)
+            {
+                return new PaginatedResponse<QueryRecordViewResponseDto>
+                {
+                    Items = [],
+                    PageNumber = paginated.PageNumber,
+                    PageSize = paginated.PageSize,
+                    TotalCount = 0
+                };
+            }
+
+            var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
+                currentUserId, projectId, "read", "record");
+
+            authorizedProjectIds = permittedProjects.ToArray();
+            if (!authorizedProjectIds.Any())
+            {
+                return new PaginatedResponse<QueryRecordViewResponseDto>
+                {
+                    Items = [],
+                    PageNumber = paginated.PageNumber,
+                    PageSize = paginated.PageSize,
+                    TotalCount = 0
+                };
+            }
+        }
+
         var query = _context.QueryRecords
             .Where(r => r.OrganizationId == organizationId && !r.IsArchived)
-            .Where(r => projectId.Contains(r.ProjectId));
+            .Where(r => authorizedProjectIds.Contains(r.ProjectId));
 
         if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
         {
             var authorizedLabelIds = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
-                currentUserId, organizationId, projectId, "read record");
+                currentUserId, organizationId, authorizedProjectIds, "read record");
 
             var authorizedRecordIds = _context.Records
-                .Where(rec => rec.OrganizationId == organizationId && projectId.Contains(rec.ProjectId))
+                .Where(rec => rec.OrganizationId == organizationId && authorizedProjectIds.Contains(rec.ProjectId))
                 .WithAuthorizedLabels(authorizedLabelIds)
                 .Select(rec => rec.Id);
 
@@ -695,7 +755,7 @@ public class QueryBusiness : IQueryBusiness
             _sensitivityLabelService,
             currentUserId,
             organizationId,
-            projectId,
+            authorizedProjectIds,
             isSysAdmin || isOrgAdmin || isProjectAdmin);
 
         var records = query.Select(r => QueryRecordToResponse(r, isUriAuthorized(r)));
@@ -761,7 +821,37 @@ public class QueryBusiness : IQueryBusiness
             };
         }
 
-        var projectSet = new HashSet<long>(projects);
+        var authorizedProjects = projects;
+        if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
+        {
+            if (_projectRolePermissionService == null)
+            {
+                return new PaginatedResponse<QueryRecordViewResponseDto>
+                {
+                    Items = [],
+                    PageNumber = paginatedRequestDto.PageNumber,
+                    PageSize = paginatedRequestDto.PageSize,
+                    TotalCount = 0
+                };
+            }
+
+            var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
+                currentUserId, projects, "read", "record");
+
+            authorizedProjects = permittedProjects.ToArray();
+            if (!authorizedProjects.Any())
+            {
+                return new PaginatedResponse<QueryRecordViewResponseDto>
+                {
+                    Items = [],
+                    PageNumber = paginatedRequestDto.PageNumber,
+                    PageSize = paginatedRequestDto.PageSize,
+                    TotalCount = 0
+                };
+            }
+        }
+
+        var projectSet = new HashSet<long>(authorizedProjects);
 
         var recordQuery = _context.QueryRecords
             .Where(r => projectSet.Contains(r.ProjectId) && r.OrganizationId == organizationId)
@@ -773,10 +863,10 @@ public class QueryBusiness : IQueryBusiness
         if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
         {
             var authorizedLabelIds = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
-                currentUserId, organizationId, projects, "read record");
+                currentUserId, organizationId, authorizedProjects, "read record");
 
             var authorizedRecordIds = _context.Records
-                .Where(rec => rec.OrganizationId == organizationId && projects.Contains(rec.ProjectId))
+                .Where(rec => rec.OrganizationId == organizationId && authorizedProjects.Contains(rec.ProjectId))
                 .WithAuthorizedLabels(authorizedLabelIds)
                 .Select(rec => rec.Id);
 
@@ -789,7 +879,7 @@ public class QueryBusiness : IQueryBusiness
             _sensitivityLabelService,
             currentUserId,
             organizationId,
-            projects,
+            authorizedProjects,
             isSysAdmin || isOrgAdmin || isProjectAdmin);
 
         return await orderedQuery
