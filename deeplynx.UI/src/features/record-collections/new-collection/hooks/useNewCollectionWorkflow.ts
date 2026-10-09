@@ -7,10 +7,7 @@ import {
   createRecordCollection,
 } from "@/shared/api/recordCollectionServices";
 import { createSensitivityLabelProject } from "@/shared/api/sensitivityLabelsServices";
-import {
-  fullTextSearchPaginated,
-  getMultiProjectRecords,
-} from "@/shared/api/queryServices";
+import { queryBuilder } from "@/shared/api/queryServices";
 import { getRecord } from "@/shared/api/recordServices";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -301,21 +298,14 @@ export function useNewCollectionWorkflow({
 
     setSelectAllSearchedRecordsLoading(true);
     try {
-      const response = query
-        ? await fullTextSearchPaginated(
-            organizationId,
-            query,
-            [projectId],
-            1,
-            -1,
-          )
-        : await getMultiProjectRecords(
-            organizationId,
-            [projectId],
-            true,
-            1,
-            -1,
-          );
+      const response = await queryBuilder(
+        organizationId,
+        [],
+        [projectId],
+        query.trim() || null,
+        1,
+        -1,
+      );
 
       await addNewCollectionRecords(response.items);
     } catch (error) {
@@ -440,21 +430,14 @@ export function useNewCollectionWorkflow({
       setNewCollectionRecordSearchLoading(true);
 
       try {
-        const response = query
-          ? await fullTextSearchPaginated(
-              organizationId,
-              query,
-              [projectId],
-              pageNumber,
-              pageSize,
-            )
-          : await getMultiProjectRecords(
-              organizationId,
-              [projectId],
-              true,
-              pageNumber,
-              pageSize,
-            );
+        const response = await queryBuilder(
+          organizationId,
+          [],
+          [projectId],
+          query.trim() || null,
+          pageNumber,
+          pageSize,
+        );
 
         setNewCollectionRecordSearchResults(response.items);
         setNewCollectionRecordTotalCount(response.totalCount);
