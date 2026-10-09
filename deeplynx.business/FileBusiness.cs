@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using deeplynx.models.ResponseDTOs;
 using Microsoft.AspNetCore.Http;
@@ -30,7 +31,7 @@ public class FileBusiness : IFileControllerBusiness
     private readonly ILogger<FileBusiness> _logger;
     private readonly IEventBusiness _eventBusiness;
     private readonly ITimeLimitedDataProtector _downloadProtector;
-    private readonly IMessageBus _messageBus;
+    private readonly IMessagePublisher _messageBus;
     
     // NOTE: Chunked upload methods currently only support filesystem storage.
     // When Azure/S3 chunked uploads are needed, refactor these methods to 
@@ -47,7 +48,7 @@ public class FileBusiness : IFileControllerBusiness
         ILogger<FileBusiness> logger,
         IEventBusiness eventBusiness,
         IDataProtectionProvider dataProtectionProvider,
-        IMessageBus messageBus)
+        IMessagePublisher messageBus)
     {
         _context = context;
         _factory = factory;

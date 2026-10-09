@@ -9,6 +9,7 @@ using deeplynx.helpers.Cache;
 using deeplynx.helpers.Hubs;
 using deeplynx.helpers.Context;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using deeplynx.models.Configuration;
 using Microsoft.AspNetCore.Http;
@@ -67,7 +68,7 @@ public class ProjectBusinessTests : IntegrationTestBase
     private OlapBusiness _olapBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
-    private Mock<IMessageBus> _messageBus = null!;
+    private Mock<IMessagePublisher> _messageBus = null!;
     private long cid; // class ID
     private long did; // datasource ID
     private long os1;
@@ -170,7 +171,7 @@ public class ProjectBusinessTests : IntegrationTestBase
         _mockTimeseriesLogger = new Mock<ILogger<OlapBusiness>>();
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
         
-        _messageBus = new Mock<IMessageBus>();
+        _messageBus = new Mock<IMessagePublisher>();
 
         _fileBusiness = new FileBusiness(
             Context,
