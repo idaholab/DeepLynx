@@ -1125,12 +1125,29 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     };
   }, [organization?.organizationId, projectId, recordId, selectedInsightModels.queryModelConfigId, selectedInsightModels.uploadModelConfigId, selectedInsightModels.embeddingModelConfigId]);
 
+  // One-off status fetch, plus a short bounded catch-up poll so a job that
+  // was already queued/running elsewhere still has a chance to show live progress.
   useEffect(() => {
     if (!organization?.organizationId || !projectId) return;
 
+    const CATCH_UP_POLL_INTERVAL_MS = 5000;
+    const CATCH_UP_MAX_ATTEMPTS = 3;
     let cancelled = false;
+    let attempts = 0;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-    (async () => {
+    const isEmbeddingComplete = (status: EmbeddingStatusResponseDTO) => {
+      const classesDone =
+        status.class_count === 0 ||
+        status.embedded_class_count >= status.class_count;
+      const relsDone =
+        status.relationship_count === 0 ||
+        status.embedded_relationship_count >= status.relationship_count;
+      return classesDone && relsDone;
+    };
+
+    const poll = async () => {
+      attempts += 1;
       try {
         setIsLoadingOntologyStatus(true);
         const status = await getEmbeddingStatus(
@@ -1139,19 +1156,26 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         );
         if (cancelled) return;
         setOntologyStatus(status);
+
+        if (!isEmbeddingComplete(status) && attempts < CATCH_UP_MAX_ATTEMPTS) {
+          timeoutId = setTimeout(poll, CATCH_UP_POLL_INTERVAL_MS);
+        }
       } catch (error) {
         console.error("Failed to fetch ontology embedding status:", error);
       } finally {
         if (!cancelled) setIsLoadingOntologyStatus(false);
       }
-    })();
+    };
+
+    void poll();
 
     return () => {
       cancelled = true;
+      if (timeoutId) clearTimeout(timeoutId);
     };
   }, [organization?.organizationId, projectId]);
 
-  // Polls only after handleQueueOntologyEmbeddings bumps ontologyPollTrigger.
+  // Polls only after the user actually started an embedding job this session.
   useEffect(() => {
     if (!organization?.organizationId || !projectId) return;
     if (ontologyPollTrigger === 0) return;
