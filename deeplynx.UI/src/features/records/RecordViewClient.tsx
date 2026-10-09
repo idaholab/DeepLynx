@@ -887,6 +887,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
       });
       toast.success(t.translations.LATTICE_QUEUED_SUCCESS);
       setIsRecordInsightEmbedding(true);
+      lastQueuedRecordIdRef.current = recordId;
       setInsightEmbedPollTrigger((n) => n + 1);
     } catch {
       toast.error(t.translations.LATTICE_QUEUE_FAILED);
@@ -927,12 +928,23 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
   const recordEmbedPollRef = useRef<ReturnType<typeof setInterval> | null>(
     null,
   );
+  // Which record a queue action was last fired for — distinct from
+  // insightEmbedPollTrigger (a monotonic counter) so the grace window below
+  // doesn't leak onto a different record navigated to afterward.
+  const lastQueuedRecordIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!organization?.organizationId || !projectId || !recordId) return;
     if (recordClass?.name?.includes("Timeseries")) return;
 
     const POLL_INTERVAL_MS = 5000;
+    // Allow retries because Insight's pipeline-status row may not exist yet
+    // the instant after queueing. Gated on lastQueuedRecordIdRef (not just
+    // insightEmbedPollTrigger > 0) so navigating to a different record right
+    // after queueing one doesn't inherit a stale grace window.
+    const RETRY_MAX_ATTEMPTS = 3;
+    let retryAttemptsRemaining =
+      lastQueuedRecordIdRef.current === recordId ? RETRY_MAX_ATTEMPTS : 0;
     let cancelled = false;
     let isInitial = true;
 
@@ -1040,17 +1052,28 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
           fileId: recordId,
         });
 
-        let pipelineInProgress = false;
+        let pipelineKeepPolling = true;
         try {
           const pipelineStatus = await fetchInsightPipelineStatus({
             organizationId: organization.organizationId as number,
             projectId,
             fileId: recordId
           });
-          pipelineInProgress = pipelineStatus.status == "in_progress";
-          setIsRecordInsightEmbedding(pipelineInProgress);
+          retryAttemptsRemaining = 0; // row exists now; grace no longer applies
+          const isTerminal =
+            pipelineStatus.status === "completed" ||
+            pipelineStatus.status === "failed" ||
+            Boolean(pipelineStatus.error);
+          pipelineKeepPolling = !isTerminal;
+          setIsRecordInsightEmbedding(pipelineStatus.status === "in_progress");
         } catch (error) {
+          // No pipeline-status row yet.
           console.log("No pipeline status exists for this record yet.")
+          if (retryAttemptsRemaining > 0) {
+            retryAttemptsRemaining -= 1;
+          } else {
+            pipelineKeepPolling = false;
+          }
           setIsRecordInsightEmbedding(false);
         }
 
@@ -1071,8 +1094,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
           return;
         }
 
-        // Only keep polling while Insight reports an active pipeline job.
-        if (!pipelineInProgress) {
+        if (!pipelineKeepPolling) {
           if (recordEmbedPollRef.current) {
             clearInterval(recordEmbedPollRef.current);
             recordEmbedPollRef.current = null;
