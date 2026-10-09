@@ -1994,6 +1994,9 @@ export const translations = {
       SENSITIVITY_LABEL_REMOVED: "Sensitivity label removed",
       SENSITIVITY_LABELS: "Sensitivity Labels",
       SENSITIVITY_LABEL: "Sensitivity Label",
+      CONFIRM_REMOVE_SENSITIVITY_LABEL: "Remove sensitivity label?",
+      REMOVE_SENSITIVITY_LABEL_WARNING:
+        'Removing "{name}" may give more users access to this record. Are you sure you want to continue?',
       SERVICE_ACCOUNT: "Service Account",
       SERVICE_ACCOUNTS: "Service Accounts",
       CREATE_SERVICE_ACCOUNT: "Create Service Account",
@@ -4511,6 +4514,9 @@ export const translations = {
       SEND_INVITATIONS: "Enviar invitación(es)",
       SENSITIVITY_LABEL_REMOVED: "Etiqueta de sensibilidad eliminada",
       SENSITIVITY_LABELS: "Etiquetas de sensibilidad",
+      CONFIRM_REMOVE_SENSITIVITY_LABEL: "¿Eliminar etiqueta de sensibilidad?",
+      REMOVE_SENSITIVITY_LABEL_WARNING:
+        'Eliminar "{name}" puede dar a más usuarios acceso a este registro. ¿Estás seguro de que deseas continuar?',
       SERVICE_ACCOUNT: "Cuentas de Servicio",
       SERVICE_ACCOUNTS: "Cuentas de Servicio",
       CREATE_SERVICE_ACCOUNT: "Crear Cuenta de Servicio",

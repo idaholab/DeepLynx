@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { SensitivityLabelsDto } from "@/shared/types/responseDTOs";
 import AddLabelModal from "./AddLabelModal";
+import ConfirmUnattachLabelModal from "./ConfirmUnattachLabelModal";
 import toast from "react-hot-toast";
 import axios from "axios";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
@@ -40,6 +41,11 @@ const LabelButton: React.FC<LabelButtonProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const longestNameRef = useRef<HTMLSpanElement>(null);
   const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
+  const [labelPendingRemoval, setLabelPendingRemoval] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [isRemovingLabel, setIsRemovingLabel] = useState(false);
   const { organization } = useOrganizationSession();
   const { t } = useLanguage();
 
@@ -88,26 +94,22 @@ const LabelButton: React.FC<LabelButtonProps> = ({
     if (!organization?.organizationId) return;
 
     const isSelected = tempSelectedIds.map(String).includes(id);
-    const newSelectionIds = isSelected
-      ? tempSelectedIds.map(String).filter((selectedId) => selectedId !== id)
-      : [...tempSelectedIds.map(String), id];
+
+    if (isSelected) {
+      const label = labels.find((l) => l.id.toString() === id);
+      setLabelPendingRemoval({ id, name: label?.name ?? "" });
+      return;
+    }
+
+    const newSelectionIds = [...tempSelectedIds.map(String), id];
 
     try {
-      if (isSelected) {
-        await unattachSensitivityLabelFromRecord(
-          organization.organizationId as number,
-          projectId,
-          recordId,
-          Number(id),
-        );
-      } else {
-        await attachSensitivityLabelToRecord(
-          organization.organizationId as number,
-          projectId,
-          recordId,
-          Number(id),
-        );
-      }
+      await attachSensitivityLabelToRecord(
+        organization.organizationId as number,
+        projectId,
+        recordId,
+        Number(id),
+      );
     } catch (error) {
       console.error("Error updating sensitivity labels on record:", error);
       toast.error(getApiErrorMessage(error));
@@ -120,6 +122,40 @@ const LabelButton: React.FC<LabelButtonProps> = ({
     if (onSelectionChange) {
       onSelectionChange(newSelectionIds);
     }
+  };
+
+  const confirmRemoveLabel = async () => {
+    if (!organization?.organizationId || !labelPendingRemoval) return;
+
+    const { id } = labelPendingRemoval;
+    const newSelectionIds = tempSelectedIds
+      .map(String)
+      .filter((selectedId) => selectedId !== id);
+
+    setIsRemovingLabel(true);
+    try {
+      await unattachSensitivityLabelFromRecord(
+        organization.organizationId as number,
+        projectId,
+        recordId,
+        Number(id),
+      );
+    } catch (error) {
+      console.error("Error updating sensitivity labels on record:", error);
+      toast.error(getApiErrorMessage(error));
+      setIsRemovingLabel(false);
+      return;
+    }
+
+    setTempSelectedIds(newSelectionIds);
+    setSelectedIds(newSelectionIds);
+
+    if (onSelectionChange) {
+      onSelectionChange(newSelectionIds);
+    }
+
+    setIsRemovingLabel(false);
+    setLabelPendingRemoval(null);
   };
 
   const handleLabelCreated = async (newLabel: SensitivityLabelsDto) => {
@@ -223,6 +259,13 @@ const LabelButton: React.FC<LabelButtonProps> = ({
           setIsLabelModalOpen(false);
         }}
         onLabelCreated={handleLabelCreated}
+      />
+      <ConfirmUnattachLabelModal
+        isOpen={!!labelPendingRemoval}
+        labelName={labelPendingRemoval?.name ?? ""}
+        loading={isRemovingLabel}
+        onClose={() => setLabelPendingRemoval(null)}
+        onConfirm={confirmRemoveLabel}
       />
     </div>
   );

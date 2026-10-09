@@ -6,6 +6,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useState } from "react";
 
 import LabelButton from "@/features/records/components/LabelButton";
+import ConfirmUnattachLabelModal from "@/features/records/components/ConfirmUnattachLabelModal";
 import Tabs from "@/shared/components/Tabs";
 import type {
   SensitivityLabelsDto,
@@ -70,6 +71,8 @@ const RecordTagsPanel: React.FC<Props> = ({
 }) => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState(t.translations.SENSITIVITY_LABELS);
+  const [labelPendingRemoval, setLabelPendingRemoval] =
+    useState<SensitivityLabelsDto | null>(null);
 
   const {
     currentPage: tagPage,
@@ -187,7 +190,7 @@ const RecordTagsPanel: React.FC<Props> = ({
                 <button
                   type="button"
                   className="btn btn-ghost btn-xs text-error gap-1"
-                  onClick={() => onRemoveLabel(label.id as number)}
+                  onClick={() => setLabelPendingRemoval(label)}
                 >
                   <XMarkIcon className="w-3 h-3" />
                   <span className="hidden sm:inline">
@@ -199,6 +202,17 @@ const RecordTagsPanel: React.FC<Props> = ({
           ))
         )}
       </div>
+      <ConfirmUnattachLabelModal
+        isOpen={!!labelPendingRemoval}
+        labelName={labelPendingRemoval?.name ?? ""}
+        onClose={() => setLabelPendingRemoval(null)}
+        onConfirm={() => {
+          if (labelPendingRemoval?.id != null) {
+            onRemoveLabel(labelPendingRemoval.id as number);
+          }
+          setLabelPendingRemoval(null);
+        }}
+      />
     </>
   );
 
