@@ -1,5 +1,6 @@
 using deeplynx.helpers.messaging;
 using deeplynx.interfaces.messaging;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace deeplynx.tests;
 
@@ -19,8 +20,27 @@ public class RabbitMqBusTests : IntegrationTestBase
         _fixture = fixture;
     }
 
-    private RabbitMqBus CreateBus() =>
-        RabbitMqBus.FromUri(_fixture.RabbitMqConnectionString);
+    private RabbitMqBus CreateBus()
+    {
+        // Set up environment variables for the factory
+        var originalUri = Environment.GetEnvironmentVariable("RABBITMQ_URI");
+        Environment.SetEnvironmentVariable("RABBITMQ_URI", _fixture.RabbitMqConnectionString);
+
+        try
+        {
+            // Use the factory to create the bus
+            var services = new ServiceCollection();
+            services.AddNexusMessaging();
+            var provider = services.BuildServiceProvider();
+
+            return provider.GetRequiredService<RabbitMqBus>();
+        }
+        finally
+        {
+            // Restore original value
+            Environment.SetEnvironmentVariable("RABBITMQ_URI", originalUri);
+        }
+    }
 
     private static async Task<T> AwaitOrTimeout<T>(Task<T> task, int seconds = 5)
     {
