@@ -10,7 +10,7 @@ import { createSensitivityLabelProject } from "@/shared/api/sensitivityLabelsSer
 import { queryBuilder } from "@/shared/api/queryServices";
 import { getRecord } from "@/shared/api/recordServices";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
 import {
   NewCollectionSelectedRecord,
@@ -92,6 +92,7 @@ export function useNewCollectionWorkflow({
   const [submittedRecordSearchTerm, setSubmittedRecordSearchTerm] = useState("");
   const [selectAllSearchedRecordsLoading, setSelectAllSearchedRecordsLoading] =
     useState(false);
+  const newCollectionRecordSearchFailedRef = useRef(false);
   const [enrichingSelectedRecordIds, setEnrichingSelectedRecordIds] = useState<
     number[]
   >([]);
@@ -441,8 +442,12 @@ export function useNewCollectionWorkflow({
 
         setNewCollectionRecordSearchResults(response.items);
         setNewCollectionRecordTotalCount(response.totalCount);
+        newCollectionRecordSearchFailedRef.current = false;
       } catch (error) {
         console.error("Failed to search records:", error);
+        newCollectionRecordSearchFailedRef.current = true;
+        setNewCollectionRecordSearchResults([]);
+        setNewCollectionRecordTotalCount(0);
         showToast(
           "error",
           t.translations.RECORD_COLLECTIONS_FAILED_SEARCH_RECORDS,
@@ -476,6 +481,7 @@ export function useNewCollectionWorkflow({
         overrideTerm ?? newCollectionRecordSearchTerm
       ).trim();
 
+      newCollectionRecordSearchFailedRef.current = false;
       setSubmittedRecordSearchTerm(query);
       setNewCollectionRecordPage(1);
 
@@ -519,7 +525,8 @@ export function useNewCollectionWorkflow({
       newCollectionStep !== "Records" ||
       newCollectionRecordSearchTerm.trim() ||
       newCollectionRecordSearchResults.length > 0 ||
-      newCollectionRecordSearchLoading
+      newCollectionRecordSearchLoading ||
+      newCollectionRecordSearchFailedRef.current
     ) {
       return;
     }
