@@ -928,9 +928,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
   const recordEmbedPollRef = useRef<ReturnType<typeof setInterval> | null>(
     null,
   );
-  // Which record a queue action was last fired for — distinct from
-  // insightEmbedPollTrigger (a monotonic counter) so the grace window below
-  // doesn't leak onto a different record navigated to afterward.
+  // Which record a queue action was last fired for.
   const lastQueuedRecordIdRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -938,10 +936,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     if (recordClass?.name?.includes("Timeseries")) return;
 
     const POLL_INTERVAL_MS = 5000;
-    // Allow retries because Insight's pipeline-status row may not exist yet
-    // the instant after queueing. Gated on lastQueuedRecordIdRef (not just
-    // insightEmbedPollTrigger > 0) so navigating to a different record right
-    // after queueing one doesn't inherit a stale grace window.
+    // Allow retries because Insight's pipeline-status row may not exist yet the instant after queueing. 
+    // Gated on lastQueuedRecordIdRef so navigating to a different record after queueing one doesn't inherit a stale retry count.
     const RETRY_MAX_ATTEMPTS = 3;
     let retryAttemptsRemaining =
       lastQueuedRecordIdRef.current === recordId ? RETRY_MAX_ATTEMPTS : 0;
