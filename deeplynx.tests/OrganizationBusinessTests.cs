@@ -32,6 +32,7 @@ public class OrganizationBusinessTests : IntegrationTestBase
     private ObjectStorageBusiness _objectStorageBusiness = null!;
     private INotificationBusiness _notificationBusiness = null!;
     private OrganizationBusiness _organizationBusiness = null!;
+    private Mock<IProjectBusiness> _mockProjectBusiness = null!;
     private RoleBusiness _roleBusiness = null!;
     private Mock<IFileBusiness> _mockFileAzureBusiness;
     private EncryptionHelper _encryptionHelper = null!;
@@ -69,8 +70,10 @@ public class OrganizationBusinessTests : IntegrationTestBase
 
         // org business and dependencies
         _mockLoggerOrg = new Mock<ILogger<OrganizationBusiness>>();
+        _mockProjectBusiness = new Mock<IProjectBusiness>();
         _organizationBusiness = new OrganizationBusiness(
-            Context, _eventBusiness, _roleBusiness, _mockLoggerOrg.Object, _objectStorageBusiness);
+            Context, _eventBusiness, _roleBusiness, _mockLoggerOrg.Object, _objectStorageBusiness,
+            _mockProjectBusiness.Object);
     }
 
     #region OrganizationResponseDto Tests
@@ -1417,6 +1420,60 @@ public class OrganizationBusinessTests : IntegrationTestBase
             () => _organizationBusiness.RemoveUserFromOrganization(oid, uid2));
 
         Assert.Contains($"User with id {uid2} not found in Org with id {oid}", exception.Message);
+    }
+
+    [Fact]
+    public async Task RemoveUserFromOrganization_RemovesUserFromEveryProjectInThatOrg()
+    {
+        // Arrange: two projects in oid that uid belongs to, one project in a different org
+        var project1 = new Project
+        {
+            Name = "Org Project 1",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            LastUpdatedBy = uid,
+            OrganizationId = oid
+        };
+        var project2 = new Project
+        {
+            Name = "Org Project 2",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            LastUpdatedBy = uid,
+            OrganizationId = oid
+        };
+        var otherOrgProject = new Project
+        {
+            Name = "Other Org Project",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            LastUpdatedBy = uid,
+            OrganizationId = oid2
+        };
+        Context.Projects.AddRange(project1, project2, otherOrgProject);
+        await Context.SaveChangesAsync();
+
+        Context.ProjectMembers.AddRange(
+            new ProjectMember { ProjectId = project1.Id, UserId = uid },
+            new ProjectMember { ProjectId = project2.Id, UserId = uid },
+            new ProjectMember { ProjectId = otherOrgProject.Id, UserId = uid });
+        await Context.SaveChangesAsync();
+
+        // Act
+        var result = await _organizationBusiness.RemoveUserFromOrganization(oid, uid);
+
+        // Assert
+        Assert.True(result);
+
+        // removed from both projects within oid, bypassing the normal removal guards
+        _mockProjectBusiness.Verify(
+            x => x.RemoveMemberFromProject(project1.Id, uid, null, null),
+            Times.Once);
+        _mockProjectBusiness.Verify(
+            x => x.RemoveMemberFromProject(project2.Id, uid, null, null),
+            Times.Once);
+
+        // never touched the project belonging to a different organization
+        _mockProjectBusiness.Verify(
+            x => x.RemoveMemberFromProject(otherOrgProject.Id, It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<long?>()),
+            Times.Never);
     }
 
     #endregion
