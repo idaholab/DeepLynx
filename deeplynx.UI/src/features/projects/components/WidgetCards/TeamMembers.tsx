@@ -11,6 +11,7 @@ import Link from "next/link";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 import { paths } from "@/core/router/paths";
+import { ProjectAdminRoute } from "@/shared/rbac/RBACComponents";
 
 const TeamMembersWidget: React.FC = () => {
   const [users, setUsers] = useState<ProjectMemberResponseDto[]>([]);
@@ -40,8 +41,10 @@ const TeamMembersWidget: React.FC = () => {
     id: user.memberId,
     name: user.name,
     email: user.email,
-    role: user.isProjectAdmin ? "Admin" : user.role ?? t.translations.NOT_AVAILABLE,
-    type: 'user'
+    role: user.isProjectAdmin
+      ? "Admin"
+      : (user.role ?? t.translations.NOT_AVAILABLE),
+    type: "user",
   }));
 
   const teamMemberColumns: Column<ProjectMemberResponseDto>[] = [
@@ -73,16 +76,16 @@ const TeamMembersWidget: React.FC = () => {
   ];
 
   const {
-  currentPage,
-  pageSize,
-  paginatedItems,
-  totalPages,
-  setCurrentPage,
-  setPageSize,
-} = useLocalPagination({
-  items: teamMemberRows,
-  initialPageSize: 4,
-});
+    currentPage,
+    pageSize,
+    paginatedItems,
+    totalPages,
+    setCurrentPage,
+    setPageSize,
+  } = useLocalPagination({
+    items: teamMemberRows,
+    initialPageSize: 4,
+  });
 
   return (
     <div className="card">
@@ -91,20 +94,19 @@ const TeamMembersWidget: React.FC = () => {
           <h2 className="card-title flex items-center">
             {t.translations.TEAM_MEMBERS}
           </h2>
-          <Link
-            href={paths.projectManagement({
-              orgId: organization?.organizationId ?? "",
-              projectId: project?.projectId ?? "",
-            })}
-            className="btn btn-outline btn-secondary"
-          >
-            {t.translations.MANAGE}
-          </Link>
+          <ProjectAdminRoute>
+            <Link
+              href={paths.projectManagement({
+                orgId: organization?.organizationId ?? "",
+                projectId: project?.projectId ?? "",
+              })}
+              className="btn btn-outline btn-secondary"
+            >
+              {t.translations.MANAGE}
+            </Link>
+          </ProjectAdminRoute>
         </div>
-        <GenericTable
-          columns={teamMemberColumns}
-          data={paginatedItems}
-        />
+        <GenericTable columns={teamMemberColumns} data={paginatedItems} />
         <div className="mt-2 flex justify-end">
           <PaginationControls
             currentPage={currentPage}
@@ -117,5 +119,5 @@ const TeamMembersWidget: React.FC = () => {
       </div>
     </div>
   );
-}
+};
 export default TeamMembersWidget;
