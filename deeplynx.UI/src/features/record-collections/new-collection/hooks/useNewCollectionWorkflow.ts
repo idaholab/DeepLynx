@@ -13,7 +13,7 @@ import {
 } from "@/shared/api/queryServices";
 import { getRecord } from "@/shared/api/recordServices";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
 import {
   NewCollectionSelectedRecord,
@@ -95,6 +95,7 @@ export function useNewCollectionWorkflow({
   const [submittedRecordSearchTerm, setSubmittedRecordSearchTerm] = useState("");
   const [selectAllSearchedRecordsLoading, setSelectAllSearchedRecordsLoading] =
     useState(false);
+  const hasAttemptedInitialRecordSearchRef = useRef(false);
   const [enrichingSelectedRecordIds, setEnrichingSelectedRecordIds] = useState<
     number[]
   >([]);
@@ -466,6 +467,7 @@ export function useNewCollectionWorkflow({
           "toast-top toast-center",
         );
       } finally {
+        hasAttemptedInitialRecordSearchRef.current = true;
         setNewCollectionRecordSearchLoading(false);
       }
     },
@@ -536,7 +538,8 @@ export function useNewCollectionWorkflow({
       newCollectionStep !== "Records" ||
       newCollectionRecordSearchTerm.trim() ||
       newCollectionRecordSearchResults.length > 0 ||
-      newCollectionRecordSearchLoading
+      newCollectionRecordSearchLoading ||
+      hasAttemptedInitialRecordSearchRef.current
     ) {
       return;
     }
@@ -549,6 +552,11 @@ export function useNewCollectionWorkflow({
     newCollectionRecordSearchTerm,
     newCollectionRecordSearchLoading,
   ]);
+
+  useEffect(() => {
+    if (newCollectionStep === "Records") return;
+    hasAttemptedInitialRecordSearchRef.current = false;
+  }, [newCollectionStep]);
 
   const handleCreateCollection = async () => {
     const name = newCollectionName.trim();
