@@ -449,16 +449,20 @@ export default function AddEdgeModal({
                         </option>
                       ))}
                     </select>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setIsCreatingRelationshipForm((prev) => !prev)
-                      }
-                      className="btn btn-outline btn-square flex-shrink-0"
-                      title={t.translations.CREATE_RELATIONSHIP}
+                    <div
+                      className="tooltip tooltip-bottom tooltip-primary text-xs"
+                      data-tip={t.translations.CREATE_RELATIONSHIP}
                     >
-                      <PlusIcon className="h-4 w-4" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setIsCreatingRelationshipForm((prev) => !prev)
+                        }
+                        className="btn btn-outline btn-square flex-shrink-0"
+                      >
+                        <PlusIcon className="size-6" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Inline create form */}
