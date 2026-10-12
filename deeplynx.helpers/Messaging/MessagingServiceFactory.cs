@@ -12,6 +12,7 @@ public static class MessagingServiceFactory
     public const string RabbitMqUriVariable = "RABBITMQ_URI";
     public const string EventBridgeBusNameVariable = "EVENTBRIDGE_BUS_NAME";
     public const string EventBridgeSourceVariable = "EVENTBRIDGE_SOURCE";
+    public const string EventBridgeEndpointUrlVariable = "EVENTBRIDGE_ENDPOINT_URL";
 
     public static IServiceCollection AddNexusMessaging(this IServiceCollection services)
     {
@@ -72,9 +73,34 @@ public static class MessagingServiceFactory
     {
         var busName = Environment.GetEnvironmentVariable(EventBridgeBusNameVariable);
         var source = Environment.GetEnvironmentVariable(EventBridgeSourceVariable);
+        var endpointUrl = Environment.GetEnvironmentVariable(EventBridgeEndpointUrlVariable);
+        var logger = sp.GetRequiredService<ILogger<EventBridgeBus>>();
 
-        // Use AWS SDK default credential resolution (env vars, profiles, IAM roles)
-        var client = new AmazonEventBridgeClient();
+        AmazonEventBridgeClient client;
+        try
+        {
+            var config = new Amazon.EventBridge.AmazonEventBridgeConfig();
+
+            // Support for local EventBridge (LocalStack, etc.)
+            if (!string.IsNullOrWhiteSpace(endpointUrl))
+            {
+                logger.LogInformation($"Configuring EventBridge client with endpoint: {endpointUrl}");
+                config.ServiceURL = endpointUrl;
+                config.AuthenticationRegion = Environment.GetEnvironmentVariable("AWS_REGION") ?? "us-east-1";
+            }
+
+            client = new AmazonEventBridgeClient(config);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to create EventBridge client. For local development with LocalStack, set EVENTBRIDGE_ENDPOINT_URL, AWS_ACCESS_KEY_ID=test, AWS_SECRET_ACCESS_KEY=test. Or set MESSAGING_PROVIDER=none to disable messaging.");
+            throw new InvalidOperationException(
+                "Failed to create EventBridge client. " +
+                "For local development: set EVENTBRIDGE_ENDPOINT_URL (e.g., http://localhost:4566) and dummy AWS credentials. " +
+                "For production: ensure AWS credentials are configured. " +
+                "Or set MESSAGING_PROVIDER=none to disable messaging.",
+                ex);
+        }
 
         return new EventBridgeBus(
             client,
