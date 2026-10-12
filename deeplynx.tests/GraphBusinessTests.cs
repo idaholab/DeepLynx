@@ -26,7 +26,6 @@ public class GraphBusinessTests : IntegrationTestBase
     private Mock<ILogger<NotificationBusiness>> _mockNotificationLogger = null!;
     private Mock<IFileBusinessFactory> _mockFileBusinessFactory = null!;
     private Mock<IObjectStorageBusiness> _mockObjectStorageBusiness = null!;
-    private Mock<IOrganizationBusiness> _mockOrganizationBusiness = null!;
     private Mock<IRecordBusiness> _mockRecordBusiness = null!;
     private Mock<IAdminService> _mockAdminService = null!;
     private Mock<IRelationshipBusiness> _mockRelationshipBusiness = null!;
@@ -73,7 +72,6 @@ public class GraphBusinessTests : IntegrationTestBase
         _bulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _bulkCopyUpsertExecutor);
 
-        _mockOrganizationBusiness = new Mock<IOrganizationBusiness>();
         _sensitivityLabelService = new SensitivityLabelService(Context);
 
         _graphBusiness = new GraphBusiness(Context, _eventBusiness, _sensitivityLabelService);
@@ -91,7 +89,8 @@ public class GraphBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object, _classBusiness,
             _mockRoleBusiness.Object, _dataSourceBusiness,
-            _mockObjectStorageBusiness.Object, _eventBusiness, _mockOrganizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object);
+            _mockObjectStorageBusiness.Object, _eventBusiness, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            new UserBusiness(Context));
     }
 
     protected override async Task SeedTestDataAsync()
@@ -1123,18 +1122,6 @@ public class GraphBusinessTests : IntegrationTestBase
         Context.SensitivityLabels.Add(label);
         await Context.SaveChangesAsync();
 
-        // Gate "read record" on this label (with no UserSensitivityLabel grant to uid1) so that
-        // a non-admin member needs an explicit grant to access records carrying it.
-        Context.SensitivityLabelPermissions.Add(new SensitivityLabelPermission
-        {
-            LabelId = label.Id,
-            Action = "read record",
-            Name = "read record",
-            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
-            IsArchived = false
-        });
-        await Context.SaveChangesAsync();
-
         var labeledRecord = await Context.Records
             .Include(r => r.Labels)
             .FirstAsync(r => r.Id == record3Id);
@@ -1187,18 +1174,7 @@ public class GraphBusinessTests : IntegrationTestBase
         Context.SensitivityLabels.Add(label);
         await Context.SaveChangesAsync();
 
-        // Gate "read record" on this label (with no UserSensitivityLabel grant to uid1) so that
-        // a non-admin member needs an explicit grant to access records carrying it.
-        Context.SensitivityLabelPermissions.Add(new SensitivityLabelPermission
-        {
-            LabelId = label.Id,
-            Action = "read record",
-            Name = "read record",
-            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
-            IsArchived = false
-        });
-        await Context.SaveChangesAsync();
-
+        // No SensitivityLabelGrant for uid1, so the label is ungranted and access is denied by default.
         var rootRecord = await Context.Records
             .Include(r => r.Labels)
             .FirstAsync(r => r.Id == record1Id);

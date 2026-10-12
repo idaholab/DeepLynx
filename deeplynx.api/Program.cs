@@ -8,6 +8,7 @@ using deeplynx.helpers.BigData;
 using deeplynx.helpers.ExceptionHandlers;
 using deeplynx.helpers.Hubs;
 using deeplynx.helpers.Json;
+using deeplynx.helpers.messaging;
 using deeplynx.interfaces;
 using deeplynx.api.Routing;
 using deeplynx.api.Services;
@@ -184,7 +185,7 @@ try
         // // If running multiple server instances behind a load balancer, state must be shared
         // .PersistKeysToFileSystem(new DirectoryInfo(@"/shared/keys"))
         // // or .PersistKeysToAzureBlobStorage(...), .PersistKeysToStackExchangeRedis(...), etc.
-        // .SetApplicationName("Nexus");
+        // .SetApplicationName("Nexus");    
 
     /*
     ╔════════════════════════════╗
@@ -249,8 +250,7 @@ try
     builder.Services.AddTransient<IGroupBusiness, GroupBusiness>();
     builder.Services.AddTransient<IRoleBusiness, RoleBusiness>();
     builder.Services.AddTransient<ISensitivityLabelBusiness, SensitivityLabelBusiness>();
-    builder.Services.AddTransient<IUserSensitivityLabelBusiness, UserSensitivityLabelBusiness>();
-    builder.Services.AddTransient<IGroupSensitivityLabelBusiness, GroupSensitivityLabelBusiness>();
+    builder.Services.AddTransient<ISensitivityLabelGrantBusiness, SensitivityLabelGrantBusiness>();
     builder.Services.AddTransient<IMaintenanceBusiness, MaintenanceBusiness>();
     builder.Services.AddTransient<IPermissionBusiness, PermissionBusiness>();
     builder.Services.AddTransient<IProjectRolePermissionService, ProjectRolePermissionService>();
@@ -274,6 +274,8 @@ try
 
     builder.Services.AddGrpc().AddFlightServer<NexusFlightServer>();
     builder.Services.AddGrpcReflection();
+
+    builder.Services.AddNexusMessaging();
 
     /*
     ╔════════════════════════════╗
@@ -343,8 +345,8 @@ try
         app.UseAuthentication(); // Must be first
         app.UseMiddleware<UserContextMiddleware>(); // Second - sets UserId/Email/OrganizationId
         app.UseMiddleware<FeatureFlagMiddleware>();
-        app.UseMiddleware<SensitivityMiddleware>(); // Third - sensitivity labels take precedence over RBAC
-        app.UseMiddleware<AuthMiddleware>(); // Fourth
+        app.UseMiddleware<AuthMiddleware>();
+        app.UseMiddleware<SensitivityMiddleware>();
         app.UseAuthorization(); // Fifth
     }
 
@@ -431,6 +433,7 @@ try
     }
 
     app.Run();
+    
 }
 // ignore entity framework aborting in design. See https://github.com/dotnet/efcore/issues/29923
 catch (Exception ex) when (ex is not HostAbortedException && ex.Source != "Microsoft.EntityFrameworkCore.Design")

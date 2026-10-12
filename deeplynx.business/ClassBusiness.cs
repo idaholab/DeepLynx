@@ -273,6 +273,9 @@ public class ClassBusiness : IClassBusiness
         long? projectId,
         List<CreateClassRequestDto> classes)
     {
+        foreach (var dto in classes)
+            ValidationHelper.ValidateModel(dto);
+
         // Bulk insert into classes; if there is a name collision, update the description and uuid if present
         var sql = projectId.HasValue
             ? @"
@@ -367,6 +370,8 @@ public class ClassBusiness : IClassBusiness
         long classId,
         UpdateClassRequestDto dto)
     {
+        ValidationHelper.ValidateModel(dto);
+
         var query = _context.Classes
             .Where(c => c.Id == classId && c.OrganizationId == organizationId);
 

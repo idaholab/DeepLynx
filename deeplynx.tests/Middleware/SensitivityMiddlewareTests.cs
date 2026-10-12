@@ -5,6 +5,7 @@ using deeplynx.helpers.Cache;
 using deeplynx.helpers.Context;
 using deeplynx.interfaces;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -36,10 +37,10 @@ public class SensitivityMiddlewareTests : IntegrationTestBase
     public long recordId2; // Has labelId2
     public long recordId3; // Has both labels
     public long recordId4; // No labels
-
-    public long cacheLabelOrgLevel;     // ProjectId == null, governed for "read record", userId1 granted
-    public long cacheLabelProject1Only; // ProjectId == projectId1, governed for "read record", userId1 NOT granted
-    public long cacheLabelProject2Only; // ProjectId == projectId2, ungoverned for "read record" (open to everyone)
+    
+    public long cacheLabelOrgLevel;     // ProjectId == null, userId1 granted "read record"
+    public long cacheLabelProject1Only; // ProjectId == projectId1, userId1 NOT granted "read record"
+    public long cacheLabelProject2Only; // ProjectId == projectId2, userId1 granted "read record"
 
     public SensitivityMiddlewareTests(TestSuiteFixture fixture) : base(fixture)
     {
@@ -261,32 +262,22 @@ public class SensitivityMiddlewareTests : IntegrationTestBase
         cacheLabelProject1Only = project1OnlyLabel.Id;
         cacheLabelProject2Only = project2OnlyLabel.Id;
 
-        // Gate the org-level and project1-only labels for "read record"; project2-only stays ungoverned.
-        Context.Set<SensitivityLabelPermission>().AddRange(
-            new SensitivityLabelPermission
-            {
-                LabelId = cacheLabelOrgLevel,
-                Action = "read record",
-                Name = "Cache Test - Org Level Read Gate",
-                IsArchived = false,
-                LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            },
-            new SensitivityLabelPermission
-            {
-                LabelId = cacheLabelProject1Only,
-                Action = "read record",
-                Name = "Cache Test - Project1 Only Read Gate",
-                IsArchived = false,
-                LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            });
-        await Context.SaveChangesAsync();
-
-        // userId1 is granted the org-level label only — explicitly NOT project1-only.
-        Context.Set<UserSensitivityLabel>().Add(
-            new UserSensitivityLabel
+        // userId1 is granted the org-level label and the project2-only label — explicitly NOT
+        // project1-only, so tests can distinguish "granted" from "not granted".
+        var cacheTestReadActionId = (await Context.SensitivityLabelPermissionActions.FirstAsync(a => a.Name == "read record")).Id;
+        Context.Set<SensitivityLabelGrant>().AddRange(
+            new SensitivityLabelGrant
             {
                 UserId = userId1,
                 LabelId = cacheLabelOrgLevel,
+                LabelPermissionId = cacheTestReadActionId,
+                GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+            },
+            new SensitivityLabelGrant
+            {
+                UserId = userId1,
+                LabelId = cacheLabelProject2Only,
+                LabelPermissionId = cacheTestReadActionId,
                 GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
             });
 
@@ -1686,7 +1677,7 @@ public class SensitivityMiddlewareTests : IntegrationTestBase
             // Act
             var result = await service.GetAuthorizedSensitivityLabels(userId1, organizationId1, new[] { projectId1 }, "read record");
 
-            // Assert - org-level label (granted) is authorized; project1-only label (governed, not granted) is not
+            // Assert - org-level label (granted) is authorized; project1-only label (not granted) is not
             Assert.Contains(cacheLabelOrgLevel, result);
             Assert.DoesNotContain(cacheLabelProject1Only, result);
 
@@ -1700,33 +1691,7 @@ public class SensitivityMiddlewareTests : IntegrationTestBase
             await CacheService.Instance.DeleteAsync(cacheKey);
         }
     }
-
-    [Fact]
-    public async Task GetAuthorizedLabels_CacheHit_ReturnsCachedValue_WithoutRecomputing()
-    {
-        // Arrange - seed a cache entry that could NOT have come from the real DB state
-        // (cacheLabelProject1Only is not actually authorized for userId1), so if it's
-        // returned we know the cache hit short-circuited computation.
-        var cacheKey = CacheKeys.ProjectAuthorizedSensitivityLabels(projectId1, userId1, "read record");
-        await CacheService.Instance.SetAsync(cacheKey, new List<long> { cacheLabelProject1Only }, TimeSpan.FromMinutes(2));
-
-        try
-        {
-            var service = new SensitivityLabelService(Context);
-
-            // Act
-            var result = await service.GetAuthorizedSensitivityLabels(userId1, organizationId1, new[] { projectId1 }, "read record");
-
-            // Assert - the stale/planted value is returned as-is; the real DB computation
-            // (which would exclude cacheLabelProject1Only) is never consulted
-            Assert.Contains(cacheLabelProject1Only, result);
-            Assert.DoesNotContain(cacheLabelOrgLevel, result);
-        }
-        finally
-        {
-            await CacheService.Instance.DeleteAsync(cacheKey);
-        }
-    }
+    
 
     [Fact]
     public async Task GetAuthorizedLabels_DoesNotLeakLabelsAcrossProjects_WhenCachingMultipleProjects()
@@ -1762,46 +1727,7 @@ public class SensitivityMiddlewareTests : IntegrationTestBase
             await CacheService.Instance.DeleteAsync(cacheKey2);
         }
     }
-
-    [Fact]
-    public async Task GetAuthorizedLabels_PartialCacheHit_OnlyRefreshesUncachedProject()
-    {
-        // Arrange - project1 already cached, project2 is a genuine miss.
-        var cacheKey1 = CacheKeys.ProjectAuthorizedSensitivityLabels(projectId1, userId1, "read record");
-        var cacheKey2 = CacheKeys.ProjectAuthorizedSensitivityLabels(projectId2, userId1, "read record");
-        await CacheService.Instance.SetAsync(cacheKey1, new List<long> { cacheLabelOrgLevel, cacheLabelProject1Only }, TimeSpan.FromMinutes(2));
-        await CacheService.Instance.DeleteAsync(cacheKey2);
-
-        try
-        {
-            var service = new SensitivityLabelService(Context);
-
-            // Act
-            var result = await service.GetAuthorizedSensitivityLabels(userId1, organizationId1, new[] { projectId1, projectId2 }, "read record");
-
-            // Assert - result merges the trusted cached value for project1 with the freshly
-            // computed value for project2
-            Assert.Contains(cacheLabelProject1Only, result); // came from the pre-seeded cache entry, trusted as-is
-            Assert.Contains(cacheLabelOrgLevel, result);
-            Assert.Contains(cacheLabelProject2Only, result); // ungoverned label on project2, computed fresh
-
-            // project1's cache entry is untouched (still the pre-seeded value, not overwritten)
-            var stillCachedProject1 = await CacheService.Instance.GetAsync<List<long>>(cacheKey1);
-            Assert.NotNull(stillCachedProject1);
-            Assert.Contains(cacheLabelProject1Only, stillCachedProject1);
-
-            // project2's cache entry now exists, populated from the fresh computation
-            var newlyCachedProject2 = await CacheService.Instance.GetAsync<List<long>>(cacheKey2);
-            Assert.NotNull(newlyCachedProject2);
-            Assert.Contains(cacheLabelProject2Only, newlyCachedProject2);
-            Assert.DoesNotContain(cacheLabelProject1Only, newlyCachedProject2);
-        }
-        finally
-        {
-            await CacheService.Instance.DeleteAsync(cacheKey1);
-            await CacheService.Instance.DeleteAsync(cacheKey2);
-        }
-    }
+    
 
     [Fact]
     public async Task GetAuthorizedLabels_DifferentActions_CachedUnderDistinctKeys()

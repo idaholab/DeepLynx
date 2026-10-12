@@ -17,24 +17,24 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "next/navigation": [
+        "./src/compat/next-navigation.tsx"
+      ],
+      "next/link": [
+        "./src/compat/next-link.tsx"
+      ],
+      "next/image": [
+        "./src/compat/next-image.tsx"
       ]
     }
   },
   "include": [
-    "next-env.d.ts",
     "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    "src/app/(home)/components/WidgetCards",
-    ".next/dev/types/**/*.ts"
+    "**/*.tsx"
   ],
   "exclude": [
     "node_modules"

@@ -4,6 +4,7 @@ using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.Http;
 using Moq;
@@ -74,6 +75,8 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
     private Mock<IProvenanceBusiness> _provenanceBusiness = null!;
     private ISensitivityLabelService _sensitivityLabelService = null!;
     private const string CsvHeaders = "timestamp,sensor_id,value,temperature,pressure";
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
+    private Mock<IMessagePublisher> _messageBus = null!;
 
 
     public FileFileSystemBusinessTests(TestSuiteFixture fixture) : base(fixture)
@@ -106,7 +109,6 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
         _mockRecordLogger = new Mock<ILogger<RecordBusiness>>();
         _insightBusiness = new Mock<IInsightBusiness>();
 
-
         _edgeBusiness = new Mock<IEdgeBusiness>();
         _sensitivityLabelService = new SensitivityLabelService(Context);
         _provenanceBusiness = new Mock<IProvenanceBusiness>();
@@ -121,7 +123,7 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
         _notificationBusiness = null!;
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
         _notificationBusiness = new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
 
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
@@ -156,7 +158,7 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
         _userBusiness = new UserBusiness(Context);
         _dataSourceBusiness = new DataSourceBusiness(Context, _edgeBusiness.Object,
             _recordBusiness, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
 
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
 
@@ -164,6 +166,8 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
             _mockRecordBusiness.Object, protectProvider);
 
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
+        
+        _messageBus = new Mock<IMessagePublisher>();
 
         _realFileBusiness = new FileBusiness(
             Context,
@@ -176,7 +180,8 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
+            protectProvider,
+            _messageBus.Object
         );
 
     }

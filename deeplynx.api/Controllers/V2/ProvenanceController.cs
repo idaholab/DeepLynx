@@ -51,21 +51,8 @@ public class ProvenanceController : ControllerBase
         long projectId,
         long provenanceRecordId)
     {
-        try
-        {
-            var provenanceRecord = await _provenanceBusiness.GetProvenanceRecord(provenanceRecordId);
-            return Ok(provenanceRecord);
-        }
-        catch (KeyNotFoundException exc)
-        {
-            return NotFound(exc.Message);
-        }
-        catch (Exception exc)
-        {
-            var message = $"An error occurred while retrieving provenance record {provenanceRecordId}: {exc}";
-            _logger.LogError(message);
-            return StatusCode(StatusCodes.Status500InternalServerError, message);
-        }
+        var provenanceRecord = await _provenanceBusiness.GetProvenanceRecord(provenanceRecordId);
+        return Ok(provenanceRecord);
     }
 
     /// <summary>
@@ -83,21 +70,8 @@ public class ProvenanceController : ControllerBase
         long projectId,
         long recordId)
     {
-        try
-        {
-            var history = await _provenanceBusiness.GetProvenanceHistory(recordId);
-            return Ok(history);
-        }
-        catch (KeyNotFoundException exc)
-        {
-            return NotFound(exc.Message);
-        }
-        catch (Exception exc)
-        {
-            var message = $"An error occurred while retrieving provenance history for record {recordId}: {exc}";
-            _logger.LogError(message);
-            return StatusCode(StatusCodes.Status500InternalServerError, message);
-        }
+        var history = await _provenanceBusiness.GetProvenanceHistory(recordId);
+        return Ok(history);
     }
 
     /// <summary>

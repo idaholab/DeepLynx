@@ -30,6 +30,7 @@ public class RecordCollectionBusinessTests : IntegrationTestBase
     private SensitivityLabelService _sensitivityLabelService = null!;
     private TagBusiness _tagBusiness = null!;
     private BulkCopyUpsertExecutor _bulkCopyUpsertExecutor = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
 
     private long _archivedCollectionId;
     private long _archivedRecordId;
@@ -63,7 +64,7 @@ public class RecordCollectionBusinessTests : IntegrationTestBase
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _bulkCopyUpsertExecutor);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _sensitivityLabelService = new SensitivityLabelService(Context);
         _recordCollectionBusiness = new RecordCollectionBusiness(
             Context,
@@ -179,27 +180,8 @@ public class RecordCollectionBusinessTests : IntegrationTestBase
         _labelId = label1.Id;
         _labelId2 = label2.Id;
 
-        // Gate "read record" on label1 and label2 (with no UserSensitivityLabel grant to _userId) so
-        // that, matching the old role/permission model's default-deny behavior, a non-admin user
-        // needs an explicit grant to access records/collections carrying either label.
-        Context.SensitivityLabelPermissions.AddRange(
-            new SensitivityLabelPermission
-            {
-                LabelId = _labelId,
-                Action = "read record",
-                Name = "read record",
-                LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
-                IsArchived = false
-            },
-            new SensitivityLabelPermission
-            {
-                LabelId = _labelId2,
-                Action = "read record",
-                Name = "read record",
-                LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
-                IsArchived = false
-            });
-        await Context.SaveChangesAsync();
+        // No SensitivityLabelGrant for _userId on label1/label2, so both labels are ungranted
+        // and access to records/collections carrying either is denied by default.
 
         var record1 = new Record
         {
@@ -1455,6 +1437,68 @@ public class RecordCollectionBusinessTests : IntegrationTestBase
         Assert.Equal("updated description", result.Description);
         Assert.Equal("updated", JsonNode.Parse(result.Properties)?["status"]?.GetValue<string>());
         Assert.Equal(_userId, result.LastUpdatedBy);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task UpdateRecordCollection_RejectsEmptyOrWhitespaceName(string invalidName)
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Name = invalidName
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _recordCollectionBusiness.UpdateRecordCollection(
+                _userId, _organizationId, _projectId, _collectionId, dto));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task UpdateRecordCollection_RejectsEmptyOrWhitespaceDescription(string invalidDescription)
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Description = invalidDescription
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _recordCollectionBusiness.UpdateRecordCollection(
+                _userId, _organizationId, _projectId, _collectionId, dto));
+    }
+
+    [Fact]
+    public async Task UpdateRecordCollection_NullNameAndDescription_LeavesExistingValuesUnchanged()
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Name = null,
+            Description = null
+        };
+
+        var result = await _recordCollectionBusiness.UpdateRecordCollection(
+            _userId, _organizationId, _projectId, _collectionId, dto);
+
+        Assert.Equal("Active Collection", result.Name);
+        Assert.Equal("active collection", result.Description);
+    }
+
+    [Fact]
+    public async Task UpdateRecordCollection_ValidNameAndDescription_UpdatesSuccessfully()
+    {
+        var dto = new UpdateRecordCollectionRequestDto
+        {
+            Name = "Updated Name",
+            Description = "Updated description"
+        };
+
+        var result = await _recordCollectionBusiness.UpdateRecordCollection(
+            _userId, _organizationId, _projectId, _collectionId, dto);
+
+        Assert.Equal("Updated Name", result.Name);
+        Assert.Equal("Updated description", result.Description);
     }
 
     #endregion

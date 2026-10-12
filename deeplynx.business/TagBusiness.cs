@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
@@ -284,7 +285,7 @@ public class TagBusiness : ITagBusiness
 
         var tag = new Tag
         {
-            Name = dto.Name,
+            Name = Regex.Replace(dto.Name.Trim(), @"\s+", " "),
             ProjectId = projectId,
             LastUpdatedBy = currentUserId,
             LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
@@ -345,61 +346,103 @@ public class TagBusiness : ITagBusiness
     /// <param name="tags">The tag request data transfer object containing tag details.</param>
     /// <returns>The created tag response DTO with saved details.</returns>
     public async Task<List<TagResponseDto>> BulkCreateTags(
-    long organizationId,
-    long currentUserId,
-    long? projectId,
-    List<CreateTagRequestDto> tags)
+        long organizationId,
+        long currentUserId,
+        long? projectId,
+        List<CreateTagRequestDto> tags)
     {
         if (tags == null || tags.Count == 0)
         {
             return new List<TagResponseDto>();
         }
 
-        // Deduplicate tags to prevent ON CONFLICT errors
+        // Deduplicate tags to prevent ON CONFLICT errors when the same name appears
+        // more than once in a single incoming batch
         var distinctTags = tags
             .GroupBy(tag => new { tag.Name, ProjectId = projectId, OrganizationId = organizationId })
             .Select(group => group.First())
             .ToList();
 
+        var results = new List<TagResponseDto>();
+        var tagsNeedingInsert = distinctTags;
+
+        // Only check for existing org-level tags when this call is itself project-scoped;
+        // if projectId is null, the existing org-level branch already handles everything correctly.
+        if (projectId.HasValue)
+        {
+            var tagNames = distinctTags.Select(t => t.Name).ToList();
+
+            var existingOrgLevelTags = await _context.Tags
+                .Where(t => t.OrganizationId == organizationId
+                            && t.ProjectId == null
+                            && !t.IsArchived
+                            && tagNames.Contains(t.Name))
+                .Select(t => new TagResponseDto
+                {
+                    Id = t.Id,
+                    ProjectId = t.ProjectId,
+                    OrganizationId = t.OrganizationId,
+                    Name = t.Name,
+                    LastUpdatedAt = t.LastUpdatedAt,
+                    IsArchived = t.IsArchived,
+                    LastUpdatedBy = t.LastUpdatedBy
+                })
+                .ToListAsync();
+
+            results.AddRange(existingOrgLevelTags);
+
+            var existingOrgLevelNames = existingOrgLevelTags.Select(t => t.Name).ToHashSet();
+            tagsNeedingInsert = distinctTags.Where(t => !existingOrgLevelNames.Contains(t.Name)).ToList();
+        }
+
+        if (tagsNeedingInsert.Count == 0)
+        {
+            return results;
+        }
+
+        // Bulk insert into tags; if there is a name collision, update the description and uuid if present
         var sql = projectId.HasValue
             ? @"
-        INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
-            VALUES {0}
-            ON CONFLICT (organization_id, project_id, name) WHERE project_id IS NOT NULL
-            DO UPDATE SET
-                last_updated_at = @now,
-                last_updated_by = @lastUpdatedBy
-            RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;"
+            INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
+                VALUES {0}
+                ON CONFLICT (organization_id, project_id, name) WHERE project_id IS NOT NULL
+                DO UPDATE SET
+                    is_archived = false,
+                    last_updated_at = @now,
+                    last_updated_by = @lastUpdatedBy
+                RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;"
             : @"
-        INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
-            VALUES {0}
-            ON CONFLICT (organization_id, name) WHERE project_id IS NULL
-            DO UPDATE SET
-                last_updated_at = @now,
-                last_updated_by = @lastUpdatedBy
-        RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;";
+            INSERT INTO deeplynx.tags (project_id, organization_id, name, last_updated_at, is_archived, last_updated_by)
+                VALUES {0}
+                ON CONFLICT (organization_id, name) WHERE project_id IS NULL
+                DO UPDATE SET
+                    last_updated_at = @now,
+                    last_updated_by = @lastUpdatedBy
+            RETURNING id, project_id, organization_id, name, last_updated_at, is_archived, last_updated_by;";
 
         var parameters = new List<NpgsqlParameter>
-    {
-        new NpgsqlParameter("@projectId", projectId.HasValue ? (object)projectId.Value : DBNull.Value),
-        new NpgsqlParameter("@organizationId", organizationId),
-        new NpgsqlParameter("@now", DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)),
-        new NpgsqlParameter("@lastUpdatedBy", currentUserId)
-    };
-
-        parameters.AddRange(distinctTags.SelectMany((dto, i) => new[]
         {
-        new NpgsqlParameter($"@p{i}_name", dto.Name)
-    }));
+            new NpgsqlParameter("@projectId", projectId.HasValue ? (object)projectId.Value : DBNull.Value),
+            new NpgsqlParameter("@organizationId", organizationId),
+            new NpgsqlParameter("@now", DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)),
+            new NpgsqlParameter("@lastUpdatedBy", currentUserId)
+        };
 
-        var valueTuples = string.Join(", ", distinctTags.Select((dto, i) =>
+        parameters.AddRange(tagsNeedingInsert.SelectMany((dto, i) => new[]
+        {
+            new NpgsqlParameter($"@p{i}_name", Regex.Replace(dto.Name.Trim(), @"\s+", " "))
+        }));
+
+        var valueTuples = string.Join(", ", tagsNeedingInsert.Select((dto, i) =>
             $"(@projectId, @organizationId, @p{i}_name, @now, false, @lastUpdatedBy)"));
 
         sql = string.Format(sql, valueTuples);
 
-        var result = await _context.Database
+        var insertedOrUpdated = await _context.Database
             .SqlQueryRaw<TagResponseDto>(sql, parameters.ToArray())
             .ToListAsync();
+
+        results.AddRange(insertedOrUpdated);
 
         var createEvent = new CreateEventRequestDto
         {
@@ -407,9 +450,9 @@ public class TagBusiness : ITagBusiness
             EntityType = "tag",
         };
 
-        await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, result.Count);
+        await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, insertedOrUpdated.Count);
 
-        return result;
+        return results;
     }
 
     /// <summary>
@@ -457,7 +500,7 @@ public class TagBusiness : ITagBusiness
         if (string.IsNullOrWhiteSpace(tagRequestDto.Name))
             throw new ArgumentException("Name is required and cannot be empty.");
 
-        tag.Name = tagRequestDto.Name ?? tag.Name;
+        tag.Name = Regex.Replace(tagRequestDto.Name.Trim(), @"\s+", " ") ?? tag.Name;
         tag.LastUpdatedBy = currentUserId;
         tag.LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 

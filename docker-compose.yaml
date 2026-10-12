@@ -38,6 +38,7 @@ services:
         NEXTAUTH_URL: "http://localhost:3000"
         REDIRECT_LINK: "http://localhost:3000/api/auth/callback/okta"
         NEXT_PUBLIC_DOCS_PATH: "http://localhost:3001/docs"
+        NEXT_PUBLIC_VISUALIZE_URL: "https://digitaltwin.dev.inl.gov/"
         NEXT_PUBLIC_API_URL: "http://localhost:5000/api"
         NEXT_PUBLIC_API_VERSION: ${NEXT_PUBLIC_API_VERSION:-v2}
         OKTA_CLIENT_ID: ""
@@ -52,6 +53,7 @@ services:
       NEXTAUTH_URL: "http://localhost:3000"
       REDIRECT_LINK: "http://localhost:3000/api/auth/callback/okta"
       NEXT_PUBLIC_DOCS_PATH: "http://localhost:3001/docs"
+      NEXT_PUBLIC_VISUALIZE_URL: "https://digitaltwin.dev.inl.gov/"
       NEXT_PUBLIC_API_URL: "http://localhost:5000/api"
       NEXT_PUBLIC_API_VERSION: ${NEXT_PUBLIC_API_VERSION:-v2}
       OKTA_CLIENT_ID: ""
@@ -67,6 +69,12 @@ services:
       - nexus-network
     depends_on:
       - server
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   docs:
     build:
@@ -111,6 +119,12 @@ services:
       DISABLE_BACKEND_AUTHENTICATION: true # change to false if supplying okta info on lines 12-13, 25-26
       SUPERUSER_EMAIL: jaren.brownlee@inl.gov
       INSIGHT_FASTAPI_URL: http://insight-fastapi:5009
+      # MESSAGING_PROVIDER: rabbitmq # Optional: set to 'rabbitmq', 'eventbridge', 'eventgrid', or 'none'. If not set, no messages will be sent.
+      # RABBITMQ_HOST: your-rabbitmq-host # Required if MESSAGING_PROVIDER is 'rabbitmq'
+      # RABBITMQ_URI: amqp://user:pass@host:5672 # Alternative to RABBITMQ_HOST
+      OPENSEARCH_URL: https://opensearch:9200
+      OPENSEARCH_USERNAME: admin
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Set OPENSEARCH_INITIAL_ADMIN_PASSWORD in .env}
       ENCRYPTION_KEY: SU5TRUNVUkVfREVWX0tFWV8zMl9CWVRFU19MT05HISE= # base64 encoded from the string "INSECURE_DEV_KEY_32_BYTES_LONG!!"
       ENCRYPTION_IV: SU5TRUNVUkVfREVWX0lWIQ== # base64 encoded from the string "INSECURE_DEV_IV!"
       AIRFLOW_BASE_URL: ${AIRFLOW_BASE_URL:-http://localhost:8080}
@@ -124,6 +138,8 @@ services:
       - object_storage:/data
     depends_on:
       nx-postgres:
+        condition: service_healthy
+      opensearch:
         condition: service_healthy
 
   nx-postgres:
@@ -325,6 +341,45 @@ services:
       <<: *insight-worker-env
       WORKER_NAME: ontology_to_vectors
 
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    container_name: deeplynx-opensearch
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Set OPENSEARCH_INITIAL_ADMIN_PASSWORD in .env}
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sku admin:$${OPENSEARCH_INITIAL_ADMIN_PASSWORD} https://localhost:9200/_cluster/health | grep -q '\"status\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.19.1
+    container_name: deeplynx-opensearch-dashboards
+    ports:
+      - "5601:5601"
+    environment:
+      OPENSEARCH_HOSTS: '["https://opensearch:9200"]'
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    networks:
+      - nexus-network
+
   # lattice:
   #   build:
   #     context: ./deeplynx.lattice/postgres_rag_llm
@@ -347,3 +402,5 @@ volumes:
   insight_storage:
   nx_postgres_data:
     name: nx_postgres_data
+  opensearch-data:
+    name: deeplynx_opensearch_data

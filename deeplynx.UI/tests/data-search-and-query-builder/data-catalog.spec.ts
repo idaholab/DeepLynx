@@ -1,11 +1,12 @@
 import { sysAdmin, ORGS, PROJECTS } from "../deeplynx-config";
 import { test, expect } from "../fixtures";
+import { navigateToDataCatalog } from "../helpers/upload-helpers";
 
 test.use({ actingUser: sysAdmin, actingOrg: ORGS.orgA});
 
 test.describe("Data Catalog - All Records", () => {
   test.beforeEach(async ({ page }) => {
-    await page.getByRole('link').nth(2).click();
+    await navigateToDataCatalog(page);
     await expect(page.getByRole('heading', { name: 'All Records' })).toBeVisible();
   });
 

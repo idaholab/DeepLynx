@@ -42,6 +42,7 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
     private RecordBusiness _recordBusiness;
     private TagBusiness _tagBusiness;
     private Mock<ILogger<LatticeExtractionBusiness>> _mockLogger = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
 
     private const long NotFoundId = 99_999L;
 
@@ -84,8 +85,8 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
         _userBusiness = new UserBusiness(Context);
         _sensitivityLabelService = new SensitivityLabelService(Context);
         _fileBusinessFactory = new Mock<IFileBusinessFactory>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _mockEventBusiness.Object, _userBusiness);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _mockEventBusiness.Object, _userBusiness, _sensitivityLabelGrantBusiness);
         _provenanceBusiness = new Mock<IProvenanceBusiness>();
         _mockRecordLogger = new Mock<ILogger<RecordBusiness>>();
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();

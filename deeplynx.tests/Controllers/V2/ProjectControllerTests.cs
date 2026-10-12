@@ -33,6 +33,7 @@ public class ProjectControllerTests : IDisposable
     private const long OtherUserId = 11L;
     private const long RoleId = 20L;
     private const long GroupId = 30L;
+    private const long ServiceAccountId = 40L;
 
     public ProjectControllerTests()
     {
@@ -899,6 +900,114 @@ public class ProjectControllerTests : IDisposable
     #endregion
 
     // =========================================================================
+    // DeleteServiceAccount Tests
+    // =========================================================================
+
+    #region DeleteServiceAccount Tests
+
+    [Fact]
+    public async Task DeleteServiceAccount_Returns200_OnSuccess()
+    {
+        _mockBusiness.Setup(b => b.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId))
+                     .ReturnsAsync(true);
+
+        var result = await _controller.DeleteServiceAccount(
+            OrgId, ProjectId, ServiceAccountId) as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+        Assert.Equal(true, result.Value);
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_Throws_WhenServiceAccountNotFound()
+    {
+        _mockBusiness.Setup(b => b.DeleteServiceAccount(
+                          It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()))
+                     .ThrowsAsync(new KeyNotFoundException("Service account not found."));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _controller.DeleteServiceAccount(
+            OrgId, ProjectId, ServiceAccountId));
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccount_PassesParametersToProjectBusinessLayer()
+    {
+        _mockBusiness.Setup(b => b.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId))
+                     .ReturnsAsync(true);
+
+        await _controller.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId);
+
+        _mockBusiness.Verify(
+            b => b.DeleteServiceAccount(OrgId, ProjectId, ServiceAccountId),
+            Times.Once);
+    }
+
+    #endregion
+    
+    #region UpdateServiceAccount Tests
+
+    [Fact]
+    public async Task UpdateServiceAccount_Returns200_WithUpdatedAccount()
+    {
+        var dto = new UpdateServiceAccountRequestDto { Name = "Renamed" };
+        var expected = new UserResponseDto { Id = ServiceAccountId, Name = "Renamed" };
+
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto))
+                    .ReturnsAsync(expected);
+
+        var result = (await _controller.UpdateServiceAccount(
+            OrgId, ProjectId, ServiceAccountId, dto)).Result as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+        Assert.Equal(expected, result.Value);
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Throws_WhenServiceAccountNotFound()
+    {
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(
+                        It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(),
+                        It.IsAny<UpdateServiceAccountRequestDto>()))
+                    .ThrowsAsync(new KeyNotFoundException("Service account not found."));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _controller.UpdateServiceAccount(
+            OrgId, ProjectId, ServiceAccountId, new UpdateServiceAccountRequestDto()));
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_Throws_WhenRoleNotFound()
+    {
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(
+                        It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(),
+                        It.IsAny<UpdateServiceAccountRequestDto>()))
+                    .ThrowsAsync(new KeyNotFoundException("Role with id 999999 not found"));
+
+        var dto = new UpdateServiceAccountRequestDto { RoleId = 999999 };
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _controller.UpdateServiceAccount(
+            OrgId, ProjectId, ServiceAccountId, dto));
+    }
+
+    [Fact]
+    public async Task UpdateServiceAccount_PassesParametersToProjectBusinessLayer()
+    {
+        var dto = new UpdateServiceAccountRequestDto { Name = "New Name", RoleId = RoleId, IsProjectAdmin = true };
+
+        _mockBusiness.Setup(b => b.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto))
+                    .ReturnsAsync(new UserResponseDto());
+
+        await _controller.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto);
+
+        _mockBusiness.Verify(
+            b => b.UpdateServiceAccount(OrgId, ProjectId, ServiceAccountId, dto),
+            Times.Once);
+    }
+
+    #endregion
+
+    // =========================================================================
     // Auth / Middleware Metadata Tests
     // =========================================================================
 
@@ -1112,6 +1221,37 @@ public class ProjectControllerTests : IDisposable
             "roleId");
 
         AssertHasHttpAttribute(method, "HttpPostAttribute");
+        AssertHasProjectAdminAttribute(method);
+        AssertDoesNotHaveSensitivityEnabledAuthAttribute(method);
+    }
+
+    [Fact]
+    public void DeleteServiceAccount_HasRequiredAuthAttributes()
+    {
+        var method = GetControllerMethod(
+            nameof(ProjectController.DeleteServiceAccount),
+            "organizationId",
+            "projectId",
+            "serviceAccountId");
+
+        AssertHasHttpAttribute(method, "HttpDeleteAttribute");
+        AssertHasAttribute(method, "ForbidServiceAccountsAttribute");
+        AssertHasProjectAdminAttribute(method);
+        AssertDoesNotHaveSensitivityEnabledAuthAttribute(method);
+    }
+    
+    [Fact]
+    public void UpdateServiceAccount_HasRequiredAuthAttributes()
+    {
+        var method = GetControllerMethod(
+            nameof(ProjectController.UpdateServiceAccount),
+            "organizationId",
+            "projectId",
+            "serviceAccountId",
+            "dto");
+
+        AssertHasHttpAttribute(method, "HttpPutAttribute");
+        AssertHasAttribute(method, "ForbidServiceAccountsAttribute");
         AssertHasProjectAdminAttribute(method);
         AssertDoesNotHaveSensitivityEnabledAuthAttribute(method);
     }

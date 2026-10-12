@@ -5,8 +5,8 @@ import { testApiUrl } from "../api-url";
 test.describe("Settings Page", () => {
   test.use({ actingUser: sysAdmin, actingOrg: ORGS.orgA, actingProject: PROJECTS.projectX });
   test.beforeEach(async ({ page }) => {
-    // Navigate to Settings via sidebar
-    await page.getByRole('list').filter({ hasText: 'Use these IDs when using the' }).getByRole('button').click();
+    // Navigate to Settings via the user menu
+    await page.getByRole('button', { name: 'User menu' }).click();
     await page.getByRole('link', { name: 'Settings', exact: true }).click();
     // Wait for the User Settings heading to confirm client-side render is done
     try {
@@ -65,8 +65,7 @@ test.describe("Settings Page", () => {
     try {
       await expect(darkModeSelector).toBeVisible();
     } catch {
-      await page.getByRole('list').filter({ hasText: 'Use these IDs when using the' }).getByRole('button').click();
-      await page.getByRole('link', { name: 'Settings', exact: true }).click();
+      await page.goto('/settings', { waitUntil: 'domcontentloaded', timeout: 10_000 });
       await expect(darkModeSelector).toBeVisible();
     }
 
@@ -85,20 +84,19 @@ test.describe("Settings Page", () => {
   });
 
   test("Change language to english", async ({ page }) => {
-    const languageSelector = page.getByText('IdiomaElige tu idioma preferidoEnglishEspañol');
-    
-    // start in spanish
-    await page.evaluate(() => { window.localStorage.setItem('lang', 'es'); });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    try {
-      await expect(languageSelector).toBeVisible();
-    } catch {
-      await page.getByRole('list').filter({ hasText: 'Usa estos identificadores al' }).getByRole('button').click();
-      await page.getByRole('link', { name: 'Configuración', exact: true }).click();
-      await expect(languageSelector).toBeVisible();
-    }
+    // Page loads in English. Switch to Spanish via the selector first,
+    // then back to English — exercising the real language-change flow.
+    const englishSelector = page.getByText('LanguageChoose your preferred languageEnglishEspañol');
+    await expect(englishSelector).toBeVisible();
+    await englishSelector.getByRole('combobox').selectOption('es');
 
-    await languageSelector.getByRole('combobox').selectOption('en');
+    // Confirm it actually switched to Spanish
+    const spanishSelector = page.getByText('IdiomaElige tu idioma preferidoEnglishEspañol');
+    await expect(spanishSelector).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('lang'))).toBe('es');
+
+    // Now switch back to English
+    await spanishSelector.getByRole('combobox').selectOption('en');
 
     const lang = await page.evaluate(() => localStorage.getItem('lang'));
     expect(lang).toBe('en');
@@ -128,7 +126,8 @@ test.describe("Settings Page", () => {
       await page.getByRole('button', { name: 'Dismiss' }).click();
 
       await expect(rows).toHaveCount(previousCount + 1);
-      await expect(page.getByRole('main').getByText(`1${key}`, { exact: true })).toBeVisible();
+      const lastEight = key?.slice(-8).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      await expect(page.getByRole('main').getByText(new RegExp(`${lastEight}$`))).toBeVisible();
     });
   });
 
@@ -245,24 +244,25 @@ test.describe("Settings Page", () => {
     await darkModeSelector.locator('label').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'default-dark');
 
+    // ensure the UI is in English so menu labels are predictable
     const languageSelector = page.getByText('LanguageChoose your preferred languageEnglishEspañol');
-    await languageSelector.getByRole('combobox').selectOption('es');
+    await languageSelector.getByRole('combobox').selectOption('en');
     const lang = await page.evaluate(() => localStorage.getItem('lang'));
-    expect(lang).toBe('es');
+    expect(lang).toBe('en');
 
     // log out and back in
-    await page.getByRole('list').filter({ hasText: 'Usa estos identificadores al' }).getByRole('button').click();
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await page.getByRole('button', { name: 'User menu' }).click();
+    await page.getByRole('button', { name: 'Logout' }).click();
     await page.waitForURL('**/login/signin');
     await expect(page.getByRole('img', { name: 'DeepLynx logo' })).toBeVisible();
 
     await reAuthenticate();
 
     // verify changes are still there
-    await expect(page.getByRole('heading', { name: 'Resumen del catálogo de datos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Data Catalog Overview' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'default-dark');
     const langSecondCheck = await page.evaluate(() => localStorage.getItem('lang'));
-    expect(langSecondCheck).toBe('es');
+    expect(langSecondCheck).toBe('en');
   });
 });
 

@@ -175,13 +175,13 @@ public class InsightBusinessTests : IntegrationTestBase
     [InlineData("jpg")]
     [InlineData("jpeg")]
     [InlineData("webp")]
+    [InlineData("docx")]
     public void IsSupportedFile_ReturnsTrue_ForSupportedTypes(string fileType)
     {
         Assert.True(_insightBusiness.IsSupportedFile(fileType));
     }
 
     [Theory]
-    [InlineData("docx")]
     [InlineData("csv")]
     [InlineData("")]
     [InlineData("exe")]

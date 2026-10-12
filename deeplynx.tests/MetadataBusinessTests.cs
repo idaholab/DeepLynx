@@ -43,6 +43,7 @@ public class MetadataBusinessTests : IntegrationTestBase
     private IObjectStorageBusiness _objectStorageBusiness = null!;
     private Mock<IFileBusinessFactory> _fileBusinessFactory = null!;
     private EncryptionHelper _encryptionHelper = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
     public long cid; // origin class ID
     public long cid2; // destination class ID
     public long did;
@@ -72,7 +73,7 @@ public class MetadataBusinessTests : IntegrationTestBase
         // Build leaf dependencies first
         _userBusiness = new UserBusiness(Context);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
 
         _sensitivityLabelService = new SensitivityLabelService(Context);
 
@@ -80,7 +81,7 @@ public class MetadataBusinessTests : IntegrationTestBase
         _provenanceBusiness = new Mock<IProvenanceBusiness>();
         _mockRecordLogger = new Mock<ILogger<RecordBusiness>>();
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
         _fileBusinessFactory = new Mock<IFileBusinessFactory>();
         _recordBusiness = new RecordBusiness(
             Context,

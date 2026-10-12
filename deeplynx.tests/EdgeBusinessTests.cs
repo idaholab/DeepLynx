@@ -26,7 +26,6 @@ public class EdgeBusinessTests : IntegrationTestBase
     private Mock<ILogger<ProjectBusiness>> _mockLogger = null!;
     private Mock<ILogger<NotificationBusiness>> _mockNotificationLogger = null!;
     private Mock<IObjectStorageBusiness> _mockObjectStorageBusiness = null!;
-    private Mock<IOrganizationBusiness> _mockOrganizationBusiness = null!;
     private Mock<IFileBusinessFactory> _mockFileBusinessFactory = null!;
     private Mock<IRecordBusiness> _mockRecordBusiness = null!;
     private Mock<IRelationshipBusiness> _mockRelationshipBusiness = null!;
@@ -71,7 +70,6 @@ public class EdgeBusinessTests : IntegrationTestBase
             new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _mockBulkCopyExecutor = new BulkCopyUpsertExecutor();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyExecutor);
-        _mockOrganizationBusiness = new Mock<IOrganizationBusiness>();
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
         _sensitivityLabelService = new SensitivityLabelService(Context);
 
@@ -87,7 +85,8 @@ public class EdgeBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object, _classBusiness,
             _mockRoleBusiness.Object, _dataSourceBusiness,
-            _mockObjectStorageBusiness.Object, _eventBusiness, _mockOrganizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object);
+            _mockObjectStorageBusiness.Object, _eventBusiness, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            new UserBusiness(Context));
     }
 
     protected override async Task SeedTestDataAsync()
@@ -321,7 +320,7 @@ public class EdgeBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task CreateEdgeUnarchiveEdgeCreateEdge_Success_ReturnsCorrectValues()
+    public async Task CreateEdge_AfterArchivedMatchingEdge_ReturnsCorrectValues()
     {
         // Arrange
         var now = DateTime.UtcNow;
@@ -333,12 +332,15 @@ public class EdgeBusinessTests : IntegrationTestBase
         };
 
         // Act
-        await _edgeBusiness.CreateEdge(uid1, oid, pid, dsid, dto);
+        var firstEdge = await _edgeBusiness.CreateEdge(uid1, oid, pid, dsid, dto);
         await _edgeBusiness.ArchiveEdge(uid1, oid, pid, null, dto.OriginId, dto.DestinationId);
+
         var result = await _edgeBusiness.CreateEdge(uid1, oid, pid, dsid, dto);
 
         // Assert
         Assert.True(result.Id > 0);
+        Assert.Equal(firstEdge.Id, result.Id);
+
         Assert.True(result.LastUpdatedAt >= now);
         Assert.Equal(relationshipId, result.RelationshipId);
         Assert.Equal(originRecordId, result.OriginId);
@@ -347,16 +349,18 @@ public class EdgeBusinessTests : IntegrationTestBase
         Assert.Equal(dsid, result.DataSourceId);
         Assert.Equal(uid1, result.LastUpdatedBy);
 
-        // Ensure that edge create event was logged
-        var eventList = await Context.Events.ToListAsync();
-        Assert.NotEmpty(eventList);
-
-        var actualEvent = eventList[0];
+        // Ensure that the original edge create event was logged.
+        var actualEvent = await Context.Events
+            .SingleAsync(e =>
+                e.ProjectId == pid &&
+                e.Operation == "create" &&
+                e.EntityType == "edge" &&
+                e.EntityId == firstEdge.Id);
 
         Assert.Equal(pid, actualEvent.ProjectId);
         Assert.Equal("create", actualEvent.Operation);
         Assert.Equal("edge", actualEvent.EntityType);
-        Assert.Equal(result.Id, actualEvent.EntityId);
+        Assert.Equal(firstEdge.Id, actualEvent.EntityId);
     }
 
     [Fact]
