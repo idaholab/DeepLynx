@@ -48,7 +48,6 @@ public class ProjectBusinessTests : IntegrationTestBase
     private IAdminService _adminService = null!;
     private Mock<ILogger<ProjectRolePermissionService>> _logger = null!;
     private IObjectStorageBusiness _objectStorageBusiness = null!;
-    private Mock<IOrganizationBusiness> _organizationBusiness = null!;
     private ProjectBusiness _projectBusiness = null!;
     private RoleBusiness _roleBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _bulkCopyUpsertExecutor = null!;
@@ -121,7 +120,6 @@ public class ProjectBusinessTests : IntegrationTestBase
         _mockRelationshipBusiness = new Mock<IRelationshipBusiness>();
         _mockEdgeBusiness = new Mock<IEdgeBusiness>();
         _mockLogger = new Mock<ILogger<ProjectBusiness>>();
-        _organizationBusiness = new Mock<IOrganizationBusiness>();
 
         _roleBusiness = new RoleBusiness(Context, _eventBusiness);
         _userBusiness = new UserBusiness(Context);
@@ -144,7 +142,7 @@ public class ProjectBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,
             _classBusiness, _roleBusiness, _dataSourceBusiness,
-            _objectStorageBusiness, _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _fileAzureBusiness, _fileBusinessFactory.Object,
+            _objectStorageBusiness, _eventBusiness, _notificationBusiness, _fileAzureBusiness, _fileBusinessFactory.Object,
             _userBusiness);
 
         _relationshipBusiness = new Mock<IRelationshipBusiness>();
@@ -709,17 +707,6 @@ public class ProjectBusinessTests : IntegrationTestBase
         var persisted = await Context.Projects.FindAsync(result.Id);
         Assert.NotNull(persisted);
         Assert.Equal(oid, persisted.OrganizationId);
-
-        //Ensure
-        _organizationBusiness.Verify(
-            x => x.GetAllOrganizations(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<bool>()),
-            Times.Never);
-        _organizationBusiness.Verify(
-            x => x.CreateOrganization(uid, It.IsAny<CreateOrganizationRequestDto>(), It.IsAny<bool>()),
-            Times.Never);
-        _organizationBusiness.Verify(
-            x => x.AddUserToOrganization(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()),
-            Times.Never);
     }
 
     #endregion

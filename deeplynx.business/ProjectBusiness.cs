@@ -36,7 +36,6 @@ public class ProjectBusiness : IProjectBusiness
     private readonly IFileBusinessFactory _fileBusinessFactory;
     private readonly IObjectStorageBusiness _objectStorageBusiness;
     private readonly INotificationBusiness _notificationBusiness;
-    private readonly IOrganizationBusiness _organizationBusiness;
     private readonly IRoleBusiness _roleBusiness;
     private readonly IUserBusiness _userBusiness;
     private readonly TimeSpan _projectStatsCacheTtl = TimeSpan.FromHours(1);
@@ -49,7 +48,6 @@ public class ProjectBusiness : IProjectBusiness
     /// <param name="roleBusiness">Used to create default roles automatically on project creation.</param>
     /// <param name="dataSourceBusiness">Used to create a default datasource on project creation.</param>
     /// <param name="notificationBusiness">The business logic interface for handling notification operations.</param>
-    /// <param name="organizationBusiness">The business logic interface for handling organization operations.</param>
     /// <param name="eventBusiness">Used for logging events during create and update Operations.</param>
     /// <param name="logger">Used for uniformity in logging</param>
     /// <param name="objectStorageBusiness">Used to create a default object storage upon project creation.</param>
@@ -58,7 +56,7 @@ public class ProjectBusiness : IProjectBusiness
         DeeplynxContext context, ILogger<ProjectBusiness> logger,
         IClassBusiness classBusiness, IRoleBusiness roleBusiness, IDataSourceBusiness dataSourceBusiness,
         IObjectStorageBusiness objectStorageBusiness, IEventBusiness eventBusiness,
-        IOrganizationBusiness organizationBusiness, INotificationBusiness notificationBusiness,
+        INotificationBusiness notificationBusiness,
         IFileBusiness fileAzureBusiness,
         IFileBusinessFactory fileBusinessFactory,
         IUserBusiness userBusiness)
@@ -71,7 +69,6 @@ public class ProjectBusiness : IProjectBusiness
         _notificationBusiness = notificationBusiness;
         _objectStorageBusiness = objectStorageBusiness;
         _eventBusiness = eventBusiness;
-        _organizationBusiness = organizationBusiness;
         _fileAzureBusiness = fileAzureBusiness;
         _fileBusinessFactory = fileBusinessFactory;
         _userBusiness = userBusiness;
