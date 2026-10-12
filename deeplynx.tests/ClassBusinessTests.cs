@@ -31,7 +31,6 @@ public class ClassBusinessTests : IntegrationTestBase
     private IAdminService _adminService = null!;
     private IProjectRolePermissionService _permissionService = null!;
     private Mock<IObjectStorageBusiness> _objectStorageBusiness = null!;
-    private Mock<IOrganizationBusiness> _organizationBusiness = null!;
     private Mock<IFileBusinessFactory> _mockFileBusinessFactory = null!;
     private ProjectBusiness _projectBusiness = null!;
     private Mock<IRecordBusiness> _recordBusiness = null!;
@@ -81,7 +80,6 @@ public class ClassBusinessTests : IntegrationTestBase
         _permissionService = new ProjectRolePermissionService(Context, _projectServiceLogger.Object);
         _adminService = new AdminService(Context, _adminServiceLogger.Object);
         _roleBusiness = new Mock<IRoleBusiness>();
-        _organizationBusiness = new Mock<IOrganizationBusiness>();
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
 
         _classBusiness = new ClassBusiness(
@@ -94,7 +92,7 @@ public class ClassBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,
             _classBusiness, _roleBusiness.Object, _dataSourceBusiness.Object,
-            _objectStorageBusiness.Object, _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            _objectStorageBusiness.Object, _eventBusiness, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
             new UserBusiness(Context));
     }
 
@@ -1340,7 +1338,7 @@ public class ClassBusinessTests : IntegrationTestBase
 
         var dto = new CreateClassRequestDto
         {
-            Name = $"Project Stats Cache Invalidation Class {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Name = $"Stats Cache Class {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
             Description = "Verifies project stats cache invalidation on create"
         };
 
@@ -1358,12 +1356,12 @@ public class ClassBusinessTests : IntegrationTestBase
         {
             new()
             {
-                Name = $"Bulk Project Stats Cache Class 1 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Name = $"Bulk Stats Cache 1 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                 Description = "Bulk create project stats cache invalidation test"
             },
             new()
             {
-                Name = $"Bulk Project Stats Cache Class 2 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Name = $"Bulk Stats Cache 2 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                 Description = "Bulk create project stats cache invalidation test"
             }
         };

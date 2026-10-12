@@ -214,6 +214,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     useState(false);
   const [isRecordInsightEmbedded, setIsRecordInsightEmbedded] = useState(false);
   const [isRecordInsightEmbedding, setIsRecordInsightEmbedding] = useState(false);
+  const [insightEmbedPollTrigger, setInsightEmbedPollTrigger] = useState(0);
   const [endpointHealth, setEndpointHealth] = useState<InsightEndpointHealthByRole>(EMPTY_ENDPOINT_HEALTH);
   const isQueryModelUnavailable =
     endpointHealth.query.response !== null
@@ -886,6 +887,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
       });
       toast.success(t.translations.LATTICE_QUEUED_SUCCESS);
       setIsRecordInsightEmbedding(true);
+      lastQueuedRecordIdRef.current = recordId;
+      setInsightEmbedPollTrigger((n) => n + 1);
     } catch {
       toast.error(t.translations.LATTICE_QUEUE_FAILED);
     } finally {
@@ -925,12 +928,19 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
   const recordEmbedPollRef = useRef<ReturnType<typeof setInterval> | null>(
     null,
   );
+  // Which record a queue action was last fired for.
+  const lastQueuedRecordIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!organization?.organizationId || !projectId || !recordId) return;
     if (recordClass?.name?.includes("Timeseries")) return;
 
     const POLL_INTERVAL_MS = 5000;
+    // Allow retries because Insight's pipeline-status row may not exist yet the instant after queueing. 
+    // Gated on lastQueuedRecordIdRef so navigating to a different record after queueing one doesn't inherit a stale retry count.
+    const RETRY_MAX_ATTEMPTS = 3;
+    let retryAttemptsRemaining =
+      lastQueuedRecordIdRef.current === recordId ? RETRY_MAX_ATTEMPTS : 0;
     let cancelled = false;
     let isInitial = true;
 
@@ -1038,21 +1048,29 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
           fileId: recordId,
         });
 
+        let pipelineKeepPolling = true;
         try {
           const pipelineStatus = await fetchInsightPipelineStatus({
             organizationId: organization.organizationId as number,
             projectId,
             fileId: recordId
           });
-          if (pipelineStatus.status == "in_progress") {
-            setIsRecordInsightEmbedding(true);
-          } else if (pipelineStatus.status == "completed") {
-            setIsRecordInsightEmbedding(false);
-          } else if (pipelineStatus.status == "No pipeline status exists for this record yet.") {
-            setIsRecordInsightEmbedding(false);
-          }
+          retryAttemptsRemaining = 0; // row exists now; grace no longer applies
+          const isTerminal =
+            pipelineStatus.status === "completed" ||
+            pipelineStatus.status === "failed" ||
+            Boolean(pipelineStatus.error);
+          pipelineKeepPolling = !isTerminal;
+          setIsRecordInsightEmbedding(pipelineStatus.status === "in_progress");
         } catch (error) {
+          // No pipeline-status row yet.
           console.log("No pipeline status exists for this record yet.")
+          if (retryAttemptsRemaining > 0) {
+            retryAttemptsRemaining -= 1;
+          } else {
+            pipelineKeepPolling = false;
+          }
+          setIsRecordInsightEmbedding(false);
         }
 
         if (cancelled) return;
@@ -1065,6 +1083,14 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
             toast.success(t.translations.EMBEDDED_SUCCESSFULLY)
           }
 
+          if (recordEmbedPollRef.current) {
+            clearInterval(recordEmbedPollRef.current);
+            recordEmbedPollRef.current = null;
+          }
+          return;
+        }
+
+        if (!pipelineKeepPolling) {
           if (recordEmbedPollRef.current) {
             clearInterval(recordEmbedPollRef.current);
             recordEmbedPollRef.current = null;
@@ -1123,12 +1149,75 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         recordEmbedPollRef.current = null;
       }
     };
-  }, [organization?.organizationId, projectId, recordId, selectedInsightModels.queryModelConfigId, selectedInsightModels.uploadModelConfigId, selectedInsightModels.embeddingModelConfigId]);
+  }, [organization?.organizationId, projectId, recordId, selectedInsightModels.queryModelConfigId, selectedInsightModels.uploadModelConfigId, selectedInsightModels.embeddingModelConfigId, insightEmbedPollTrigger]);
 
+  // One-off status fetch, plus a short bounded catch-up poll so a job that
+  // was already queued/running elsewhere still has a chance to show live progress.
   useEffect(() => {
     if (!organization?.organizationId || !projectId) return;
 
+    const CATCH_UP_POLL_INTERVAL_MS = 5000;
+    const CATCH_UP_MAX_ATTEMPTS = 3;
+    let cancelled = false;
+    let attempts = 0;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const isEmbeddingComplete = (status: EmbeddingStatusResponseDTO) => {
+      const classesDone =
+        status.class_count === 0 ||
+        status.embedded_class_count >= status.class_count;
+      const relsDone =
+        status.relationship_count === 0 ||
+        status.embedded_relationship_count >= status.relationship_count;
+      return classesDone && relsDone;
+    };
+
+    const poll = async () => {
+      attempts += 1;
+      try {
+        setIsLoadingOntologyStatus(true);
+        const status = await getEmbeddingStatus(
+          organization.organizationId as number,
+          projectId,
+        );
+        if (cancelled) return;
+        setOntologyStatus(status);
+
+        if (!isEmbeddingComplete(status) && attempts < CATCH_UP_MAX_ATTEMPTS) {
+          timeoutId = setTimeout(poll, CATCH_UP_POLL_INTERVAL_MS);
+        }
+      } catch (error) {
+        console.error("Failed to fetch ontology embedding status:", error);
+      } finally {
+        if (!cancelled) setIsLoadingOntologyStatus(false);
+      }
+    };
+
+    void poll();
+
+    return () => {
+      cancelled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [organization?.organizationId, projectId]);
+
+  // Polls only after the user actually started an embedding job this session.
+  useEffect(() => {
+    if (!organization?.organizationId || !projectId) return;
+    if (ontologyPollTrigger === 0) return;
+
     const POLL_INTERVAL_MS = 5000;
+    let cancelled = false;
+
+    const isEmbeddingComplete = (status: EmbeddingStatusResponseDTO) => {
+      const classesDone =
+        status.class_count === 0 ||
+        status.embedded_class_count >= status.class_count;
+      const relsDone =
+        status.relationship_count === 0 ||
+        status.embedded_relationship_count >= status.relationship_count;
+      return classesDone && relsDone;
+    };
 
     const fetchStatus = async () => {
       try {
@@ -1137,32 +1226,27 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
           organization.organizationId as number,
           projectId,
         );
+        if (cancelled) return null;
         setOntologyStatus(status);
-
-        const classesDone =
-          status.class_count === 0 ||
-          status.embedded_class_count >= status.class_count;
-        const relsDone =
-          status.relationship_count === 0 ||
-          status.embedded_relationship_count >= status.relationship_count;
-        if (classesDone && relsDone && ontologyPollRef.current) {
-          clearInterval(ontologyPollRef.current);
-          ontologyPollRef.current = null;
-        }
+        return status;
       } catch (error) {
         console.error("Failed to fetch ontology embedding status:", error);
+        return null;
       } finally {
-        setIsLoadingOntologyStatus(false);
+        if (!cancelled) setIsLoadingOntologyStatus(false);
       }
     };
 
-    void fetchStatus();
-
-    ontologyPollRef.current = setInterval(() => {
-      void fetchStatus();
+    ontologyPollRef.current = setInterval(async () => {
+      const polled = await fetchStatus();
+      if (polled && isEmbeddingComplete(polled) && ontologyPollRef.current) {
+        clearInterval(ontologyPollRef.current);
+        ontologyPollRef.current = null;
+      }
     }, POLL_INTERVAL_MS);
 
     return () => {
+      cancelled = true;
       if (ontologyPollRef.current) {
         clearInterval(ontologyPollRef.current);
         ontologyPollRef.current = null;

@@ -26,7 +26,6 @@ public class EdgeBusinessTests : IntegrationTestBase
     private Mock<ILogger<ProjectBusiness>> _mockLogger = null!;
     private Mock<ILogger<NotificationBusiness>> _mockNotificationLogger = null!;
     private Mock<IObjectStorageBusiness> _mockObjectStorageBusiness = null!;
-    private Mock<IOrganizationBusiness> _mockOrganizationBusiness = null!;
     private Mock<IFileBusinessFactory> _mockFileBusinessFactory = null!;
     private Mock<IRecordBusiness> _mockRecordBusiness = null!;
     private Mock<IRelationshipBusiness> _mockRelationshipBusiness = null!;
@@ -71,7 +70,6 @@ public class EdgeBusinessTests : IntegrationTestBase
             new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _mockBulkCopyExecutor = new BulkCopyUpsertExecutor();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyExecutor);
-        _mockOrganizationBusiness = new Mock<IOrganizationBusiness>();
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
         _sensitivityLabelService = new SensitivityLabelService(Context);
 
@@ -87,7 +85,7 @@ public class EdgeBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object, _classBusiness,
             _mockRoleBusiness.Object, _dataSourceBusiness,
-            _mockObjectStorageBusiness.Object, _eventBusiness, _mockOrganizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            _mockObjectStorageBusiness.Object, _eventBusiness, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
             new UserBusiness(Context));
     }
 

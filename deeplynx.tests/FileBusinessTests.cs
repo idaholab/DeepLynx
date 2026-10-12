@@ -9,6 +9,7 @@ using deeplynx.helpers.BigData;
 using deeplynx.helpers.Cache;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +57,7 @@ public class FileBusinessTests : IntegrationTestBase
     private ObjectStorageConfigDto _osConfig = null!;
     private ITimeLimitedDataProtector _downloadProtector = null!;
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
+    private Mock<IMessagePublisher> _messageBus = null!;
 
     public long did; // datasource ID
     public long oid; // organization ID
@@ -137,6 +139,8 @@ public class FileBusinessTests : IntegrationTestBase
         _fileBusinessFactory
             .Setup(x => x.CreateFileBusiness("filesystem"))
             .Returns(realFileFilesystemBusiness);
+        
+        _messageBus = new Mock<IMessagePublisher>();
 
         _fileBusiness = new FileBusiness(
             Context,
@@ -149,7 +153,8 @@ public class FileBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
+            protectProvider,
+            _messageBus.Object
         );
     }
 

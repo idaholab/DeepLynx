@@ -1,23 +1,23 @@
 using System.Text.Json;
-using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
-public class RabbitMqBus : IMessageBus, IAsyncDisposable
+namespace deeplynx.helpers.messaging;
+
+public class RabbitMqBus : IMessagePublisher, IMessageSubscriber, IAsyncDisposable
 {
     private readonly IConnectionFactory _factory;
-    private readonly string _hostName;
     private IConnection? _connection;
     private IChannel? _channel;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     public RabbitMqBus(string hostName)
-    : this(new ConnectionFactory { HostName = hostName }) { }
+        : this(new ConnectionFactory { HostName = hostName }) { }
 
     public static RabbitMqBus FromUri(string uri)
         => new(new ConnectionFactory { Uri = new Uri(uri) });
 
-    // the shared constructor that both paths feed into
     public RabbitMqBus(IConnectionFactory factory) => _factory = factory;
 
     private async Task<IChannel> GetChannelAsync(CancellationToken ct)
@@ -48,7 +48,7 @@ public class RabbitMqBus : IMessageBus, IAsyncDisposable
         await channel.BasicPublishAsync("", queue, body, cancellationToken: ct);
     }
 
-    public async Task SubscribeAsync<T>(
+    public async Task<IAsyncDisposable> SubscribeAsync<T>(
         Func<T, CancellationToken, Task> handler, CancellationToken ct = default)
         where T : class
     {
@@ -61,13 +61,38 @@ public class RabbitMqBus : IMessageBus, IAsyncDisposable
         var consumer = new AsyncEventingBasicConsumer(channel);
         consumer.ReceivedAsync += async (sender, ea) =>
         {
-            var message = JsonSerializer.Deserialize<T>(ea.Body.Span);
-            if (message is not null) await handler(message, ct);
-            await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, ct);
+            try
+            {
+                var message = JsonSerializer.Deserialize<T>(ea.Body.Span);
+                if (message is not null) await handler(message, ct);
+                await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, ct);
+            }
+            catch
+            {
+                await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: true, ct);
+            }
         };
 
-        await channel.BasicConsumeAsync(queue, autoAck: false, consumer: consumer,
+        var consumerTag = await channel.BasicConsumeAsync(queue, autoAck: false, consumer: consumer,
             cancellationToken: ct);
+
+        // Return a disposable handle that represents the active subscription.
+        // When disposed, it cancels the consumer and stops receiving messages from RabbitMQ.
+        // This allows callers to control subscription lifetime: await subscription.DisposeAsync() to unsubscribe.
+        return new Subscription(channel, consumerTag);
+    }
+
+    private sealed class Subscription(IChannel channel, string consumerTag) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                if (channel.IsOpen)
+                    await channel.BasicCancelAsync(consumerTag);
+            }
+            catch { /* ignore disposal errors */ }
+        }
     }
 
     public async ValueTask DisposeAsync()

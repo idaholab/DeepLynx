@@ -55,7 +55,6 @@ public class ObjectStorageBusinessTests : IntegrationTestBase, IClassFixture<Obj
     private Mock<IFileBusinessFactory> _mockFileBusinessFactory = null!;
     private INotificationBusiness _notificationBusiness = null!;
     private ObjectStorageBusiness _objectStorageBusiness;
-    private Mock<IOrganizationBusiness> _organizationBusiness = null!;
     private FileAzureBusiness _fileAzureBusiness;
     private ProjectBusiness _projectBusiness;
     private EncryptionHelper _encryptionHelper = null!;
@@ -94,7 +93,6 @@ public class ObjectStorageBusinessTests : IntegrationTestBase, IClassFixture<Obj
         _encryptionHelper = new EncryptionHelper();
 
         await base.InitializeAsync();
-        _organizationBusiness = new Mock<IOrganizationBusiness>();
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
         _fileAzureBusiness = new FileAzureBusiness(Context, _encryptionHelper, protectProvider);
         _mockRecordBusiness = new Mock<IRecordBusiness>();
@@ -122,7 +120,7 @@ public class ObjectStorageBusinessTests : IntegrationTestBase, IClassFixture<Obj
             _mockRoleBusiness.Object,
             _mockDataSourceBusiness.Object,
             _objectStorageBusiness,
-            _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            _eventBusiness, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
             new UserBusiness(Context));
     }
 

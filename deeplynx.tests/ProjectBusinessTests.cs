@@ -9,6 +9,7 @@ using deeplynx.helpers.Cache;
 using deeplynx.helpers.Hubs;
 using deeplynx.helpers.Context;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using deeplynx.models.Configuration;
 using Microsoft.AspNetCore.Http;
@@ -47,7 +48,6 @@ public class ProjectBusinessTests : IntegrationTestBase
     private IAdminService _adminService = null!;
     private Mock<ILogger<ProjectRolePermissionService>> _logger = null!;
     private IObjectStorageBusiness _objectStorageBusiness = null!;
-    private Mock<IOrganizationBusiness> _organizationBusiness = null!;
     private ProjectBusiness _projectBusiness = null!;
     private RoleBusiness _roleBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _bulkCopyUpsertExecutor = null!;
@@ -67,6 +67,7 @@ public class ProjectBusinessTests : IntegrationTestBase
     private OlapBusiness _olapBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
+    private Mock<IMessagePublisher> _messageBus = null!;
     private long cid; // class ID
     private long did; // datasource ID
     private long os1;
@@ -119,7 +120,6 @@ public class ProjectBusinessTests : IntegrationTestBase
         _mockRelationshipBusiness = new Mock<IRelationshipBusiness>();
         _mockEdgeBusiness = new Mock<IEdgeBusiness>();
         _mockLogger = new Mock<ILogger<ProjectBusiness>>();
-        _organizationBusiness = new Mock<IOrganizationBusiness>();
 
         _roleBusiness = new RoleBusiness(Context, _eventBusiness);
         _userBusiness = new UserBusiness(Context);
@@ -142,7 +142,7 @@ public class ProjectBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,
             _classBusiness, _roleBusiness, _dataSourceBusiness,
-            _objectStorageBusiness, _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _fileAzureBusiness, _fileBusinessFactory.Object,
+            _objectStorageBusiness, _eventBusiness, _notificationBusiness, _fileAzureBusiness, _fileBusinessFactory.Object,
             _userBusiness);
 
         _relationshipBusiness = new Mock<IRelationshipBusiness>();
@@ -168,6 +168,8 @@ public class ProjectBusinessTests : IntegrationTestBase
         _insightBusiness = new Mock<IInsightBusiness>();
         _mockTimeseriesLogger = new Mock<ILogger<OlapBusiness>>();
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
+        
+        _messageBus = new Mock<IMessagePublisher>();
 
         _fileBusiness = new FileBusiness(
             Context,
@@ -180,7 +182,8 @@ public class ProjectBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
+            protectProvider,
+            _messageBus.Object
         );
     }
 
@@ -704,17 +707,6 @@ public class ProjectBusinessTests : IntegrationTestBase
         var persisted = await Context.Projects.FindAsync(result.Id);
         Assert.NotNull(persisted);
         Assert.Equal(oid, persisted.OrganizationId);
-
-        //Ensure
-        _organizationBusiness.Verify(
-            x => x.GetAllOrganizations(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<bool>()),
-            Times.Never);
-        _organizationBusiness.Verify(
-            x => x.CreateOrganization(uid, It.IsAny<CreateOrganizationRequestDto>(), It.IsAny<bool>()),
-            Times.Never);
-        _organizationBusiness.Verify(
-            x => x.AddUserToOrganization(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()),
-            Times.Never);
     }
 
     #endregion

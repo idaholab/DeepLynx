@@ -120,6 +120,10 @@ services:
       SUPERUSER_EMAIL: jaren.brownlee@inl.gov
       INSIGHT_FASTAPI_URL: http://insight-fastapi:5009
       ENABLE_SEARCH_SYNC: ${ENABLE_SEARCH_SYNC:-false}
+
+      # MESSAGING_PROVIDER: rabbitmq # Optional: set to 'rabbitmq', 'eventbridge', 'eventgrid', or 'none'. If not set, no messages will be sent.
+      # RABBITMQ_HOST: your-rabbitmq-host # Required if MESSAGING_PROVIDER is 'rabbitmq'
+      # RABBITMQ_URI: amqp://user:pass@host:5672 # Alternative to RABBITMQ_HOST
       OPENSEARCH_URL: https://opensearch:9200
       OPENSEARCH_USERNAME: admin
       OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Set OPENSEARCH_INITIAL_ADMIN_PASSWORD in .env}
