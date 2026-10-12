@@ -5,12 +5,17 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   MagnifyingGlassIcon,
+  PlusIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import SearchBar from "@/shared/components/SearchBar";
 import { useLanguage } from "@/core/providers/Language";
-import { getAllRelationships } from "@/shared/api/relationshipServices";
+import {
+  createRelationship,
+  getAllRelationships,
+} from "@/shared/api/relationshipServices";
 import type { RelationshipResponseDto } from "@/shared/types/responseDTOs";
+import { useToast } from "@/core/providers/ToastProvider";
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -144,6 +149,8 @@ export default function AddEdgeModal({
   // STATE MANAGEMENT
   // ============================================================================
 
+  const { showToast } = useToast();
+
   // Search state
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<RecordSearchResult[]>([]);
@@ -162,6 +169,10 @@ export default function AddEdgeModal({
     number | null
   >(null);
   const [isLoadingRelationships, setIsLoadingRelationships] = useState(false);
+  const [isCreatingRelationshipForm, setIsCreatingRelationshipForm] =
+    useState(false);
+  const [newRelationshipName, setNewRelationshipName] = useState("");
+  const [isSavingNewRelationship, setIsSavingNewRelationship] = useState(false);
 
   // UI state
   const [isCreating, setIsCreating] = useState(false);
@@ -201,7 +212,9 @@ export default function AddEdgeModal({
         setAvailableRelationships(data);
 
         if (relationship) {
-          const matchedRelationship = data.find((item) => item.name === relationship);
+          const matchedRelationship = data.find(
+            (item) => item.name === relationship,
+          );
           setSelectedRelationshipId(matchedRelationship?.id ?? null);
         }
       } catch (error) {
@@ -301,6 +314,34 @@ export default function AddEdgeModal({
     }
   };
 
+  /**
+   * Creates a new relationship inline and selects it
+   */
+  const handleCreateRelationshipInline = async () => {
+    const name = newRelationshipName.trim();
+    if (!name || !projectId) return;
+
+    setIsSavingNewRelationship(true);
+
+    try {
+      const created = await createRelationship(projectId, { name });
+      setAvailableRelationships((prev) => [...prev, created]);
+      setSelectedRelationshipId(created.id);
+      setNewRelationshipName("");
+      setIsCreatingRelationshipForm(false);
+      showToast("success", "Relationship created", "toast-top toast-center");
+    } catch (error) {
+      console.error("Error creating relationship");
+      showToast(
+        "error",
+        "Error creating Relationship",
+        "toast-top toast-center",
+      );
+    } finally {
+      setIsSavingNewRelationship(false);
+    }
+  };
+
   // ============================================================================
   // RENDER
   // ============================================================================
@@ -376,30 +417,71 @@ export default function AddEdgeModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs text-gray-600 mb-1">
+                  <label className="block text-xs text-base-content/60 mb-1">
                     {t.translations.RELATIONSHIP}
                   </label>
-                  <select
-                    className="select select-bordered w-full bg-white"
-                    value={selectedRelationshipId ?? ""}
-                    onChange={(event) =>
-                      setSelectedRelationshipId(
-                        event.target.value ? Number(event.target.value) : null,
-                      )
-                    }
-                    disabled={isLoadingRelationships}
-                  >
-                    <option value="">
-                      {isLoadingRelationships
-                        ? t.translations.LOADING || "Loading..."
-                        : "Select a relationship"}
-                    </option>
-                    {availableRelationships.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
+                  <div className="flex gap-2">
+                    <select
+                      className="select select-bordered w-full"
+                      value={selectedRelationshipId ?? ""}
+                      onChange={(event) =>
+                        setSelectedRelationshipId(
+                          event.target.value
+                            ? Number(event.target.value)
+                            : null,
+                        )
+                      }
+                      disabled={isLoadingRelationships}
+                    >
+                      <option value="">
+                        {isLoadingRelationships
+                          ? t.translations.LOADING || "Loading..."
+                          : "Select a relationship"}
                       </option>
-                    ))}
-                  </select>
+                      {availableRelationships.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setIsCreatingRelationshipForm((prev) => !prev)
+                      }
+                      className="btn btn-outline btn-square flex-shrink-0"
+                      title={t.translations.CREATE_RELATIONSHIP}
+                    >
+                      <PlusIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {/* Inline create form */}
+                  {isCreatingRelationshipForm && (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        type="text"
+                        className="input input-bordered input-sm w-full"
+                        placeholder={t.translations.RELATIONSHIP_NAME}
+                        value={newRelationshipName}
+                        onChange={(e) => setNewRelationshipName(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCreateRelationshipInline}
+                        disabled={
+                          !newRelationshipName.trim() || isSavingNewRelationship
+                        }
+                        className="btn btn-primary btn-sm flex-shrink-0"
+                      >
+                        {isSavingNewRelationship ? (
+                          <span className="loading loading-spinner loading-sm" />
+                        ) : (
+                          t.translations.CREATE
+                        )}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
