@@ -345,34 +345,21 @@ public class QueryBusiness : IQueryBusiness
         if (string.IsNullOrWhiteSpace(userQuery))
             throw new Exception("Search query is required.");
 
-        var authorizedProjectIds = projectIds;
-        if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
+        var authorizedProjectIds = await GetAuthorizedProjectIds(
+            currentUserId,
+            projectIds,
+            isSysAdmin,
+            isOrgAdmin,
+            isProjectAdmin);
+        if (!authorizedProjectIds.Any())
         {
-            if (_projectRolePermissionService == null)
+            return new PaginatedResponse<QueryRecordViewResponseDto>
             {
-                return new PaginatedResponse<QueryRecordViewResponseDto>
-                {
-                    Items = [],
-                    PageNumber = paginatedRequestDto.PageNumber,
-                    PageSize = paginatedRequestDto.PageSize,
-                    TotalCount = 0
-                };
-            }
-
-            var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
-                currentUserId, projectIds, "read", "record");
-
-            authorizedProjectIds = permittedProjects.ToArray();
-            if (!authorizedProjectIds.Any())
-            {
-                return new PaginatedResponse<QueryRecordViewResponseDto>
-                {
-                    Items = [],
-                    PageNumber = paginatedRequestDto.PageNumber,
-                    PageSize = paginatedRequestDto.PageSize,
-                    TotalCount = 0
-                };
-            }
+                Items = [],
+                PageNumber = paginatedRequestDto.PageNumber,
+                PageSize = paginatedRequestDto.PageSize,
+                TotalCount = 0
+            };
         }
 
         // if user is not admin, filter out unauthorized labels
@@ -487,7 +474,7 @@ public class QueryBusiness : IQueryBusiness
         var totalCount = await entityQuery.CountAsync();
 
         var page = await entityQuery
-            .OrderBy(r => r.Id) 
+            .OrderBy(r => r.Id)
             .Skip((paginatedRequestDto.PageNumber - 1) * paginatedRequestDto.PageSize)
             .Take(paginatedRequestDto.PageSize)
             .ToListAsync();
@@ -694,34 +681,21 @@ public class QueryBusiness : IQueryBusiness
         if (projectId.Length == 0)
             return new PaginatedResponse<QueryRecordViewResponseDto> { Items = [], PageSize = paginated.PageSize, PageNumber = paginated.PageNumber };
 
-        var authorizedProjectIds = projectId;
-        if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
+        var authorizedProjectIds = await GetAuthorizedProjectIds(
+            currentUserId,
+            projectId,
+            isSysAdmin,
+            isOrgAdmin,
+            isProjectAdmin);
+        if (!authorizedProjectIds.Any())
         {
-            if (_projectRolePermissionService == null)
+            return new PaginatedResponse<QueryRecordViewResponseDto>
             {
-                return new PaginatedResponse<QueryRecordViewResponseDto>
-                {
-                    Items = [],
-                    PageNumber = paginated.PageNumber,
-                    PageSize = paginated.PageSize,
-                    TotalCount = 0
-                };
-            }
-
-            var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
-                currentUserId, projectId, "read", "record");
-
-            authorizedProjectIds = permittedProjects.ToArray();
-            if (!authorizedProjectIds.Any())
-            {
-                return new PaginatedResponse<QueryRecordViewResponseDto>
-                {
-                    Items = [],
-                    PageNumber = paginated.PageNumber,
-                    PageSize = paginated.PageSize,
-                    TotalCount = 0
-                };
-            }
+                Items = [],
+                PageNumber = paginated.PageNumber,
+                PageSize = paginated.PageSize,
+                TotalCount = 0
+            };
         }
 
         var query = _context.QueryRecords
@@ -821,34 +795,21 @@ public class QueryBusiness : IQueryBusiness
             };
         }
 
-        var authorizedProjects = projects;
-        if (!isSysAdmin && !isOrgAdmin && !isProjectAdmin)
+        var authorizedProjects = await GetAuthorizedProjectIds(
+            currentUserId,
+            projects,
+            isSysAdmin,
+            isOrgAdmin,
+            isProjectAdmin);
+        if (!authorizedProjects.Any())
         {
-            if (_projectRolePermissionService == null)
+            return new PaginatedResponse<QueryRecordViewResponseDto>
             {
-                return new PaginatedResponse<QueryRecordViewResponseDto>
-                {
-                    Items = [],
-                    PageNumber = paginatedRequestDto.PageNumber,
-                    PageSize = paginatedRequestDto.PageSize,
-                    TotalCount = 0
-                };
-            }
-
-            var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
-                currentUserId, projects, "read", "record");
-
-            authorizedProjects = permittedProjects.ToArray();
-            if (!authorizedProjects.Any())
-            {
-                return new PaginatedResponse<QueryRecordViewResponseDto>
-                {
-                    Items = [],
-                    PageNumber = paginatedRequestDto.PageNumber,
-                    PageSize = paginatedRequestDto.PageSize,
-                    TotalCount = 0
-                };
-            }
+                Items = [],
+                PageNumber = paginatedRequestDto.PageNumber,
+                PageSize = paginatedRequestDto.PageSize,
+                TotalCount = 0
+            };
         }
 
         var projectSet = new HashSet<long>(authorizedProjects);
@@ -887,7 +848,7 @@ public class QueryBusiness : IQueryBusiness
             .ToPaginatedAsync(paginatedRequestDto);
     }
 
-     // validate a query_records filter column
+    // validate a query_records filter column
     private static readonly HashSet<string> AllowedQueryRecordFilterColumns = new(StringComparer.OrdinalIgnoreCase)
     {
         "id", "uri", "properties", "original_id", "name", "description",
@@ -898,7 +859,7 @@ public class QueryBusiness : IQueryBusiness
     };
 
     #region Deprecated
-    
+
     /// <summary>
     ///     [DEPRECATED - V1 ONLY]Build a query
     ///     Superseded by <see cref="QueryBuilderPaginated"/>. Do not call this from new controller versions;
@@ -1239,6 +1200,25 @@ public class QueryBusiness : IQueryBusiness
             isSysAdmin || isOrgAdmin || isProjectAdmin);
 
         return records.Select(r => QueryRecordToResponse(r, isUriAuthorized(r)));
+    }
+
+    private async Task<long[]> GetAuthorizedProjectIds(
+        long currentUserId,
+        long[] projectIds,
+        bool isSysAdmin,
+        bool isOrgAdmin,
+        bool isProjectAdmin)
+    {
+        if (isSysAdmin || isOrgAdmin || isProjectAdmin)
+            return projectIds;
+
+        if (_projectRolePermissionService == null)
+            return [];
+
+        var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
+            currentUserId, projectIds, "read", "record");
+
+        return permittedProjects.ToArray();
     }
 
     #endregion
