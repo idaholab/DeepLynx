@@ -512,7 +512,6 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
   };
 
   const openCreateRelationshipModal = () => {
-    if (classes.length === 0) return;
 
     setNewRelationshipDraft({
       name: "",
@@ -742,7 +741,6 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
             <button
               className="btn btn-primary btn-sm"
               onClick={openCreateRelationshipModal}
-              disabled={classes.length === 0}
             >
               <PlusIcon className="h-4 w-4" />
               {t.translations.NEW}
