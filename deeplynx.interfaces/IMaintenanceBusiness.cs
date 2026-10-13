@@ -23,4 +23,8 @@ public interface IMaintenanceBusiness
         bool isOrgAdmin = false,
         bool isProjectAdmin = false,
         CancellationToken cancellationToken = default);
+
+    SearchReindexResponseDto StartSearchReindex(CancellationToken cancellationToken = default);
+
+    Task DeleteSearchIndex(string indexName, CancellationToken cancellationToken = default);
 }

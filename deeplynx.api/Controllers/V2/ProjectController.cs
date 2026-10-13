@@ -226,6 +226,7 @@ public class ProjectController : ControllerBase
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
     [Auth("read", "project")]
     [Auth("read", "user")]
+    [Auth("read", "group")]
     public async Task<ActionResult<PaginatedResponse<ProjectMemberResponseDto>>> GetProjectMembers(
         long organizationId, 
         long projectId,
