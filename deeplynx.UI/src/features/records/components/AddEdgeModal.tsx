@@ -1,16 +1,24 @@
 // src/features/records/components/AddEdgeModal.tsx
 
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowTopRightOnSquareIcon,
   MagnifyingGlassIcon,
+  PlusIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import SearchBar from "@/shared/components/SearchBar";
 import { useLanguage } from "@/core/providers/Language";
-import { getAllRelationships } from "@/shared/api/relationshipServices";
+import {
+  createRelationship,
+  getAllRelationships,
+} from "@/shared/api/relationshipServices";
 import type { RelationshipResponseDto } from "@/shared/types/responseDTOs";
+import { useToast } from "@/core/providers/ToastProvider";
+import { paths } from "@/core/router/paths";
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -77,8 +85,8 @@ const RecordCard = ({
 }) => {
   if (isPlaceholder) {
     return (
-      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50">
-        <div className="text-center py-8 text-gray-400">
+      <div className="border-2 border-dashed border-base-300 rounded-lg p-4 bg-base-200/30">
+        <div className="text-center py-8 text-base-content/50">
           <MagnifyingGlassIcon className="h-12 w-12 mx-auto mb-2 opacity-30" />
           <p className="text-sm">{t.translations.SEARCH_AND_SELECT_RECORDS}</p>
         </div>
@@ -87,23 +95,25 @@ const RecordCard = ({
   }
 
   return (
-    <div className="border-2 border-blue-500 rounded-lg p-4 bg-blue-50">
+    <div className="border-2 border-primary rounded-lg p-4 bg-primary/10">
       <div className="space-y-2">
         <div>
-          <div className="text-xs text-gray-500">
+          <div className="text-xs text-base-content/60">
             {t.translations.RECORD_ID}
           </div>
           <div className="font-mono text-sm">{record?.id}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500">{t.translations.NAME}</div>
+          <div className="text-xs text-base-content/60">
+            {t.translations.NAME}
+          </div>
           <div className="font-semibold">
             {record?.name ?? t.translations.UNKOWN}
           </div>
         </div>
         {record?.description && (
           <div>
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-base-content/60">
               {t.translations.DESCRIPTION}
             </div>
             <div className="text-sm">{record.description}</div>
@@ -111,10 +121,10 @@ const RecordCard = ({
         )}
         {record?.dataSourceName && (
           <div>
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-base-content/60">
               {t.translations.DATA_SOURCE}
             </div>
-            <div className="inline-block px-2 py-1 text-xs border border-gray-300 rounded">
+            <div className="inline-block px-2 py-1 text-xs border border-base-300 rounded">
               {record.dataSourceName}
             </div>
           </div>
@@ -135,6 +145,7 @@ export default function AddEdgeModal({
   relationship,
   direction,
   projectId,
+  organizationId,
   onSearchRecords,
   onCreateRelationships,
 }: AddEdgeModalProps) {
@@ -143,6 +154,8 @@ export default function AddEdgeModal({
   // ============================================================================
   // STATE MANAGEMENT
   // ============================================================================
+
+  const { showToast } = useToast();
 
   // Search state
   const [searchTerm, setSearchTerm] = useState("");
@@ -162,6 +175,10 @@ export default function AddEdgeModal({
     number | null
   >(null);
   const [isLoadingRelationships, setIsLoadingRelationships] = useState(false);
+  const [isCreatingRelationshipForm, setIsCreatingRelationshipForm] =
+    useState(false);
+  const [newRelationshipName, setNewRelationshipName] = useState("");
+  const [isSavingNewRelationship, setIsSavingNewRelationship] = useState(false);
 
   // UI state
   const [isCreating, setIsCreating] = useState(false);
@@ -201,7 +218,9 @@ export default function AddEdgeModal({
         setAvailableRelationships(data);
 
         if (relationship) {
-          const matchedRelationship = data.find((item) => item.name === relationship);
+          const matchedRelationship = data.find(
+            (item) => item.name === relationship,
+          );
           setSelectedRelationshipId(matchedRelationship?.id ?? null);
         }
       } catch (error) {
@@ -301,6 +320,38 @@ export default function AddEdgeModal({
     }
   };
 
+  /**
+   * Creates a new relationship inline and selects it
+   */
+  const handleCreateRelationshipInline = async () => {
+    const name = newRelationshipName.trim();
+    if (!name || !projectId) return;
+
+    setIsSavingNewRelationship(true);
+
+    try {
+      const created = await createRelationship(projectId, { name });
+      setAvailableRelationships((prev) => [...prev, created]);
+      setSelectedRelationshipId(created.id);
+      setNewRelationshipName("");
+      setIsCreatingRelationshipForm(false);
+      showToast(
+        "success",
+        t.translations.RELATIONSHIP_CREATED,
+        "toast-top toast-center",
+      );
+    } catch (error) {
+      console.error("Error creating relationship");
+      showToast(
+        "error",
+        t.translations.FAILED_TO_CREATE_RELATIONSHIP,
+        "toast-top toast-center",
+      );
+    } finally {
+      setIsSavingNewRelationship(false);
+    }
+  };
+
   // ============================================================================
   // RENDER
   // ============================================================================
@@ -309,16 +360,16 @@ export default function AddEdgeModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-base-100 rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* ===== HEADER ===== */}
-        <div className="p-6 border-b border-gray-200">
+        <div className="p-6 border-b border-base-300/50">
           <div className="flex justify-between items-center">
             <h3 className="text-2xl font-bold">
               {t.translations.CREATE_RELATIONSHIP}
             </h3>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              className="p-2 hover:bg-base-200 rounded-full transition-colors"
             >
               <XMarkIcon className="h-5 w-5" />
             </button>
@@ -330,7 +381,7 @@ export default function AddEdgeModal({
           <div className="grid grid-cols-[1fr_auto_1fr] gap-6 items-start">
             {/* ----- LEFT COLUMN: Current Record + Direction Control ----- */}
             <div className="space-y-4">
-              <p className="text-sm font-medium text-gray-600">
+              <p className="text-sm font-medium text-base-content/70">
                 {selectedDirection === "outgoing"
                   ? t.translations.FROM_
                   : t.translations.TO}
@@ -339,14 +390,14 @@ export default function AddEdgeModal({
               <RecordCard record={currentRecord} t={t} />
 
               {/* Relationship Metadata Panel */}
-              <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
+              <div className="border border-base-300/50 rounded-lg p-4 bg-base-200/30">
                 <h4 className="font-semibold text-sm mb-3">
                   {t.translations.RELATIONSHIP_DETAILS}
                 </h4>
 
                 {/* Direction Selector */}
                 <div className="mb-3">
-                  <label className="block text-xs text-gray-600 mb-1">
+                  <label className="block text-xs text-base-content/70 mb-1">
                     {t.translations.DIRECTION}
                   </label>
                   <div className="flex gap-2">
@@ -354,8 +405,8 @@ export default function AddEdgeModal({
                       onClick={() => setSelectedDirection("outgoing")}
                       className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                         selectedDirection === "outgoing"
-                          ? "bg-blue-600 text-white"
-                          : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                          ? "bg-primary text-primary-content"
+                          : "bg-base-100 border border-base-300 text-base-content/70 hover:bg-base-200"
                       }`}
                     >
                       <ArrowRightIcon className="h-4 w-4 inline mr-1" />
@@ -365,8 +416,8 @@ export default function AddEdgeModal({
                       onClick={() => setSelectedDirection("incoming")}
                       className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                         selectedDirection === "incoming"
-                          ? "bg-blue-600 text-white"
-                          : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                          ? "bg-primary text-primary-content"
+                          : "bg-base-100 border border-base-300 text-base-content/70 hover:bg-base-200"
                       }`}
                     >
                       <ArrowLeftIcon className="h-4 w-4 inline mr-1" />
@@ -376,30 +427,87 @@ export default function AddEdgeModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs text-gray-600 mb-1">
+                  <label className="block text-xs text-base-content/60 mb-1">
                     {t.translations.RELATIONSHIP}
                   </label>
-                  <select
-                    className="select select-bordered w-full bg-white"
-                    value={selectedRelationshipId ?? ""}
-                    onChange={(event) =>
-                      setSelectedRelationshipId(
-                        event.target.value ? Number(event.target.value) : null,
-                      )
-                    }
-                    disabled={isLoadingRelationships}
-                  >
-                    <option value="">
-                      {isLoadingRelationships
-                        ? t.translations.LOADING || "Loading..."
-                        : "Select a relationship"}
-                    </option>
-                    {availableRelationships.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
+                  <div className="flex gap-2">
+                    <select
+                      className="select select-bordered w-full"
+                      value={selectedRelationshipId ?? ""}
+                      onChange={(event) =>
+                        setSelectedRelationshipId(
+                          event.target.value
+                            ? Number(event.target.value)
+                            : null,
+                        )
+                      }
+                      disabled={isLoadingRelationships}
+                    >
+                      <option value="">
+                        {isLoadingRelationships
+                          ? t.translations.LOADING
+                          : t.translations.SELECT_RELATIONSHIP}
                       </option>
-                    ))}
-                  </select>
+                      {availableRelationships.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                    <div
+                      className="tooltip tooltip-bottom tooltip-primary text-xs"
+                      data-tip={t.translations.CREATE_RELATIONSHIP}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setIsCreatingRelationshipForm((prev) => !prev)
+                        }
+                        className="btn btn-outline btn-square flex-shrink-0"
+                      >
+                        <PlusIcon className="size-6" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Inline create form */}
+                  {isCreatingRelationshipForm && (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        type="text"
+                        className="input input-bordered input-sm w-full"
+                        placeholder={t.translations.RELATIONSHIP_NAME}
+                        value={newRelationshipName}
+                        onChange={(e) => setNewRelationshipName(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCreateRelationshipInline}
+                        disabled={
+                          !newRelationshipName.trim() || isSavingNewRelationship
+                        }
+                        className="btn btn-primary btn-sm flex-shrink-0"
+                      >
+                        {isSavingNewRelationship ? (
+                          <span className="loading loading-spinner loading-sm" />
+                        ) : (
+                          t.translations.CREATE
+                        )}
+                      </button>
+                    </div>
+                  )}
+                  <div
+                    className="tooltip tooltip-right tooltip-primary text-xs mt-2 text-primary"
+                    data-tip={t.translations.RELATIONSHIP_SCHEMA_TOOLTIP}
+                  >
+                    <Link
+                      to={`${paths.dataSchema({ orgId: organizationId, projectId })}?tab=relationships`}
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                    >
+                      {t.translations.CLASSES_AND_RELATIONSHIPS}{" "}
+                      <ArrowTopRightOnSquareIcon className="size-3" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
@@ -407,21 +515,21 @@ export default function AddEdgeModal({
             {/* ----- MIDDLE COLUMN: Relationship Arrow ----- */}
             <div className="flex flex-col items-center justify-center pt-12">
               {selectedDirection === "outgoing" ? (
-                <ArrowRightIcon className="h-10 w-10 text-blue-600" />
+                <ArrowRightIcon className="h-10 w-10 text-primary" />
               ) : (
-                <ArrowLeftIcon className="h-10 w-10 text-blue-600" />
+                <ArrowLeftIcon className="h-10 w-10 text-primary" />
               )}
               {/* TODO: Add relationship type selector when backend supports filtering by direction */}
             </div>
 
             {/* ----- RIGHT COLUMN: Record Search & Selection ----- */}
             <div>
-              <div className="text-sm font-medium text-gray-600 mb-3">
+              <div className="text-sm font-medium text-base-content/70 mb-3">
                 {selectedDirection === "outgoing"
                   ? t.translations.TO
                   : t.translations.FROM}{" "}
                 {selectedRecords.length > 0 && (
-                  <span className="text-blue-600">
+                  <span className="text-primary">
                     ({selectedRecords.length} {t.translations.SELECTED})
                   </span>
                 )}
@@ -430,9 +538,9 @@ export default function AddEdgeModal({
               <div className="space-y-3">
                 {/* Selected Records Display */}
                 {selectedRecords.length > 0 && (
-                  <div className="border-2 border-blue-500 rounded-lg p-3 bg-blue-50 max-h-64 overflow-y-auto">
+                  <div className="border-2 border-primary rounded-lg p-3 bg-primary/10 max-h-64 overflow-y-auto">
                     <div className="flex justify-between items-center mb-2">
-                      <div className="text-xs font-semibold text-gray-600">
+                      <div className="text-xs font-semibold text-base-content/70">
                         {t.translations.SELECTED_RECORDS}
                       </div>
                       <button
@@ -446,20 +554,20 @@ export default function AddEdgeModal({
                       {selectedRecords.map((record) => (
                         <div
                           key={record.id}
-                          className="flex items-start justify-between gap-2 p-2 bg-white rounded border border-blue-200"
+                          className="flex items-start justify-between gap-2 p-2 bg-base-100 rounded border border-primary/30"
                         >
                           <div className="flex-1 min-w-0">
                             <div className="font-medium text-sm truncate">
                               {record.name}
                             </div>
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-base-content/60">
                               {record.className && `${record.className} • `}
                               {record.dataSourceName}
                             </div>
                           </div>
                           <button
                             onClick={() => handleToggleRecord(record)}
-                            className="p-1 hover:bg-gray-100 rounded-full flex-shrink-0"
+                            className="p-1 hover:bg-base-200 rounded-full flex-shrink-0"
                           >
                             <XMarkIcon className="h-3 w-3" />
                           </button>
@@ -486,9 +594,9 @@ export default function AddEdgeModal({
 
                   {/* Loading State */}
                   {isSearching && (
-                    <div className="border border-gray-300 rounded-lg p-4 text-center mt-2">
+                    <div className="border border-base-300/50 rounded-lg p-4 text-center mt-2">
                       <div className="loading loading-spinner loading-md"></div>
-                      <p className="text-sm text-gray-500 mt-2">
+                      <p className="text-sm text-base-content/60 mt-2">
                         {t.translations.SEARCHING}
                       </p>
                     </div>
@@ -498,8 +606,8 @@ export default function AddEdgeModal({
                   {!isSearching &&
                     hasSearched &&
                     searchResults.length === 0 && (
-                      <div className="border border-gray-300 rounded-lg p-4 text-center mt-2">
-                        <p className="text-sm text-gray-500">
+                      <div className="border border-base-300/50 rounded-lg p-4 text-center mt-2">
+                        <p className="text-sm text-base-content/60">
                           {t.translations.NO_RECORDS_FOUND}
                         </p>
                       </div>
@@ -507,15 +615,15 @@ export default function AddEdgeModal({
 
                   {/* Search Results List */}
                   {!isSearching && searchResults.length > 0 && (
-                    <div className="border border-gray-300 rounded-lg max-h-64 overflow-y-auto mt-2">
+                    <div className="border border-base-300/50 rounded-lg max-h-64 overflow-y-auto mt-2">
                       {searchResults.map((record) => {
                         const selected = isRecordSelected(record.id);
                         return (
                           <button
                             key={record.id}
                             onClick={() => handleToggleRecord(record)}
-                            className={`w-full text-left p-3 border-b border-gray-200 last:border-b-0 hover:bg-gray-50 transition-colors ${
-                              selected ? "bg-blue-50" : ""
+                            className={`w-full text-left p-3 border-b border-base-300/50 last:border-b-0 hover:bg-base-200 transition-colors ${
+                              selected ? "bg-primary/10" : ""
                             }`}
                           >
                             <div className="flex items-center justify-between">
@@ -523,19 +631,19 @@ export default function AddEdgeModal({
                                 <div className="font-medium text-sm">
                                   {record.name}
                                 </div>
-                                <div className="text-xs text-gray-500">
+                                <div className="text-xs text-base-content/60">
                                   {record.className && `${record.className} • `}
                                   {record.dataSourceName ||
                                     `${t.translations.ID_LABEL} ${record.id}`}
                                 </div>
                                 {record.description && (
-                                  <div className="text-xs text-gray-400 mt-1 line-clamp-1">
+                                  <div className="text-xs text-base-content/50 mt-1 line-clamp-1">
                                     {record.description}
                                   </div>
                                 )}
                               </div>
                               {selected && (
-                                <div className="px-2 py-1 bg-blue-600 text-white text-xs rounded ml-2">
+                                <div className="px-2 py-1 bg-primary text-primary-content text-xs rounded ml-2">
                                   ✓
                                 </div>
                               )}
@@ -552,11 +660,11 @@ export default function AddEdgeModal({
         </div>
 
         {/* ===== FOOTER ===== */}
-        <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+        <div className="p-6 border-t border-base-300/50 flex justify-end gap-3">
           <button
             onClick={onClose}
             disabled={isCreating}
-            className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+            className="btn btn-ghost disabled:opacity-50"
           >
             {t.translations.CANCEL}
           </button>
@@ -567,7 +675,7 @@ export default function AddEdgeModal({
               selectedRelationshipId == null
             }
             onClick={handleCreate}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+            className="btn btn-primary disabled:cursor-not-allowed"
           >
             {isCreating ? (
               <>

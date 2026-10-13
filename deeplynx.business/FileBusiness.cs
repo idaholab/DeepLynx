@@ -224,9 +224,9 @@ public class FileBusiness : IFileControllerBusiness
                 OccurredAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
             });
         }
-        catch
+        catch (Exception error)
         {
-            _logger.LogError($"Failed to invoke file upload event for record: {createdRecord.Id}");
+            _logger.LogError($"{error}: Failed to invoke file upload event for record: {createdRecord.Id}");
         }
 
         return createdRecord;
