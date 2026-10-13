@@ -25,6 +25,8 @@ Local Docker is separate from Kubernetes and also uses one OpenSearch node.
 The Kustomize layers have these responsibilities:
 
 - `base/` defines the OpenSearch StatefulSet and Services.
+- `base/dashboards.yaml` defines the version-matched OpenSearch Dashboards
+  Deployment and internal Service.
 - `overlays/single-node/` defines the shared one-node resource sizing and 50Gi
   `ReadWriteOnce` volume.
 - `overlays/development/` selects the `deeplynxv3-dev` namespace.
@@ -96,6 +98,23 @@ opensearch-client.deeplynx-test.svc:9200
 
 OpenSearch is not exposed publicly by these manifests. Application-level
 indexing and search integration are intentionally outside this ticket.
+
+## OpenSearch Dashboards
+
+OpenSearch Dashboards is deployed with the same `2.19.1` version as OpenSearch
+and is available only through the internal `opensearch-dashboards` Service.
+For administrative access, use a temporary port-forward rather than exposing a
+public ingress:
+
+```bash
+kubectl port-forward service/opensearch-dashboards 5601:5601 \
+  --namespace=deeplynxv3-dev
+```
+
+Then open `http://localhost:5601`. The Dashboards server connects to the
+internal `opensearch-client` Service over HTTPS. TLS verification is disabled
+for this internal connection because the current OpenSearch deployment uses
+self-signed certificates; public exposure is not part of this configuration.
 
 ## Storage and reset policy
 
