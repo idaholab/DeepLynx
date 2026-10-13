@@ -1258,6 +1258,7 @@ public class RecordBusiness : IRecordBusiness
               class_id          = COALESCE(EXCLUDED.class_id, records.class_id),
               object_storage_id = COALESCE(EXCLUDED.object_storage_id, records.object_storage_id),
               last_updated_at   = EXCLUDED.last_updated_at,
+              is_archived       = EXCLUDED.is_archived,
               file_type         = COALESCE(EXCLUDED.file_type, records.file_type),
               file_size         = COALESCE(EXCLUDED.file_size, records.file_size),
               last_updated_by   = EXCLUDED.last_updated_by
