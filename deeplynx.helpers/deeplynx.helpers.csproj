@@ -25,6 +25,7 @@
         </PackageReference>
         <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" PrivateAssets="all" />
         <PackageReference Include="AWSSDK.EventBridge" Version="3.7.401.42" />
+        <PackageReference Include="AWSSDK.SQS" Version="3.7.400.58" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.5-beta1" />
         <PackageReference Include="OpenSearch.Client" Version="2.2.0" />
         <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />

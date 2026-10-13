@@ -1,4 +1,5 @@
 using Amazon.EventBridge;
+using Amazon.SQS;
 using deeplynx.interfaces.messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,8 @@ public static class MessagingServiceFactory
     public const string EventBridgeBusNameVariable = "EVENTBRIDGE_BUS_NAME";
     public const string EventBridgeSourceVariable = "EVENTBRIDGE_SOURCE";
     public const string EventBridgeEndpointUrlVariable = "EVENTBRIDGE_ENDPOINT_URL";
+    public const string SqsQueueUrlVariable = "SQS_QUEUE_URL";
+    public const string SqsEndpointUrlVariable = "SQS_ENDPOINT_URL";
 
     public static IServiceCollection AddNexusMessaging(this IServiceCollection services)
     {
@@ -37,8 +40,7 @@ public static class MessagingServiceFactory
             case "eventbridge":
                 services.AddSingleton<EventBridgeBus>(CreateEventBridgeBus);
                 services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<EventBridgeBus>());
-                // Subscriber not yet implemented
-                services.AddSingleton<IMessageSubscriber, NoOpMessageBus>();
+                services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<EventBridgeBus>());
                 break;
 
             case "eventgrid":
@@ -74,9 +76,11 @@ public static class MessagingServiceFactory
         var busName = Environment.GetEnvironmentVariable(EventBridgeBusNameVariable);
         var source = Environment.GetEnvironmentVariable(EventBridgeSourceVariable);
         var endpointUrl = Environment.GetEnvironmentVariable(EventBridgeEndpointUrlVariable);
+        var sqsQueueUrl = Environment.GetEnvironmentVariable(SqsQueueUrlVariable);
+        var sqsEndpointUrl = Environment.GetEnvironmentVariable(SqsEndpointUrlVariable);
         var logger = sp.GetRequiredService<ILogger<EventBridgeBus>>();
 
-        AmazonEventBridgeClient client;
+        AmazonEventBridgeClient eventBridgeClient;
         try
         {
             var config = new Amazon.EventBridge.AmazonEventBridgeConfig();
@@ -89,7 +93,7 @@ public static class MessagingServiceFactory
                 config.AuthenticationRegion = Environment.GetEnvironmentVariable("AWS_REGION") ?? "us-east-1";
             }
 
-            client = new AmazonEventBridgeClient(config);
+            eventBridgeClient = new AmazonEventBridgeClient(config);
         }
         catch (Exception ex)
         {
@@ -102,10 +106,37 @@ public static class MessagingServiceFactory
                 ex);
         }
 
+        // Create SQS client for subscription (optional)
+        AmazonSQSClient? sqsClient = null;
+        if (!string.IsNullOrWhiteSpace(sqsQueueUrl))
+        {
+            try
+            {
+                var sqsConfig = new Amazon.SQS.AmazonSQSConfig();
+
+                // Support for local SQS (LocalStack, etc.)
+                if (!string.IsNullOrWhiteSpace(sqsEndpointUrl))
+                {
+                    logger.LogInformation($"Configuring SQS client with endpoint: {sqsEndpointUrl}");
+                    sqsConfig.ServiceURL = sqsEndpointUrl;
+                    sqsConfig.AuthenticationRegion = Environment.GetEnvironmentVariable("AWS_REGION") ?? "us-east-1";
+                }
+
+                sqsClient = new AmazonSQSClient(sqsConfig);
+                logger.LogInformation($"SQS subscriber configured with queue: {sqsQueueUrl}");
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to create SQS client. Subscription will not be available.");
+            }
+        }
+
         return new EventBridgeBus(
-            client,
+            eventBridgeClient,
             eventBusName: busName ?? "default",
-            source: source ?? "nexus");
+            source: source ?? "nexus",
+            sqsClient: sqsClient,
+            queueUrl: sqsQueueUrl);
     }
 
     /// <summary>
