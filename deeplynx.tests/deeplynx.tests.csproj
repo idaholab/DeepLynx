@@ -32,6 +32,7 @@
         <PackageReference Include="Testcontainers.RabbitMq" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Redis" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Azurite" Version="4.14.0" />
+        <PackageReference Include="Testcontainers.OpenSearch" Version="4.14.0" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
         <PackageReference Include="xunit" Version="2.9.3" />
         <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
@@ -59,6 +60,7 @@
 
     <ItemGroup>
       <None Update="ExceptionHandlers\Snapshots\*.json" CopyToOutputDirectory="PreserveNewest" />
+      <None Update="Search\Relevance\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

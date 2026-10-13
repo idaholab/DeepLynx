@@ -532,14 +532,14 @@ public class MaintenanceBusiness : IMaintenanceBusiness
     /// Kicks off a full OpenSearch reindex (see <see cref="SearchReindexService"/>). Fire-and-forget:
     /// returns immediately once started; the rebuild itself continues past request completion.
     /// </summary>
-    public SearchReindexResponseDto StartSearchReindex(CancellationToken cancellationToken = default)
+    public SearchReindexResponseDto StartSearchReindex()
     {
         if (_searchReindexService is null)
         {
             throw new InvalidOperationException("Search sync is not enabled (ENABLE_SEARCH_SYNC is not 'true').");
         }
 
-        var started = _searchReindexService.TryStart(cancellationToken);
+        var started = _searchReindexService.TryStart();
         return new SearchReindexResponseDto
         {
             Started = started,

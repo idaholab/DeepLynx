@@ -76,6 +76,7 @@ public static class SearchRecordReader
                 LastUpdatedBy = reader.IsDBNull(iLastUpdatedBy) ? null : reader.GetInt64(iLastUpdatedBy),
                 IsArchived = reader.GetBoolean(iIsArchived)
             };
+            doc.PropertiesText = SearchRecordDocument.FlattenProperties(doc.Properties);
 
             results.Add(doc);
         }

@@ -38,14 +38,14 @@ public class SearchReindexService
     /// starting anything if one is already in progress. The returned task represents only the
     /// kick-off; the rebuild itself continues in the background past request completion.
     /// </summary>
-    public bool TryStart(CancellationToken cancellationToken)
+    public bool TryStart()
     {
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
         {
             return false;
         }
 
-        _ = Task.Run(() => RunAsync(cancellationToken), CancellationToken.None);
+        _ = Task.Run(() => RunAsync(CancellationToken.None));
         return true;
     }
 
