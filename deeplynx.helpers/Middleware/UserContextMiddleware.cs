@@ -76,20 +76,29 @@ public class UserContextMiddleware
 
                             long resolvedOrganizationId;
 
+                            var endpoint = context.GetEndpoint();
+                            var includeArchived = endpoint?.Metadata.GetMetadata<ProjectAdminAttribute>()?.IncludeArchived
+                                ?? endpoint?.Metadata.GetMetadata<OrgAdminAttribute>()?.IncludeArchived
+                                ?? endpoint?.Metadata.GetMetadata<OrgMemberAttribute>()?.IncludeArchived
+                                ?? endpoint?.Metadata.GetOrderedMetadata<AuthAttribute>().FirstOrDefault()?.IncludeArchived
+                                ?? false;
+
                             try
                             {
                                 if (projectIds.Any())
                                 {
                                     resolvedOrganizationId = await organizationService.ResolveOrganizationIdFromProjectsAsync(
                                         projectIds,
-                                        organizationIdFromRoute
+                                        organizationIdFromRoute,
+                                        includeArchived
                                     );
                                 }
                                 else
                                 {
                                     resolvedOrganizationId = await organizationService.CheckExistence(
                                         null,
-                                        organizationIdFromRoute
+                                        organizationIdFromRoute,
+                                        includeArchived
                                     );
                                 }
                             }

@@ -167,4 +167,42 @@ public class MaintenanceController : ControllerBase
         var result = await _maintenanceBusiness.MigrateFilesystemRecordsToAzure(request, cancellationToken);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Starts a full OpenSearch records reindex
+    /// </summary>
+    /// <remarks>
+    /// Rebuilds the records index into a new physical index from `search_records`, then
+    /// atomically swaps the alias. Fire-and-forget: returns immediately once started, and
+    /// the live sync worker keeps writing through the alias to the old index while the
+    /// rebuild runs. The previous physical index is retained for rollback; delete it
+    /// separately once the new one is verified.
+    /// </remarks>
+    [HttpPost("search/reindex", Name = "api_start_search_reindex")]
+    [MapToApiVersion(2)]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [SysAdmin]
+    public ActionResult<SearchReindexResponseDto> StartSearchReindex(CancellationToken cancellationToken)
+    {
+        var result = _maintenanceBusiness.StartSearchReindex(cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Deletes an old physical OpenSearch records index
+    /// </summary>
+    /// <remarks>
+    /// Explicit cleanup step after a reindex has been verified. Refuses to delete the index
+    /// the records alias currently points at.
+    /// </remarks>
+    /// <param name="name">The physical index name (e.g. deeplynx-records-20261008145039)</param>
+    [HttpDelete("search/indexes/{name}", Name = "api_delete_search_index")]
+    [MapToApiVersion(2)]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [SysAdmin]
+    public async Task<IActionResult> DeleteSearchIndex(string name, CancellationToken cancellationToken)
+    {
+        await _maintenanceBusiness.DeleteSearchIndex(name, cancellationToken);
+        return NoContent();
+    }
 }

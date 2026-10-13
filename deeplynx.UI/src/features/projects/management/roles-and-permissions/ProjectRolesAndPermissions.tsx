@@ -508,7 +508,16 @@ const ProjectRolesAndPermissions = ({
   /* ------------------------------------------------------------------------ */
 
   const groupPermissionsByResource = (): PermissionCategory[] => {
-    const grouped = permissions.reduce(
+    // "Read Project" is implicit at the project level so it is hidden here.
+    const visiblePermissions = permissions.filter(
+      (perm) =>
+        !(
+          perm.resource?.toLowerCase() === "project" &&
+          perm.action?.toLowerCase() === "read"
+        ),
+    );
+
+    const grouped = visiblePermissions.reduce(
       (acc, perm) => {
         const resource = perm.resource || "Security Label";
         if (!acc[resource]) acc[resource] = [];
