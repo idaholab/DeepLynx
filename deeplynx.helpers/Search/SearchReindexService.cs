@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using deeplynx.helpers.Clients;
@@ -19,6 +20,20 @@ namespace deeplynx.helpers.Search;
 public class SearchReindexService
 {
     private const int PageSize = 500;
+    private const long CountTolerance = 0;
+    private const int BulkMaxAttempts = 5;
+    private const int BulkInitialBackoffMs = 500;
+    private const int BulkMaxBackoffMs = 8_000;
+
+    internal readonly record struct BulkFailure(SearchRecordDocument Document, string Error, bool Retryable);
+    private static readonly HashSet<string> RetryableBulkErrorTypes = new(StringComparer.Ordinal)
+    {
+        "es_rejected_execution_exception",
+        "circuit_breaking_exception",
+        "process_cluster_event_timeout_exception",
+        "unavailable_shards_exception"
+    };
+    private static readonly int[] RetryableHTTPStatusCodes = [ 429, 502, 503, 504 ];
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SearchReindexService> _logger;
@@ -93,6 +108,8 @@ public class SearchReindexService
         SearchIndexManager indexManager,
         CancellationToken cancellationToken)
     {
+        var stopwatch = Stopwatch.StartNew();
+
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
 
         var v0 = await SnapshotOutboxVersionAsync(connection, cancellationToken);
@@ -131,6 +148,34 @@ public class SearchReindexService
         await RestoreReplicasAsync(client, newIndex, settings.Replicas, cancellationToken);
         await RefreshIndexAsync(client, newIndex, cancellationToken);
 
+        long sourceCount;
+        await using (var sourceCountCmd = new NpgsqlCommand("SELECT count(*) FROM deeplynx.search_records", connection))
+        {
+            var result = await sourceCountCmd.ExecuteScalarAsync(cancellationToken);
+            sourceCount = (long)(result ?? 0L);
+        }
+
+        var countResponse = await client.CountAsync<DynamicResponse>(newIndex, PostData.Empty, ctx: cancellationToken);
+        if (!countResponse.Success)
+        {
+            throw new InvalidOperationException(
+                $"Failed to count documents in '{newIndex}': {countResponse.Body ?? string.Empty}");
+        }
+        var indexedCount = ((DynamicDictionary)countResponse.Body).Get<long>("count");
+
+        var countDiff = Math.Abs(sourceCount - indexedCount);
+
+        _logger.LogInformation(
+            "Reindex count validation for '{NewIndex}': source={SourceCount}, indexed={IndexedCount}, diff={Diff} (tolerance={Tolerance})",
+            newIndex, sourceCount, indexedCount, countDiff, CountTolerance);
+
+        if (countDiff > CountTolerance)
+        {
+            throw new InvalidOperationException(
+                $"Reindex count validation failed for '{newIndex}': source={sourceCount}, indexed={indexedCount}, " +
+                $"diff={countDiff} exceeds tolerance={CountTolerance}. Alias was not swapped; '{newIndex}' retained for inspection.");
+        }
+
         var currentTargets = await indexManager.GetAliasTargetsAsync(cancellationToken);
         var currentAlias = currentTargets.FirstOrDefault();
         if (currentAlias is not null)
@@ -144,9 +189,10 @@ public class SearchReindexService
             await PointAliasAsync(client, settings.IndexAlias, newIndex, cancellationToken);
         }
 
+        stopwatch.Stop();
         _logger.LogInformation(
-            "Full reindex complete: indexed {Total} records into '{NewIndex}'; alias '{Alias}' now points there. Previous index retained for rollback.",
-            totalIndexed, newIndex, settings.IndexAlias);
+            "Full reindex complete: indexed {Total} records into '{NewIndex}' in {ElapsedMs}ms; alias '{Alias}' now points there. Previous index retained for rollback.",
+            totalIndexed, newIndex, stopwatch.ElapsedMilliseconds, settings.IndexAlias);
     }
 
     private static async Task<long> SnapshotOutboxVersionAsync(NpgsqlConnection connection, CancellationToken ct)
@@ -174,7 +220,10 @@ public class SearchReindexService
         return ids;
     }
 
-    private static async Task BulkIndexPageAsync(
+    /// <summary>
+    /// Sends a page as one or more bulk requests, retrying with exponential backoff on transient failures.
+    /// </summary>
+    internal async Task BulkIndexPageAsync(
         IOpenSearchLowLevelClient client,
         string index,
         List<SearchRecordDocument> documents,
@@ -183,6 +232,82 @@ public class SearchReindexService
     {
         if (documents.Count == 0) return;
 
+        var pending = documents;
+        var attempt = 0;
+        var backoffMs = BulkInitialBackoffMs;
+
+        while (true)
+        {
+            attempt++;
+
+            DynamicResponse response;
+            try
+            {
+                response = await SendBulkRequestAsync(client, index, pending, version, ct);
+            }
+            catch (Exception ex) when (attempt < BulkMaxAttempts && ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex,
+                    "Reindex bulk request to '{Index}' threw (attempt {Attempt}/{MaxAttempts}); retrying in {BackoffMs}ms",
+                    index, attempt, BulkMaxAttempts, backoffMs);
+                await Task.Delay(backoffMs, ct);
+                backoffMs = Math.Min(backoffMs * 2, BulkMaxBackoffMs);
+                continue;
+            }
+
+            if (!response.Success)
+            {
+                bool isRetryable = RetryableHTTPStatusCodes.Contains(response.HttpStatusCode ?? 0) || response.HttpStatusCode is null; 
+                if (attempt < BulkMaxAttempts && isRetryable)
+                {
+                    _logger.LogWarning(
+                        "Reindex bulk request to '{Index}' failed (attempt {Attempt}/{MaxAttempts}, status={Status}); retrying in {BackoffMs}ms",
+                        index, attempt, BulkMaxAttempts, response.HttpStatusCode, backoffMs);
+                    await Task.Delay(backoffMs, ct);
+                    backoffMs = Math.Min(backoffMs * 2, BulkMaxBackoffMs);
+                    continue;
+                }
+
+                throw new InvalidOperationException(
+                    $"Reindex bulk request failed against '{index}' after {attempt} attempt(s): {response.Body ?? string.Empty}");
+            }
+
+            var failures = ParseBulkFailures(response, pending);
+            if (failures.Count == 0) return;
+
+            var fatal = failures.Where(f => !f.Retryable).ToList();
+            if (fatal.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Reindex bulk request against '{index}' had non-retryable failures: " +
+                    string.Join("; ", fatal.Select(f => $"record_id={f.Document.Id}: {f.Error}")));
+            }
+
+            if (attempt >= BulkMaxAttempts)
+            {
+                throw new InvalidOperationException(
+                    $"Reindex bulk request against '{index}' still had {failures.Count} failing record(s) after " +
+                    $"{BulkMaxAttempts} attempts: " +
+                    string.Join("; ", failures.Take(5).Select(f => $"record_id={f.Document.Id}: {f.Error}")));
+            }
+
+            _logger.LogWarning(
+                "Reindex bulk request to '{Index}' had {FailureCount} retryable per-item failure(s) (attempt {Attempt}/{MaxAttempts}); retrying in {BackoffMs}ms",
+                index, failures.Count, attempt, BulkMaxAttempts, backoffMs);
+
+            pending = failures.Select(f => f.Document).ToList();
+            await Task.Delay(backoffMs, ct);
+            backoffMs = Math.Min(backoffMs * 2, BulkMaxBackoffMs);
+        }
+    }
+
+    private static Task<DynamicResponse> SendBulkRequestAsync(
+        IOpenSearchLowLevelClient client,
+        string index,
+        List<SearchRecordDocument> documents,
+        long version,
+        CancellationToken ct)
+    {
         var sb = new StringBuilder();
         foreach (var doc in documents)
         {
@@ -191,12 +316,37 @@ public class SearchReindexService
             sb.AppendLine(JsonSerializer.Serialize(doc));
         }
 
-        var response = await client.BulkAsync<DynamicResponse>(index, PostData.String(sb.ToString()), ctx: ct);
-        if (!response.Success)
+        return client.BulkAsync<DynamicResponse>(index, PostData.String(sb.ToString()), ctx: ct);
+    }
+
+    /// <summary>
+    /// Inspects per-item bulk results: the overall HTTP status alone is not sufficient, 
+    /// since a bulk call can return 200 while individual items fail.
+    /// </summary>
+    internal static List<BulkFailure> ParseBulkFailures(DynamicResponse response, List<SearchRecordDocument> pending)
+    {
+        var failures = new List<BulkFailure>();
+        List<object> items = response.Body.Get<List<object>>("items") ?? new List<object>();
+
+        for (var i = 0; i < items.Count && i < pending.Count; i++)
         {
-            throw new InvalidOperationException(
-                $"Reindex bulk request failed against '{index}': {response.Body ?? string.Empty}");
+            var itemDict = (Dictionary<string, object>)items[i];
+            var opResult = (Dictionary<string, object>)itemDict["index"];
+            var status = Convert.ToInt32(opResult["status"]);
+
+            if (status is >= 200 and < 300) continue;
+
+            var errorObj = opResult.TryGetValue("error", out var errVal) ? errVal : null;
+            var errorType = (errorObj as Dictionary<string, object>)?.GetValueOrDefault("type")?.ToString();
+            var errorText = errorObj?.ToString() ?? $"status {status}";
+
+            var retryable = RetryableHTTPStatusCodes.Contains(status)
+                || (errorType is not null && RetryableBulkErrorTypes.Contains(errorType));
+
+            failures.Add(new BulkFailure(pending[i], errorText, retryable));
         }
+
+        return failures;
     }
 
     private static async Task SetRefreshIntervalAsync(
