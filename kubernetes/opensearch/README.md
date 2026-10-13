@@ -126,6 +126,31 @@ bash kubernetes/opensearch/verify-plugins.sh deeplynxv3-dev
 The script checks both the OpenSearch node plugins and the Dashboards plugins.
 Run it with `deeplynx-test` for the test overlay.
 
+## Email notification channel
+
+Create the on-call email channel at runtime. The defaults match the SMTP
+configuration used by project invitation emails:
+
+```bash
+export OPENSEARCH_INITIAL_ADMIN_PASSWORD='...'
+bash kubernetes/opensearch/configure-email-channel.sh deeplynxv3-dev
+```
+
+The default recipients are:
+
+- `Natalie.Hergesheimer@inl.gov`
+- `jason.kuipers@inl.gov`
+- `daniel.uribeporfirio@inl.gov`
+
+Override the recipient list with `NOTIFICATION_EMAIL_RECIPIENTS` if needed.
+The script uses the existing `mailhost.inl.gov:25` relay, `no-reply@inl.gov`
+as the sender, and no TLS or SMTP credentials. Set `SMTP_SERVER`, `SMTP_PORT`,
+`FROM_EMAIL`, or `NOTIFICATION_CONFIG_ID` to override those defaults.
+
+The script uses a temporary local port-forward and does not store credentials
+in Git. Re-running it with the same ID may return a conflict; inspect or
+update the existing channel in Dashboards instead of creating duplicates.
+
 ## Storage and reset policy
 
 Each environment has its own `ReadWriteOnce` PVC. Normal deployments update
