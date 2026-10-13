@@ -89,6 +89,21 @@ public class DataSourceBusiness : IDataSourceBusiness
             }
         }
 
+        //If no project Ids provided, query from projects user is a member of
+        if (projectIds == null || projectIds.Length == 0)
+        {
+            projectIds = await _context.ProjectMembers
+                .Where(pm => pm.UserId == currentUserId)
+                .Join(
+                    _context.Projects,
+                    pm => pm.ProjectId,
+                    p => p.Id,
+                    (pm, p) => new { pm.ProjectId, p.OrganizationId })
+                .Where(x => x.OrganizationId == organizationId)
+                .Select(x => x.ProjectId)
+                .ToArrayAsync();
+        }
+        
         // Determine authorized projects based on admin status or permissions
         var authorizedProjectIds = new List<long>();
         foreach (var projectId in projectIds ?? [])
@@ -106,10 +121,10 @@ public class DataSourceBusiness : IDataSourceBusiness
                 authorizedProjectIds.Add(projectId);
         }
 
-        if (projectIds != null && authorizedProjectIds.Count == 0)
-        {
-            return [];
-        }
+        // if (projectIds != null && authorizedProjectIds.Count == 0)
+        // {
+        //     return [];
+        // }
 
         var dsQuery = _context.DataSources.Where(d => d.OrganizationId == organizationId);
 
