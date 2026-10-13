@@ -2111,6 +2111,44 @@ public class RecordBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task BulkCreateRecords_OriginalIdMatchesArchivedRecord_RevivesRecord()
+    {
+        // Arrange: archive the existing test record so its original_id is "taken" by an archived row
+        await _recordBusiness.ArchiveRecord(uid, organizationId, pid, rid);
+        Context.ChangeTracker.Clear();
+
+        var archivedBeforeUpload = await Context.Records.FindAsync(rid);
+        Assert.NotNull(archivedBeforeUpload);
+        Assert.True(archivedBeforeUpload!.IsArchived);
+
+        var records = new List<CreateRecordRequestDto>
+        {
+            new()
+            {
+                Name = "Revived Record",
+                Description = "Revived Record Description",
+                OriginalId = rogid,
+                Properties = (JsonObject)JsonNode.Parse(JsonSerializer.Serialize(new { TestProp = "Revived" }))!
+            }
+        };
+
+        // Act
+        var result = await _recordBusiness.BulkCreateRecords(uid, organizationId, pid, did, records);
+
+        // Assert: the upsert should revive the archived record rather than leaving it hidden
+        Assert.Single(result);
+        var revived = result[0];
+        Assert.Equal(rid, revived.Id);
+        Assert.False(revived.IsArchived);
+        Assert.Equal("Revived Record", revived.Name);
+
+        Context.ChangeTracker.Clear();
+        var dbRecord = await Context.Records.FindAsync(rid);
+        Assert.NotNull(dbRecord);
+        Assert.False(dbRecord!.IsArchived);
+    }
+
+    [Fact]
     public async Task BulkCreateRecords_ValidData_LongNames()
     {
         // Arrange
