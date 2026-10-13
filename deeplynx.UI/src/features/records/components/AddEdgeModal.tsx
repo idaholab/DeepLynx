@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowTopRightOnSquareIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   XMarkIcon,
@@ -496,14 +497,15 @@ export default function AddEdgeModal({
                     </div>
                   )}
                   <div
-                    className="tooltip tooltip-right tooltip-primary text-xs mt-2"
+                    className="tooltip tooltip-right tooltip-primary text-xs mt-2 text-primary"
                     data-tip={t.translations.RELATIONSHIP_SCHEMA_TOOLTIP}
                   >
                     <Link
                       to={`${paths.dataSchema({ orgId: organizationId, projectId })}?tab=relationships`}
-                      className="inline-block text-xs text-primary hover:underline"
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                     >
-                      {t.translations.DATA_SCHEMA}
+                      {t.translations.CLASSES_AND_RELATIONSHIPS}{" "}
+                      <ArrowTopRightOnSquareIcon className="size-3" />
                     </Link>
                   </div>
                 </div>
