@@ -116,6 +116,16 @@ internal `opensearch-client` Service over HTTPS. TLS verification is disabled
 for this internal connection because the current OpenSearch deployment uses
 self-signed certificates; public exposure is not part of this configuration.
 
+Verify that the native Alerting and Notifications plugins are available after
+the rollout:
+
+```bash
+bash kubernetes/opensearch/verify-plugins.sh deeplynxv3-dev
+```
+
+The script checks both the OpenSearch node plugins and the Dashboards plugins.
+Run it with `deeplynx-test` for the test overlay.
+
 ## Storage and reset policy
 
 Each environment has its own `ReadWriteOnce` PVC. Normal deployments update
