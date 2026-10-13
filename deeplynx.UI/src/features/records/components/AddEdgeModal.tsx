@@ -334,12 +334,16 @@ export default function AddEdgeModal({
       setSelectedRelationshipId(created.id);
       setNewRelationshipName("");
       setIsCreatingRelationshipForm(false);
-      showToast("success", "Relationship created", "toast-top toast-center");
+      showToast(
+        "success",
+        t.translations.RELATIONSHIP_CREATED,
+        "toast-top toast-center",
+      );
     } catch (error) {
       console.error("Error creating relationship");
       showToast(
         "error",
-        "Error creating Relationship",
+        t.translations.FAILED_TO_CREATE_RELATIONSHIP,
         "toast-top toast-center",
       );
     } finally {
@@ -440,8 +444,8 @@ export default function AddEdgeModal({
                     >
                       <option value="">
                         {isLoadingRelationships
-                          ? t.translations.LOADING || "Loading..."
-                          : "Select a relationship"}
+                          ? t.translations.LOADING
+                          : t.translations.SELECT_RELATIONSHIP}
                       </option>
                       {availableRelationships.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -493,7 +497,7 @@ export default function AddEdgeModal({
                   )}
                   <div
                     className="tooltip tooltip-right tooltip-primary text-xs mt-2"
-                    data-tip="Use Data Schema to configure relationship origin and destination classes."
+                    data-tip={t.translations.RELATIONSHIP_SCHEMA_TOOLTIP}
                   >
                     <Link
                       to={`${paths.dataSchema({ orgId: organizationId, projectId })}?tab=relationships`}

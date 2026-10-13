@@ -298,6 +298,7 @@ export const translations = {
         "Create your first organization to get started.",
       CREATE_PROJECT: "Create New Project",
       CREATE_RELATIONSHIP: "Create Relationship",
+      FAILED_TO_CREATE_RELATIONSHIP: "Failed to create relationship",
       CREATE_ROLE: "Create Role",
       CREATE_STORAGE: "Create Storage",
       CREATE_TAG: "Create Tag",
@@ -359,6 +360,8 @@ export const translations = {
       DELETE_SAVED_SEARCH: "Delete saved search?",
       DATA_SCHEMA_DESCRIPTION:
         "Creation and management of classes and relationships to assign to records and edges.",
+      RELATIONSHIP_SCHEMA_TOOLTIP:
+        "Use Data Schema to configure relationship origin and destination classes.",
       DEFINE_WHICH_CLASSES_CAN_CONNECT_AND_HOW_EDGE_SHOULD_READ:
         "Define which classes can connect and how that edge should read.",
       DESTINATION: "Destination",
@@ -1849,6 +1852,7 @@ export const translations = {
         "A more visual alternative for defining allowed class-to-class edges.",
       RELATIONSHIP_INSPECTOR: "Relationship Inspector",
       RELATIONSHIP_NAME: "Relationship Name",
+      SELECT_RELATIONSHIP: "Select a relationship",
       RELATIONSHIP_RESTORED: "Relationship restored.",
       RELATIONSHIP_UPDATED: "Relationship updated.",
       RECORD_NAME: "Record Name",
@@ -2730,6 +2734,7 @@ export const translations = {
       CREATE_PROJECT_CONTAINER: "Crear contenedor de proyecto",
       CREATE_CLASS: "Crear clase",
       CREATE_RELATIONSHIP: "Crear relacion",
+      FAILED_TO_CREATE_RELATIONSHIP: "No se pudo crear la relación",
       CREATE_ROLE: "Crear un rol",
       CREATE_STORAGE: "Crear almacenamiento",
       CREATE_TAG: "Crear etiqueta",
@@ -2770,6 +2775,8 @@ export const translations = {
       DONE: "Hecho",
       DATA_SCHEMA_DESCRIPTION:
         "Creación y administración de clases y relaciones para asignarlas a registros y aristas.",
+      RELATIONSHIP_SCHEMA_TOOLTIP:
+        "Usa el esquema de datos para configurar las clases de origen y destino de la relación.",
       DEFINE_WHICH_CLASSES_CAN_CONNECT_AND_HOW_EDGE_SHOULD_READ:
         "Define qué clases pueden conectarse y cómo debe interpretarse esa relación.",
       DESTINATION: "Destino",
@@ -4377,6 +4384,7 @@ export const translations = {
         "Una alternativa visual para definir las conexiones permitidas entre clases.",
       RELATIONSHIP_INSPECTOR: "Inspector de relación",
       RELATIONSHIP_NAME: "Nombre de la relación",
+      SELECT_RELATIONSHIP: "Selecciona una relación",
       RELATIONSHIP_RESTORED: "Relación restaurada.",
       RELATIONSHIP_UPDATED: "Relación actualizada.",
       RECORD_NAME_UPDATED: "Nombre del registro actualizado",
