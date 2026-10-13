@@ -10,5 +10,4 @@ public class FileUploadEvent : EventBase
     public string FileType {get; set;}
     public long FileSize {get; set;}
     public string? Uri {get; set;}
-    public bool EmbeddingRequested {get; set;}
 }
