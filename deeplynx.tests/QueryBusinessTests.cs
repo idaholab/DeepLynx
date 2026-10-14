@@ -76,7 +76,8 @@ public class QueryBusinessTests : IntegrationTestBase
                 It.IsAny<long[]>(),
                 "read",
                 "record"))
-            .ReturnsAsync((long[] projectIds) => projectIds.ToList());
+            .ReturnsAsync((long userId, long[] projectIds, string permission, string resource) =>
+                projectIds.ToList());
         _notificationBusiness =
             new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
