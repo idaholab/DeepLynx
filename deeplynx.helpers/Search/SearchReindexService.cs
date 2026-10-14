@@ -26,6 +26,7 @@ public class SearchReindexService
     private const int BulkMaxBackoffMs = 8_000;
 
     internal readonly record struct BulkFailure(SearchRecordDocument Document, string Error, bool Retryable);
+    // OpenSearch specific errors that can be resolved if retried
     private static readonly HashSet<string> RetryableBulkErrorTypes = new(StringComparer.Ordinal)
     {
         "es_rejected_execution_exception",
