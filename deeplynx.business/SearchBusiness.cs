@@ -148,9 +148,7 @@ public class SearchBusiness : ISearchBusiness
     }
 
     /// <summary>
-    /// Filters the caller can never override: organization scope, project scope, and the
-    /// sensitivity-label all-or-nothing rule. Always included in every query and every facet
-    /// aggregation's sub-filter.
+    /// Builds filters that the caller can never override that are included in every query.
     /// </summary>
     private static List<object> BuildMandatoryFilters(
         long organizationId,
@@ -194,10 +192,7 @@ public class SearchBusiness : ISearchBusiness
     }
 
     /// <summary>
-    /// User-chosen filters, keyed by facet dimension name. Each facet's own aggregation
-    /// excludes its own key so selecting a value in one facet doesn't zero out the other
-    /// options in that same facet (see <see cref="BuildFacetAggregations"/>). "dateRange" is
-    /// not a facet dimension and is never excluded from any facet's sub-filter.
+    /// Builds user-chosen, optional filters.
     /// </summary>
     private static Dictionary<string, object> BuildOptionalFilters(SearchRecordRequestDto search)
     {
@@ -262,49 +257,6 @@ public class SearchBusiness : ISearchBusiness
         }
 
         return new { @bool = new { filter = filters } };
-    }
-
-    private static readonly (string AggName, string Dimension, string Field, int Size)[] FacetDefinitions =
-    [
-        ("class_facet", "class", "class_id", 100),
-        ("file_type_facet", "fileType", "file_type", 100),
-        ("tag_facet", "tag", "tags.id", 200),
-        ("archived_facet", "archived", "is_archived", 2)
-    ];
-
-    /// <summary>
-    /// Builds one `global` aggregation per facet dimension, each re-applying the mandatory
-    /// filters plus every optional filter except its own dimension. This lets each facet's
-    /// bucket counts reflect "what would I get if I added any other option here", rather than
-    /// collapsing to the already-selected value once a filter in that dimension is applied.
-    /// </summary>
-    private static object BuildFacetAggregations(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters)
-    {
-        var aggs = new Dictionary<string, object>();
-
-        foreach (var (aggName, dimension, field, size) in FacetDefinitions)
-        {
-            var filters = new List<object>(mandatoryFilters);
-            filters.AddRange(optionalFilters.Where(kv => kv.Key != dimension).Select(kv => kv.Value));
-
-            aggs[aggName] = new
-            {
-                global = new { },
-                aggs = new Dictionary<string, object>
-                {
-                    ["filtered"] = new
-                    {
-                        filter = new { @bool = new { filter = filters } },
-                        aggs = new Dictionary<string, object>
-                        {
-                            ["buckets"] = new { terms = new { field, size } }
-                        }
-                    }
-                }
-            };
-        }
-
-        return aggs;
     }
 
     private static string SortField(string field) => field switch
@@ -398,6 +350,47 @@ public class SearchBusiness : ISearchBusiness
             PageSize = paginated.PageSize < 0 ? MaxFromPlusSize : paginated.PageSize,
             TotalCount = 0
         };
+
+    private static readonly (string AggName, string Dimension, string Field, int Size)[] FacetDefinitions =
+    [
+        ("class_facet", "class", "class_id", 100),
+        ("file_type_facet", "fileType", "file_type", 100),
+        ("tag_facet", "tag", "tags.id", 200),
+        ("archived_facet", "archived", "is_archived", 2)
+    ];
+
+    /// <summary>
+    /// Builds one global aggregation per facet dimension, each re-applying the mandatory
+    /// filters plus every optional filter except its own dimension.
+    /// </summary>
+    private static object BuildFacetAggregations(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters)
+    {
+        var aggs = new Dictionary<string, object>();
+
+        foreach (var (aggName, dimension, field, size) in FacetDefinitions)
+        {
+            var filters = new List<object>(mandatoryFilters);
+            filters.AddRange(optionalFilters.Where(kv => kv.Key != dimension).Select(kv => kv.Value));
+
+            aggs[aggName] = new
+            {
+                global = new { },
+                aggs = new Dictionary<string, object>
+                {
+                    ["filtered"] = new
+                    {
+                        filter = new { @bool = new { filter = filters } },
+                        aggs = new Dictionary<string, object>
+                        {
+                            ["buckets"] = new { terms = new { field, size } }
+                        }
+                    }
+                }
+            };
+        }
+
+        return aggs;
+    }
 
     private static SearchFacetsDto ParseFacets(string body)
     {
