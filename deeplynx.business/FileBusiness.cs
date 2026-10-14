@@ -200,29 +200,6 @@ public class FileBusiness : IFileControllerBusiness
 
             _insightBusiness.TriggerEmbedding(projectId, createdRecord.Id, createdRecord.Uri!,
                                         currentUserId, vlmConfig, embeddingModelConfig, userJwt);
-
-            // emit uploadFile event if embed is set to true
-            try
-            {
-                await _messageBus.PublishAsync(new FileUploadEvent
-                {
-                    OrganizationId = organizationId,
-                    ProjectId = projectId,
-                    RecordId = createdRecord.Id,
-                    DataSourceId = createdRecord.DataSourceId,
-                    ObjectStorageId = objectStorage.Id,
-                    FileName = file.FileName,
-                    FileType = fileType,
-                    FileSize = fileSize,
-                    Uri = createdRecord.Uri,
-                    UploadedBy = currentUserId,
-                    OccurredAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                });
-            }
-            catch
-            {
-                _logger.LogError($"Failed to invoke file upload event for record: {createdRecord.Id}");
-            }
         }
 
         await InvalidateProjectStorageSizeCache(projectId);
@@ -342,29 +319,6 @@ public class FileBusiness : IFileControllerBusiness
 
             _insightBusiness.TriggerEmbedding(projectId, updatedRecord.Id, updatedRecord.Uri!, currentUserId,
                                                     vlmConfig, embeddingModelConfig, userJwt, overwrite: true);
-
-            // emit uploadFile event if embed is set to true
-            try
-            {
-                await _messageBus.PublishAsync(new FileUploadEvent
-                {
-                    OrganizationId = organizationId,
-                    ProjectId = projectId,
-                    RecordId = updatedRecord.Id,
-                    DataSourceId = updatedRecord.DataSourceId,
-                    ObjectStorageId = objectStorage.Id,
-                    FileName = file.FileName,
-                    FileType = fileExtension,
-                    FileSize = fileSize,
-                    Uri = updatedRecord.Uri,
-                    UploadedBy = currentUserId,
-                    OccurredAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                });
-            }
-            catch
-            {
-                _logger.LogError($"Failed to invoke file upload event for record: {updatedRecord.Id}");
-            }
         }
 
         await InvalidateProjectStorageSizeCache(projectId);
@@ -714,29 +668,6 @@ public class FileBusiness : IFileControllerBusiness
 
             _insightBusiness.TriggerEmbedding(projectId, createdRecord.Id, createdRecord.Uri!,
                                                 currentUserId, vlmConfig, embeddingModelConfig);
-
-            // emit uploadFile event if embed is set to true
-            try
-            {
-                await _messageBus.PublishAsync(new FileUploadEvent
-                {
-                    OrganizationId = organizationId,
-                    ProjectId = projectId,
-                    RecordId = createdRecord.Id,
-                    DataSourceId = createdRecord.DataSourceId,
-                    ObjectStorageId = objectStorage.Id,
-                    FileName = request.FileName,
-                    FileType = fileExtension,
-                    FileSize = fileSize,
-                    Uri = createdRecord.Uri,
-                    UploadedBy = currentUserId,
-                    OccurredAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                });
-            }
-            catch
-            {
-                _logger.LogError($"Failed to invoke file upload event for record: {createdRecord.Id}");
-            }
         }
 
         await InvalidateProjectStorageSizeCache(projectId);
@@ -845,28 +776,6 @@ public class FileBusiness : IFileControllerBusiness
 
             _insightBusiness.TriggerEmbedding(projectId, updatedRecord.Id, updatedRecord.Uri!, currentUserId,
                                                     vlmConfig, embeddingModelConfig, userJwt, overwrite: true);
-
-            try
-            {
-                await _messageBus.PublishAsync(new FileUploadEvent
-                {
-                    OrganizationId = organizationId,
-                    ProjectId = projectId,
-                    RecordId = updatedRecord.Id,
-                    DataSourceId = updatedRecord.DataSourceId,
-                    ObjectStorageId = objectStorage.Id,
-                    FileName = request.FileName,
-                    FileType = fileExtension,
-                    FileSize = fileSize,
-                    Uri = updatedRecord.Uri,
-                    UploadedBy = currentUserId,
-                    OccurredAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                });
-            }
-            catch
-            {
-                _logger.LogError($"Failed to invoke file upload event for record: {updatedRecord.Id}");
-            }
         }
 
         await InvalidateProjectStorageSizeCache(projectId);
