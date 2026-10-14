@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using deeplynx.datalayer.Models;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -25,6 +26,7 @@ public class InsightBusiness : IInsightBusiness
     private readonly IAiModelConfigBusiness _aiModelConfigBusiness;
     private readonly IProvenanceBusiness _provenanceBusiness;
     private readonly ILogger<InsightBusiness> _logger;
+    private readonly IMessagePublisher _messageBus;
 
     private readonly ISensitivityLabelService _sensitivityLabelService;
 
@@ -34,7 +36,8 @@ public class InsightBusiness : IInsightBusiness
         IAiModelConfigBusiness aiModelConfigBusiness,
         IProvenanceBusiness provenanceBusiness,
         ILogger<InsightBusiness> logger,
-        ISensitivityLabelService sensitivityLabelService)
+        ISensitivityLabelService sensitivityLabelService,
+        IMessagePublisher messageBus)
     {
         _context = context;
         _insightServiceClient = insightServiceClient;
@@ -42,6 +45,7 @@ public class InsightBusiness : IInsightBusiness
         _provenanceBusiness = provenanceBusiness;
         _logger = logger;
         _sensitivityLabelService = sensitivityLabelService;
+        _messageBus = messageBus;
     }
 
     /// <summary>
@@ -109,6 +113,14 @@ public class InsightBusiness : IInsightBusiness
         };
 
         await _insightServiceClient.Upload(request);
+
+        var records = await _context.Records
+            .AsNoTracking()
+            .Where(r => authorizedIds.Contains(r.Id))
+            .ToListAsync();
+
+        foreach (var record in records)
+            await PublishFileUploadEvent(record, currentUserId);
     }
 
     /// <summary>
@@ -157,6 +169,13 @@ public class InsightBusiness : IInsightBusiness
                         recordId, projectId);
             }, TaskContinuationOptions.None);
 
+        // Fetched synchronously: the scoped DbContext can't be shared with a background task.
+        var record = _context.Records.AsNoTracking().FirstOrDefault(r => r.Id == recordId);
+        if (record != null)
+            _ = PublishFileUploadEvent(record, currentUserId);
+        else
+            _logger.LogWarning("Record {RecordId} not found; skipping file upload event", recordId);
+
         _ = _provenanceBusiness.CreateProvenanceRecord(recordId, "request-embedding", currentUserId, embeddingConfig.Id)
             .ContinueWith(t =>
             {
@@ -167,6 +186,36 @@ public class InsightBusiness : IInsightBusiness
                     _logger.LogWarning(
                         "Failed to create provenance record for embedding trigger on record {RecordId}", recordId);
             }, TaskContinuationOptions.None);
+    }
+
+    /// <summary>
+    ///     Publishes a <see cref="FileUploadEvent"/> built from the stored record.
+    ///     Failures are logged rather than propagated so they never block embedding.
+    /// </summary>
+    /// <param name="record">The record whose file is being sent to Insight.</param>
+    /// <param name="currentUserId">The ID of the user who triggered the event.</param>
+    private async Task PublishFileUploadEvent(Record record, long currentUserId)
+    {
+        try
+        {
+            await _messageBus.PublishAsync(new FileUploadEvent
+            {
+                OrganizationId = record.OrganizationId,
+                ProjectId = record.ProjectId,
+                RecordId = record.Id,
+                DataSourceId = record.DataSourceId,
+                ObjectStorageId = record.ObjectStorageId ?? 0,
+                FileName = null, // filename is not available on the record
+                FileType = record.FileType ?? string.Empty,
+                FileSize = record.FileSize ?? 0,
+                Uri = record.Uri,
+                UploadedBy = currentUserId
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to publish file upload event for record {RecordId}", record.Id);
+        }
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ using System.Net;
 using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -47,7 +48,8 @@ public class InsightBusinessTests : IntegrationTestBase
             _mockAiModelConfigBusiness.Object,
             _mockProvenanceBusiness.Object,
             _mockLogger.Object,
-            _mockSensitivityLabelService.Object);
+            _mockSensitivityLabelService.Object,
+            new Mock<IMessagePublisher>().Object);
     }
 
     protected override async Task SeedTestDataAsync()
