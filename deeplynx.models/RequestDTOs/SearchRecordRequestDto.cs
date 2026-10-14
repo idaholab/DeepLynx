@@ -32,6 +32,21 @@ public class SearchRecordRequestDto
     public bool IncludeArchived { get; set; } = false;
 
     /// <summary>
+    /// Inclusive lower bound on <c>last_updated_at</c>.
+    /// </summary>
+    public DateTime? LastUpdatedFrom { get; set; }
+
+    /// <summary>
+    /// Inclusive upper bound on <c>last_updated_at</c>.
+    /// </summary>
+    public DateTime? LastUpdatedTo { get; set; }
+
+    /// <summary>
+    /// When true, the response includes facet bucket counts.
+    /// </summary>
+    public bool IncludeFacets { get; set; } = false;
+
+    /// <summary>
     /// Field to sort by: one of "last_updated_at" (default), "name", "id".
     /// </summary>
     public string SortField { get; set; } = "last_updated_at";
