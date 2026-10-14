@@ -52,16 +52,17 @@ public class SearchReindexService
     /// <summary>
     /// Starts a reindex if one isn't already running on this instance. Returns false without
     /// starting anything if one is already in progress. The returned task represents only the
-    /// kick-off; the rebuild itself continues in the background past request completion.
+    /// kick-off; the rebuild itself continues in the background past request completion, so it
+    /// must not be tied to the caller's (e.g. HTTP request's) CancellationToken.
     /// </summary>
-    public bool TryStart(CancellationToken cancellationToken)
+    public bool TryStart()
     {
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
         {
             return false;
         }
 
-        _ = Task.Run(() => RunAsync(cancellationToken), CancellationToken.None);
+        _ = Task.Run(() => RunAsync(CancellationToken.None), CancellationToken.None);
         return true;
     }
 
