@@ -39,16 +39,14 @@ spec:
               cpu: 1
               memory: 1Gi
           readinessProbe:
-            httpGet:
-              path: /api/status
+            tcpSocket:
               port: http
             initialDelaySeconds: 30
             periodSeconds: 15
             timeoutSeconds: 10
             failureThreshold: 10
           livenessProbe:
-            httpGet:
-              path: /api/status
+            tcpSocket:
               port: http
             initialDelaySeconds: 90
             periodSeconds: 30
