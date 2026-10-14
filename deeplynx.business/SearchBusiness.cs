@@ -1,6 +1,7 @@
 using System.Text.Json;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
+using deeplynx.helpers.exceptions;
 using deeplynx.helpers.Clients;
 using deeplynx.interfaces;
 using deeplynx.models;
@@ -84,7 +85,7 @@ public class SearchBusiness : ISearchBusiness
         var from = (paginated.PageNumber - 1) * pageSize;
         if (from + pageSize > MaxFromPlusSize)
         {
-            throw new ArgumentOutOfRangeException(nameof(paginated), "from + size exceeds the 10,000 result paging cap; use a smaller page further back.");
+            throw new InvalidRequestException("from + size exceeds the 10,000 result paging cap; use a smaller page further back.");
         }
 
         var mandatoryFilters = BuildMandatoryFilters(organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds);

@@ -4,6 +4,7 @@ using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.helpers.BigData;
 using deeplynx.helpers.Clients;
+using deeplynx.helpers.exceptions;
 using deeplynx.interfaces;
 using deeplynx.models;
 using Moq;
@@ -300,7 +301,7 @@ public class SearchBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task SearchRecords_PagingBeyond10kCap_Throws()
+    public async Task SearchRecords_PagingBeyond10kCap_ThrowsInvalidRequestException()
     {
         _mockPermissionService
             .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
@@ -309,7 +310,7 @@ public class SearchBusinessTests : IntegrationTestBase
         var search = new SearchRecordRequestDto();
         var paginated = new PaginatedRequestDto { PageNumber = 21, PageSize = 500 }; // from = 10,000
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+        await Assert.ThrowsAsync<InvalidRequestException>(() =>
             _searchBusiness.SearchRecords(uid, organizationId, search, paginated));
     }
 
