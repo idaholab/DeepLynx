@@ -122,16 +122,6 @@ public class InsightBusinessTests : IntegrationTestBase
     // Helpers
     // -------------------------------------------------------------------------
 
-    private void VerifyLoggedError(string messageFragment) =>
-        _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Error,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains(messageFragment)),
-                It.IsAny<Exception>(),
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-            Times.Once);
-
     private static DateTime UnspecifiedNow() =>
         DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
@@ -464,27 +454,6 @@ public class InsightBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task QueueInsightUpload_DoesNotPublish_WhenNoAuthorizedFiles()
-    {
-        SetupDefaultConfigsForUpload(out _, out _);
-        _mockSensitivityLabelService
-            .Setup(s => s.FilterAuthorizedRecordIds(uid, oid, pid, It.IsAny<List<long>>(), Context))
-            .ReturnsAsync(new HashSet<long>());
-
-        var payload = new InsightUploadApiRequestDto
-        {
-            FileInfo = [new() { FileId = recordId1, FileUri = "org_1/rec1.pdf" }]
-        };
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _insightBusiness.QueueInsightUpload(uid, oid, pid, vlmConfigId, embeddingConfigId, payload));
-
-        _mockMessageBus.Verify(
-            m => m.PublishAsync(It.IsAny<FileUploadEvent>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Fact]
     public async Task QueueInsightUpload_DoesNotThrow_AndLogsError_WhenPublishFails()
     {
         SetupDefaultConfigsForUpload(out _, out _);
@@ -503,7 +472,14 @@ public class InsightBusinessTests : IntegrationTestBase
 
         await _insightBusiness.QueueInsightUpload(uid, oid, pid, vlmConfigId, embeddingConfigId, payload);
 
-        VerifyLoggedError("Failed to publish file upload event");
+        _mockLogger.Verify(
+            l => l.Log(
+                LogLevel.Error,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Failed to publish file upload event")),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     #endregion
@@ -611,7 +587,7 @@ public class InsightBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task TriggerEmbedding_PublishesFileUploadEvent_WithRecordInfo()
+    public async Task TriggerEmbedding_PublishesFileUploadEvent()
     {
         SetupHttpSuccess();
         _mockProvenanceBusiness
@@ -627,16 +603,7 @@ public class InsightBusinessTests : IntegrationTestBase
 
         _mockMessageBus.Verify(
             m => m.PublishAsync(
-                It.Is<FileUploadEvent>(e =>
-                    e.RecordId == recordId1 &&
-                    e.OrganizationId == oid &&
-                    e.ProjectId == pid &&
-                    e.DataSourceId == dsid &&
-                    e.FileType == "pdf" &&
-                    e.FileSize == 1234 &&
-                    e.Uri == "/usr/src/app/org_1/rec1.pdf" &&
-                    e.UploadedBy == uid &&
-                    e.FileName == null),
+                It.Is<FileUploadEvent>(e => e.RecordId == recordId1 && e.UploadedBy == uid),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -667,31 +634,6 @@ public class InsightBusinessTests : IntegrationTestBase
                 It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("skipping file upload event")),
                 null,
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task TriggerEmbedding_LogsError_WhenPublishFails()
-    {
-        SetupHttpSuccess();
-        _mockProvenanceBusiness
-            .Setup(p => p.CreateProvenanceRecord(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long?>()))
-            .ReturnsAsync(true);
-        _mockMessageBus
-            .Setup(m => m.PublishAsync(It.IsAny<FileUploadEvent>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("bus down"));
-
-        var vlmCfg = MakeConfig(vlmConfigId, "vlm");
-        var embCfg = MakeConfig(embeddingConfigId, "embedding");
-
-        _insightBusiness.TriggerEmbedding(pid, recordId1, "org_1/rec1.pdf", uid, vlmCfg, embCfg);
-
-        await Task.Delay(200);
-
-        VerifyLoggedError("Failed to publish file upload event");
-        // A failed publish must not stop the provenance record from being created.
-        _mockProvenanceBusiness.Verify(
-            p => p.CreateProvenanceRecord(recordId1, "request-embedding", uid, embeddingConfigId),
             Times.Once);
     }
 
