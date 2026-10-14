@@ -415,7 +415,7 @@ public class InsightBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task QueueInsightUpload_PublishesFileUploadEvent_OnlyForAuthorizedRecords()
+    public async Task QueueInsightUpload_PublishesInsightUploadRequest_OnlyForAuthorizedRecords()
     {
         SetupDefaultConfigsForUpload(out _, out _);
         SetupHttpSuccess();
@@ -436,21 +436,13 @@ public class InsightBusinessTests : IntegrationTestBase
 
         _mockMessageBus.Verify(
             m => m.PublishAsync(
-                It.Is<FileUploadEvent>(e =>
-                    e.RecordId == recordId1 &&
-                    e.OrganizationId == oid &&
-                    e.ProjectId == pid &&
-                    e.DataSourceId == dsid &&
-                    e.FileType == "pdf" &&
-                    e.FileSize == 1234 &&
-                    e.Uri == "/usr/src/app/org_1/rec1.pdf" &&
-                    e.UploadedBy == uid &&
-                    e.FileName == null),
+                It.Is<InsightUploadRequestDto>(r =>
+                    r.FileInfo.Count == 1 &&
+                    r.FileInfo[0].FileId == recordId1 &&
+                    r.FileInfo[0].FileUri == "/data/org_1/rec1.pdf" &&
+                    !r.Overwrite),
                 It.IsAny<CancellationToken>()),
             Times.Once);
-        _mockMessageBus.Verify(
-            m => m.PublishAsync(It.Is<FileUploadEvent>(e => e.RecordId == recordId2), It.IsAny<CancellationToken>()),
-            Times.Never);
     }
 
     [Fact]
@@ -462,7 +454,7 @@ public class InsightBusinessTests : IntegrationTestBase
             .Setup(s => s.FilterAuthorizedRecordIds(uid, oid, pid, It.IsAny<List<long>>(), Context))
             .ReturnsAsync(new HashSet<long> { recordId1 });
         _mockMessageBus
-            .Setup(m => m.PublishAsync(It.IsAny<FileUploadEvent>(), It.IsAny<CancellationToken>()))
+            .Setup(m => m.PublishAsync(It.IsAny<InsightUploadRequestDto>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("bus down"));
 
         var payload = new InsightUploadApiRequestDto
@@ -476,7 +468,7 @@ public class InsightBusinessTests : IntegrationTestBase
             l => l.Log(
                 LogLevel.Error,
                 It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Failed to publish file upload event")),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Failed to publish insight upload request")),
                 It.IsAny<Exception>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);
@@ -587,7 +579,7 @@ public class InsightBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task TriggerEmbedding_PublishesFileUploadEvent()
+    public async Task TriggerEmbedding_PublishesInsightUploadRequest()
     {
         SetupHttpSuccess();
         _mockProvenanceBusiness
@@ -603,37 +595,8 @@ public class InsightBusinessTests : IntegrationTestBase
 
         _mockMessageBus.Verify(
             m => m.PublishAsync(
-                It.Is<FileUploadEvent>(e => e.RecordId == recordId1 && e.UploadedBy == uid),
+                It.Is<InsightUploadRequestDto>(r => r.FileInfo.Count == 1 && r.FileInfo[0].FileId == recordId1),
                 It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task TriggerEmbedding_SkipsEventAndLogsWarning_WhenRecordNotFound()
-    {
-        SetupHttpSuccess();
-        _mockProvenanceBusiness
-            .Setup(p => p.CreateProvenanceRecord(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long?>()))
-            .ReturnsAsync(true);
-
-        var vlmCfg = MakeConfig(vlmConfigId, "vlm");
-        var embCfg = MakeConfig(embeddingConfigId, "embedding");
-        const long missingRecordId = 999_999;
-
-        _insightBusiness.TriggerEmbedding(pid, missingRecordId, "org_1/missing.pdf", uid, vlmCfg, embCfg);
-
-        await Task.Delay(200);
-
-        _mockMessageBus.Verify(
-            m => m.PublishAsync(It.IsAny<FileUploadEvent>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-        _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Warning,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("skipping file upload event")),
-                null,
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);
     }
 

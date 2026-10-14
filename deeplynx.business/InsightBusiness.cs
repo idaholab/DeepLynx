@@ -114,13 +114,7 @@ public class InsightBusiness : IInsightBusiness
 
         await _insightServiceClient.Upload(request);
 
-        var records = await _context.Records
-            .AsNoTracking()
-            .Where(r => authorizedIds.Contains(r.Id))
-            .ToListAsync();
-
-        foreach (var record in records)
-            await PublishFileUploadEvent(record, currentUserId);
+        await PublishInsightUploadRequest(request);
     }
 
     /// <summary>
@@ -169,12 +163,7 @@ public class InsightBusiness : IInsightBusiness
                         recordId, projectId);
             }, TaskContinuationOptions.None);
 
-        // Fetched synchronously: the scoped DbContext can't be shared with a background task.
-        var record = _context.Records.AsNoTracking().FirstOrDefault(r => r.Id == recordId);
-        if (record != null)
-            _ = PublishFileUploadEvent(record, currentUserId);
-        else
-            _logger.LogWarning("Record {RecordId} not found; skipping file upload event", recordId);
+        _ = PublishInsightUploadRequest(request);
 
         _ = _provenanceBusiness.CreateProvenanceRecord(recordId, "request-embedding", currentUserId, embeddingConfig.Id)
             .ContinueWith(t =>
@@ -189,32 +178,20 @@ public class InsightBusiness : IInsightBusiness
     }
 
     /// <summary>
-    ///     Publishes a <see cref="FileUploadEvent"/> built from the stored record.
+    ///     Publishes the <see cref="InsightUploadRequestDto"/> sent to Insight onto the message bus.
     ///     Failures are logged rather than propagated so they never block embedding.
     /// </summary>
-    /// <param name="record">The record whose file is being sent to Insight.</param>
-    /// <param name="currentUserId">The ID of the user who triggered the event.</param>
-    private async Task PublishFileUploadEvent(Record record, long currentUserId)
+    /// <param name="request">The upload request that was sent to Insight.</param>
+    private async Task PublishInsightUploadRequest(InsightUploadRequestDto request)
     {
         try
         {
-            await _messageBus.PublishAsync(new FileUploadEvent
-            {
-                OrganizationId = record.OrganizationId,
-                ProjectId = record.ProjectId,
-                RecordId = record.Id,
-                DataSourceId = record.DataSourceId,
-                ObjectStorageId = record.ObjectStorageId ?? 0,
-                FileName = null, // filename is not available on the record
-                FileType = record.FileType ?? string.Empty,
-                FileSize = record.FileSize ?? 0,
-                Uri = record.Uri,
-                UploadedBy = currentUserId
-            });
+            await _messageBus.PublishAsync(request);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to publish file upload event for record {RecordId}", record.Id);
+            _logger.LogError(ex, "Failed to publish insight upload request for {FileCount} file(s)",
+                request.FileInfo.Count);
         }
     }
 
