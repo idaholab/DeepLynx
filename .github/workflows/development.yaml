@@ -823,6 +823,9 @@ jobs:
           kubectl rollout status statefulset/opensearch \
             --namespace=deeplynxv3-dev \
             --timeout=10m
+          kubectl rollout status deployment/opensearch-dashboards \
+            --namespace=deeplynxv3-dev \
+            --timeout=10m
 
       - shell: bash
         name: Diagnose OpenSearch deployment

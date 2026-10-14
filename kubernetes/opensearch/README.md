@@ -76,8 +76,23 @@ kubectl rollout status statefulset/opensearch \
   --timeout=10m
 ```
 
-The test workflow applies the equivalent test overlay. A successful rollout
-means the pod became ready and passed the OpenSearch health probe.
+The test workflow applies the equivalent test overlay in `deeplynx-test`. A
+successful rollout means the pod became ready and passed the OpenSearch health
+probe.
+
+The GitHub Actions workflows also wait for the OpenSearch Dashboards
+Deployment when it is recreated. A one-time selector migration can be enabled
+with the environment-specific repository variables below:
+
+| Environment | GitHub Actions variable | Namespace |
+| --- | --- | --- |
+| Development | `RESET_OPENSEARCH_DEV=true` | `deeplynxv3-dev` |
+| Test | `RESET_OPENSEARCH_TEST=true` | `deeplynx-test` |
+
+These variables delete only the legacy `opensearch-dashboards` Deployment
+before applying the current manifests. Set the relevant variable back to
+`false` or remove it after the first successful deployment. The reset does not
+delete the OpenSearch StatefulSet, PVC, or stored OpenSearch data.
 
 To render manifests without applying them:
 
@@ -117,39 +132,47 @@ for this internal connection because the current OpenSearch deployment uses
 self-signed certificates; public exposure is not part of this configuration.
 
 Verify that the native Alerting and Notifications plugins are available after
-the rollout:
+the rollout. The plugin lists can be checked directly with `kubectl`:
 
 ```bash
-bash kubernetes/opensearch/verify-plugins.sh deeplynxv3-dev
+kubectl exec deployment/opensearch-dashboards --namespace deeplynxv3-dev -- \
+  /usr/share/opensearch-dashboards/bin/opensearch-dashboards-plugin list
+kubectl exec opensearch-0 --namespace deeplynxv3-dev -- \
+  /usr/share/opensearch/bin/opensearch-plugin list
 ```
 
-The script checks both the OpenSearch node plugins and the Dashboards plugins.
-Run it with `deeplynx-test` for the test overlay.
+Run the same commands with `deeplynx-test` for the test environment. The
+expected plugins are:
+
+- `opensearch-alerting`
+- `opensearch-notifications`
+- `opensearch-notifications-core`
+- `alertingDashboards`
+- `notificationsDashboards`
 
 ## Email notification channel
 
-Create the on-call email channel at runtime. The defaults match the SMTP
-configuration used by project invitation emails:
-
-```bash
-export OPENSEARCH_INITIAL_ADMIN_PASSWORD='...'
-bash kubernetes/opensearch/configure-email-channel.sh deeplynxv3-dev
-```
-
-The default recipients are:
+Configure the email channel manually in OpenSearch Dashboards. The SMTP
+defaults should match the configuration used by project invitation emails:
 
 - `Natalie.Hergesheimer@inl.gov`
 - `jason.kuipers@inl.gov`
 - `daniel.uribeporfirio@inl.gov`
 
-Override the recipient list with `NOTIFICATION_EMAIL_RECIPIENTS` if needed.
-The script uses the existing `mailhost.inl.gov:25` relay, `no-reply@inl.gov`
-as the sender, and no TLS or SMTP credentials. Set `SMTP_SERVER`, `SMTP_PORT`,
-`FROM_EMAIL`, or `NOTIFICATION_CONFIG_ID` to override those defaults.
+- SMTP server: `mailhost.inl.gov`
+- SMTP port: `25`
+- Security/TLS: none
+- Sender: `no-reply@inl.gov`
+- Recipients: use an approved test address or the environment's configured
+  notification recipients
 
-The script uses a temporary local port-forward and does not store credentials
-in Git. Re-running it with the same ID may return a conflict; inspect or
-update the existing channel in Dashboards instead of creating duplicates.
+After creating the channel, create a temporary Alerting monitor and trigger in
+Dashboards, attach the email channel to the trigger, and confirm that the test
+email arrives. Remove or disable the temporary monitor after verification.
+
+The channel configuration and monitors are stored in OpenSearch. Normal pod
+restarts and deployments preserve them as long as the environment's PVC is not
+deleted.
 
 ## Storage and reset policy
 
@@ -157,8 +180,10 @@ Each environment has its own `ReadWriteOnce` PVC. Normal deployments update
 the StatefulSet and preserve the PVC. They must not delete OpenSearch data.
 
 Deleting a StatefulSet or PVC is a destructive operation and is not part of the
-normal workflow. A one-time cleanup was used during the initial migration from
-an older empty dev deployment; that cleanup has been removed from the workflow.
+normal workflow. The optional reset variables above delete only the legacy
+Dashboards Deployment, which is safe to recreate because its configuration is
+stored in OpenSearch. Do not delete `data-opensearch-0` unless intentionally
+resetting that environment's data.
 
 ## Current limitation
 
