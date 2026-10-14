@@ -32,6 +32,8 @@
         <PackageReference Include="Testcontainers.RabbitMq" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Redis" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Azurite" Version="4.14.0" />
+        <PackageReference Include="AWSSDK.EventBridge" Version="3.7.401.42" />
+        <PackageReference Include="AWSSDK.SQS" Version="3.7.400.58" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
         <PackageReference Include="xunit" Version="2.9.3" />
         <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">

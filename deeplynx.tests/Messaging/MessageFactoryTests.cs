@@ -100,9 +100,34 @@ public class MessagingFactoryTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task NotImplementedProvider_Throws()
+    public async Task EventBridgeProvider_RegistersEventBridgeBus()
+    {
+        // Set minimal EventBridge config (endpoint is optional for registration)
+        var origEndpoint = Environment.GetEnvironmentVariable("EVENTBRIDGE_ENDPOINT_URL");
+        Environment.SetEnvironmentVariable("EVENTBRIDGE_ENDPOINT_URL", "http://localhost:4566");
+
+        try
+        {
+            await WithEnvAsync("eventbridge", uri: null, host: null, use: sp =>
+            {
+                var bus = sp.GetRequiredService<EventBridgeBus>();
+
+                // Publisher and subscriber resolve to the same singleton bus instance
+                Assert.Same(bus, sp.GetRequiredService<IMessagePublisher>());
+                Assert.Same(bus, sp.GetRequiredService<IMessageSubscriber>());
+                return Task.CompletedTask;
+            });
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("EVENTBRIDGE_ENDPOINT_URL", origEndpoint);
+        }
+    }
+
+    [Fact]
+    public async Task EventGridProvider_ThrowsNotImplemented()
     {
         await Assert.ThrowsAsync<NotImplementedException>(() =>
-            WithEnvAsync("eventbridge", uri: null, host: null, use: _ => Task.CompletedTask));
+            WithEnvAsync("eventgrid", uri: null, host: null, use: _ => Task.CompletedTask));
     }
 }
