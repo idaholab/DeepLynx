@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useSearchParams } from "react-router-dom";
 import {
   ArchiveBoxIcon,
   ArrowsRightLeftIcon,
@@ -100,13 +101,16 @@ function ModalShell({
 export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
   const { project } = useProjectSession();
   const { t } = useLanguage();
+  const [searchParams] = useSearchParams();
 
   const [classes, setClasses] = useState<ClassResponseDto[]>([]);
   const [relationships, setRelationships] = useState<RelationshipResponseDto[]>(
     [],
   );
   const [selection, setSelection] = useState<Selection>(null);
-  const [activeTab, setActiveTab] = useState("Classes");
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get("tab") === "relationships" ? "Relationships" : "Classes",
+  );
   const [classSearch, setClassSearch] = useState("");
   const [relationshipSearch, setRelationshipSearch] = useState("");
 
@@ -512,7 +516,6 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
   };
 
   const openCreateRelationshipModal = () => {
-    if (classes.length === 0) return;
 
     setNewRelationshipDraft({
       name: "",
@@ -742,7 +745,6 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
             <button
               className="btn btn-primary btn-sm"
               onClick={openCreateRelationshipModal}
-              disabled={classes.length === 0}
             >
               <PlusIcon className="h-4 w-4" />
               {t.translations.NEW}

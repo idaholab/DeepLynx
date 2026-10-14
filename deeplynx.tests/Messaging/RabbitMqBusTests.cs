@@ -1,8 +1,7 @@
+using RabbitMQ.Client;
 using deeplynx.helpers.messaging;
-using deeplynx.interfaces.messaging;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace deeplynx.tests;
+namespace deeplynx.tests.Messaging;
 
 public class TestMessage
 {
@@ -10,9 +9,20 @@ public class TestMessage
     public DateTime SentAt { get; set; }
 }
 
+// ────────────────────────────────────────────────────────────────
+//  Behavior tests — construct the bus directly, no env vars, no DI.
+//
+//  All tests share a single durable queue named after the message
+//  type (typeof(TestMessage).Name == "TestMessage"), so the queue is
+//  purged before AND after every test. Without this, a test like
+//  Publish_WithNoSubscriber_StillSucceeds leaves a message in the
+//  durable queue that a later subscribing test would wrongly receive.
+// ────────────────────────────────────────────────────────────────
 [Collection("Test Suite Collection")]
-public class RabbitMqBusTests : IntegrationTestBase
+public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
 {
+    private const string QueueName = nameof(TestMessage);
+
     private readonly TestSuiteFixture _fixture;
 
     public RabbitMqBusTests(TestSuiteFixture fixture) : base(fixture)
@@ -20,26 +30,31 @@ public class RabbitMqBusTests : IntegrationTestBase
         _fixture = fixture;
     }
 
+    // Runs before each test in this class.
+    public async Task InitializeAsync() => await PurgeQueueAsync();
+
+    // Runs after each test in this class — leaves the broker clean for the next.
+    public async Task DisposeAsync() => await PurgeQueueAsync();
+
     private RabbitMqBus CreateBus()
+        => RabbitMqBus.FromUri(_fixture.RabbitMqConnectionString);
+
+    // Declares (idempotently) and purges the shared queue so each test
+    // starts from an empty, known state.
+    private async Task PurgeQueueAsync()
     {
-        // Set up environment variables for the factory
-        var originalUri = Environment.GetEnvironmentVariable("RABBITMQ_URI");
-        Environment.SetEnvironmentVariable("RABBITMQ_URI", _fixture.RabbitMqConnectionString);
-
-        try
+        var factory = new ConnectionFactory
         {
-            // Use the factory to create the bus
-            var services = new ServiceCollection();
-            services.AddNexusMessaging();
-            var provider = services.BuildServiceProvider();
+            Uri = new Uri(_fixture.RabbitMqConnectionString)
+        };
 
-            return provider.GetRequiredService<RabbitMqBus>();
-        }
-        finally
-        {
-            // Restore original value
-            Environment.SetEnvironmentVariable("RABBITMQ_URI", originalUri);
-        }
+        await using var conn = await factory.CreateConnectionAsync();
+        await using var ch = await conn.CreateChannelAsync();
+
+        // Must match the declaration the bus uses, or QueueDeclare throws.
+        await ch.QueueDeclareAsync(QueueName, durable: true, exclusive: false,
+            autoDelete: false, arguments: null);
+        await ch.QueuePurgeAsync(QueueName);
     }
 
     private static async Task<T> AwaitOrTimeout<T>(Task<T> task, int seconds = 5)
@@ -87,6 +102,8 @@ public class RabbitMqBusTests : IntegrationTestBase
             }));
 
         Assert.Null(ex);
+        // The message intentionally remains queued; DisposeAsync purges it
+        // so it can't leak into the next test.
     }
 
     [Fact]
@@ -143,5 +160,4 @@ public class RabbitMqBusTests : IntegrationTestBase
         var result = await AwaitOrTimeout(received.Task);
         Assert.Equal(sent.Text, result.Text);
     }
-
 }
