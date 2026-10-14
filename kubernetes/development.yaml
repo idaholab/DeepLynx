@@ -341,6 +341,29 @@ spec:
               value: ${AIRFLOW_BASE_URL}
             - name: AIRFLOW_JWT
               value: ${AIRFLOW_JWT}
+            - name: ENABLE_SEARCH_SYNC
+              value: "${ENABLE_SEARCH_SYNC}"
+            - name: OPENSEARCH_URL
+              value: "${OPENSEARCH_URL}"
+            - name: OPENSEARCH_USERNAME
+              value: "${OPENSEARCH_USERNAME}"
+            - name: OPENSEARCH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: opensearch-admin-credentials
+                  key: password
+            - name: OPENSEARCH_INDEX_ALIAS
+              value: "${OPENSEARCH_INDEX_ALIAS}"
+            - name: OPENSEARCH_REPLICAS
+              value: "${OPENSEARCH_REPLICAS}"
+            - name: SEARCH_SYNC_BATCH_SIZE
+              value: "${SEARCH_SYNC_BATCH_SIZE}"
+            - name: SEARCH_SYNC_POLL_MS
+              value: "${SEARCH_SYNC_POLL_MS}"
+            - name: SEARCH_SYNC_MAX_ATTEMPTS
+              value: "${SEARCH_SYNC_MAX_ATTEMPTS}"
+            - name: OPENSEARCH_ALLOW_INVALID_CERT
+              value: "${OPENSEARCH_ALLOW_INVALID_CERT}"
               # Backend may also need these environment variables
             - name: OKTA_CLIENT_SECRET
               valueFrom:
@@ -392,6 +415,20 @@ spec:
                 configMapKeyRef:
                   name: app-config
                   key: hosted-link
+            - name: MESSAGING_PROVIDER
+              value: "rabbitmq"
+            - name: RABBITMQ_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: rabbitmq-default-user
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: rabbitmq-default-pass
+            - name: RABBITMQ_URI
+              value: "amqp://$(RABBITMQ_USERNAME):$(RABBITMQ_PASSWORD)@nexus-rabbitmq-service:5672"
           resources:
             requests:
               cpu: "500m"
@@ -478,6 +515,60 @@ spec:
           ports:
             - containerPort: 43656
 
+# nexus-rabbitmq: lightweight broker for Nexus events
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-rabbitmq
+  namespace: deeplynxv3-dev
+spec:
+  selector:
+    matchLabels:
+      app: nexus-rabbitmq
+  template:
+    metadata:
+      labels:
+        app: nexus-rabbitmq
+    spec:
+      containers:
+        - name: nexus-rabbitmq
+          image: ${CI_REGISTRY}/${CI_REGISTRY_PATH}:nexus-rabbitmq-${GITHUB_RUN_NUMBER}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5672
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: rabbitmq-default-user
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: rabbitmq-default-pass
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
 
 # insight-rabbitmq
 ---
@@ -1693,6 +1784,20 @@ spec:
       targetPort: 43656
   selector:
     app: deeplynx-mcp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus-rabbitmq-service
+  namespace: deeplynxv3-dev
+spec:
+  type: ClusterIP
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+  selector:
+    app: nexus-rabbitmq
 ---
 apiVersion: v1
 kind: Service

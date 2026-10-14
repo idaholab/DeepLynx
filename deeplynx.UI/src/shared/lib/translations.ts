@@ -17,7 +17,8 @@ export const translations = {
       AFTER: "After",
       APPLY: "Apply",
       ACROSS_ALL_SOURCES: "Across all sources",
-      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX: "I understand this will permanently delete these records.",
+      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX:
+        "I understand this will permanently delete these records.",
       AVG_HEALTH: "Avg Health",
       ACTIVE_LAST_24_HOURS: "Active 24h",
       ACTIVE_LAST_7_DAYS: "Active 7d",
@@ -298,6 +299,7 @@ export const translations = {
         "Create your first organization to get started.",
       CREATE_PROJECT: "Create New Project",
       CREATE_RELATIONSHIP: "Create Relationship",
+      FAILED_TO_CREATE_RELATIONSHIP: "Failed to create relationship",
       CREATE_ROLE: "Create Role",
       CREATE_STORAGE: "Create Storage",
       CREATE_TAG: "Create Tag",
@@ -359,6 +361,8 @@ export const translations = {
       DELETE_SAVED_SEARCH: "Delete saved search?",
       DATA_SCHEMA_DESCRIPTION:
         "Creation and management of classes and relationships to assign to records and edges.",
+      RELATIONSHIP_SCHEMA_TOOLTIP:
+        "Use Classes and Relationships to configure relationship origin and destination classes.",
       DEFINE_WHICH_CLASSES_CAN_CONNECT_AND_HOW_EDGE_SHOULD_READ:
         "Define which classes can connect and how that edge should read.",
       DESTINATION: "Destination",
@@ -406,8 +410,10 @@ export const translations = {
       DELETE_ORGANIZATION: "Delete Organization",
       DELETE_ROLE: "Delete Role",
       DELETE_SERVICE_ACCOUNT: "Delete Service Account",
-      DELETE_SERVICE_ACCOUNT_CONFIRM: "Are you sure you want to delete this service account? This will permanently remove it and revoke all of its API keys. This action cannot be undone.",
-      DELETE_SERVICE_ACCOUNT_WARNING: "Permanently delete this service account and revoke all of its API keys. This action cannot be undone.",
+      DELETE_SERVICE_ACCOUNT_CONFIRM:
+        "Are you sure you want to delete this service account? This will permanently remove it and revoke all of its API keys. This action cannot be undone.",
+      DELETE_SERVICE_ACCOUNT_WARNING:
+        "Permanently delete this service account and revoke all of its API keys. This action cannot be undone.",
       DELETING: "Deleting...",
       DESCRIPTION: "Description",
       DESCRIPTION_OPTIONAL: "Description (optional)",
@@ -771,7 +777,8 @@ export const translations = {
         "Organization defaults set the approved fallback configuration for each model type. They're available to any project in this organization, and are used automatically unless a project sets its own default, which takes precedence.",
       AI_MODEL_ORGANIZATION_DEFAULTS_SAVED:
         "Organization AI model defaults saved.",
-      AI_MODEL_ORGANIZATION_DEFAULT_CONFIG: "Organization default configuration",
+      AI_MODEL_ORGANIZATION_DEFAULT_CONFIG:
+        "Organization default configuration",
       AI_MODEL_ORGANIZATION_EMBEDDING_DEFAULT_DESCRIPTION:
         "Organization default configuration for document embeddings.",
       AI_MODEL_ORGANIZATION_LLM_DEFAULT_DESCRIPTION:
@@ -822,7 +829,8 @@ export const translations = {
       INSIGHT_SEND_PROMPT_ARIA: "Send insight prompt",
       AI_MODEL_SERVER_URL: "Server URL",
       AI_MODEL_SERVER_URL_PLACEHOLDER: "https://api.example.com/v1",
-      AI_MODEL_SELECT_ORGANIZATION_CONFIG: "Select an organization configuration",
+      AI_MODEL_SELECT_ORGANIZATION_CONFIG:
+        "Select an organization configuration",
       AI_MODEL_SELECT_PROJECT_CONFIG: "Select a project configuration",
       INSIGHT_SHARED_CONFIG_READ_ONLY:
         "This config comes from the organization scope. It can be selected here, but only project-scoped configs can be edited from this modal.",
@@ -1358,7 +1366,7 @@ export const translations = {
       ORGANIZATION_THEME_NRIC: "NRIC",
       ORGANIZATION_WARNING_BANNER: "Organization Warning Banner",
       ORGANIZATIONS: "Organizations",
-      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED: 
+      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED:
         "Your organization doesn't use Azure as its default storage provider, so quick container creation isn't available here. Please enter your connection details below to continue.",
       ORIGINAL_ID: "Original ID",
       ORIGINAL_ID_ALREADY_IN_USE:
@@ -1824,10 +1832,12 @@ export const translations = {
       RECORD_HISTORY_NOT_FOUND: "This record's history could not be found.",
       RECORD_HISTORY_PREVIOUS: "Previous",
       RECORD_HISTORY_SAME: "Same",
-      RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Select another record to view its snapshot.",
-      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT: 
+      RECORD_HISTORY_SELECT_COMPARISON_PROMPT:
+        "Select another record to view its snapshot.",
+      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT:
         "Select another record above to compare and see differences.",
-      RECORD_HISTORY_SELECT_RECORD_PROMPT: "Select a record to view its snapshot.",
+      RECORD_HISTORY_SELECT_RECORD_PROMPT:
+        "Select a record to view its snapshot.",
       RECORD_HISTORY_SELECT_VERSION: "Select Version",
       RECORD_HISTORY_SELECTED: "Selected",
       RECORD_HISTORY_SELECTED_SNAPSHOT: "Selected Snapshot",
@@ -1849,6 +1859,7 @@ export const translations = {
         "A more visual alternative for defining allowed class-to-class edges.",
       RELATIONSHIP_INSPECTOR: "Relationship Inspector",
       RELATIONSHIP_NAME: "Relationship Name",
+      SELECT_RELATIONSHIP: "Select a relationship",
       RELATIONSHIP_RESTORED: "Relationship restored.",
       RELATIONSHIP_UPDATED: "Relationship updated.",
       RECORD_NAME: "Record Name",
@@ -2137,7 +2148,8 @@ export const translations = {
       STORAGE_CREATED_SUCCESSFULLY: "Storage created successfully",
       STORAGE_DELETE_SUCCESSFULLY: "Storage deleted successfully",
       STORAGE_DESTINATION: "Storage Destination",
-      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING: "This storage has associated records that will also be permanently deleted.",
+      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING:
+        "This storage has associated records that will also be permanently deleted.",
       STORAGE_NAME: "Storage Name",
       STORAGE_NAME_IS_REQUIRED: "Storage name is required",
       STORAGE_SETTINGS: "Storage Settings",
@@ -2532,7 +2544,8 @@ export const translations = {
       ARCHIVED: "archivada",
       ARCHIVED_BADGE: "Archivado",
       ACROSS_ALL_SOURCES: "En todas las fuentes",
-      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX: "Entiendo que esto eliminará estos registros de forma permanente.",
+      ACKNOWLEDGE_RECORD_DELETION_CHECKBOX:
+        "Entiendo que esto eliminará estos registros de forma permanente.",
       AVG_HEALTH: "Salud promedio",
       ARCHIVED_LABEL_RESTORED_LATER:
         "Esta etiqueta ya no estará disponible para usos nuevos, pero se puede restaurar después.",
@@ -2730,6 +2743,7 @@ export const translations = {
       CREATE_PROJECT_CONTAINER: "Crear contenedor de proyecto",
       CREATE_CLASS: "Crear clase",
       CREATE_RELATIONSHIP: "Crear relacion",
+      FAILED_TO_CREATE_RELATIONSHIP: "No se pudo crear la relación",
       CREATE_ROLE: "Crear un rol",
       CREATE_STORAGE: "Crear almacenamiento",
       CREATE_TAG: "Crear etiqueta",
@@ -2770,6 +2784,8 @@ export const translations = {
       DONE: "Hecho",
       DATA_SCHEMA_DESCRIPTION:
         "Creación y administración de clases y relaciones para asignarlas a registros y aristas.",
+      RELATIONSHIP_SCHEMA_TOOLTIP:
+        "Usa Clases y Relaciones para configurar las clases de origen y destino de la relación.",
       DEFINE_WHICH_CLASSES_CAN_CONNECT_AND_HOW_EDGE_SHOULD_READ:
         "Define qué clases pueden conectarse y cómo debe interpretarse esa relación.",
       DESTINATION: "Destino",
@@ -2839,8 +2855,10 @@ export const translations = {
       DELETE_ORGANIZATION: "Eliminar Organización",
       DELETE_ROLE: "Eliminar Rol",
       DELETE_SERVICE_ACCOUNT: "Eliminar cuenta de servicio.",
-      DELETE_SERVICE_ACCOUNT_CONFIRM: "¿Está seguro de que desea eliminar esta cuenta de servicio? Esto la eliminará permanentemente y revocará todas sus claves de API. Esta acción no se puede deshacer.",
-      DELETE_SERVICE_ACCOUNT_WARNING: "Eliminar permanentemente esta cuenta de servicio y revocar todas sus claves de API. Esta acción no se puede deshacer.",
+      DELETE_SERVICE_ACCOUNT_CONFIRM:
+        "¿Está seguro de que desea eliminar esta cuenta de servicio? Esto la eliminará permanentemente y revocará todas sus claves de API. Esta acción no se puede deshacer.",
+      DELETE_SERVICE_ACCOUNT_WARNING:
+        "Eliminar permanentemente esta cuenta de servicio y revocar todas sus claves de API. Esta acción no se puede deshacer.",
       DELETING: "Eliminando...",
       DESCRIPTION: "Descripción",
       DESCRIPTION_OPTIONAL: "Descripción (opcional)",
@@ -3198,7 +3216,8 @@ export const translations = {
       AI_MODEL_NO_ACTIVE_CONFIG: "No hay configuración activa",
       AI_MODEL_NO_PROJECT_CONFIGS_FOR_MODEL_TYPE:
         "Todavía no existen configuraciones de proyecto para este tipo de modelo. Crea una aquí para reemplazar la configuración heredada de la organización.",
-      AI_MODEL_NO_CONFIGS_CREATED_YET: "Todavía no se han creado configuraciones.",
+      AI_MODEL_NO_CONFIGS_CREATED_YET:
+        "Todavía no se han creado configuraciones.",
       INSIGHT_NO_TOKEN_REQUIRED: "No requiere token",
       INSIGHT_NEXUS_MODEL: "Nexus Model",
       INSIGHT_CREATE_MODEL_CONFIG: "Crear configuración de modelo del proyecto",
@@ -3249,7 +3268,8 @@ export const translations = {
         "Los valores predeterminados del proyecto solo están disponibles dentro de este proyecto y tienen prioridad sobre el valor predeterminado de la organización para el mismo tipo de modelo. Si no se establece un valor predeterminado de proyecto, este proyecto usará el valor predeterminado de la organización.",
       AI_MODEL_PROJECT_DEFAULTS_SAVED:
         "Se guardaron los valores predeterminados de IA del proyecto.",
-      AI_MODEL_PROJECT_DEFAULT_CONFIG: "Configuración predeterminada del proyecto",
+      AI_MODEL_PROJECT_DEFAULT_CONFIG:
+        "Configuración predeterminada del proyecto",
       AI_MODEL_PROJECT_EMBEDDING_DEFAULT_DESCRIPTION:
         "Configuración predeterminada del proyecto para incrustaciones de documentos.",
       AI_MODEL_PROJECT_LLM_DEFAULT_DESCRIPTION:
@@ -3287,7 +3307,8 @@ export const translations = {
       AI_MODEL_SERVER_URL_PLACEHOLDER: "https://api.example.com/v1",
       AI_MODEL_SELECT_ORGANIZATION_CONFIG:
         "Selecciona una configuración de la organización",
-      AI_MODEL_SELECT_PROJECT_CONFIG: "Selecciona una configuración del proyecto",
+      AI_MODEL_SELECT_PROJECT_CONFIG:
+        "Selecciona una configuración del proyecto",
       INSIGHT_SHARED_CONFIG_READ_ONLY:
         "Esta configuración proviene del alcance de la organización. Puedes seleccionarla aquí, pero solo las configuraciones del proyecto pueden editarse desde este modal.",
       INSIGHT_STATUS_ERROR: "Error",
@@ -3845,7 +3866,7 @@ export const translations = {
       ORGANIZATION_USERS: "Usuarios de la organización",
       ORGANIZATION_WARNING_BANNER: "Banner de advertencia de la organización",
       ORGANIZATIONS: "Organizaciones",
-      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED: 
+      ORGANIZATION_DEFAULT_NOT_AZURE_MANUAL_REQUIRED:
         "Tu organización no utiliza Azure como proveedor de almacenamiento predeterminado, por lo que la creación rápida de contenedores no está disponible aquí. Ingresa los detalles de tu conexión a continuación para continuar.",
       ORIGINAL_ID: "ID original",
       OPTIONAL_AUTO_GENERATED_IF_LEFT_BLANK:
@@ -4347,13 +4368,16 @@ export const translations = {
       RECORD_HISTORY_NO_DIFFERENCES_FOR_SELECTED_COMPARISON:
         "No hay diferencias para la comparación seleccionada.",
       RECORD_HISTORY_NOT_AVAILABLE: "N/D",
-      RECORD_HISTORY_NOT_FOUND: "No se pudo encontrar el historial de este registro.",
+      RECORD_HISTORY_NOT_FOUND:
+        "No se pudo encontrar el historial de este registro.",
       RECORD_HISTORY_PREVIOUS: "Anterior",
       RECORD_HISTORY_SAME: "Igual",
-      RECORD_HISTORY_SELECT_COMPARISON_PROMPT: "Selecciona otro registro para ver su instantánea.",
-      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT: 
+      RECORD_HISTORY_SELECT_COMPARISON_PROMPT:
+        "Selecciona otro registro para ver su instantánea.",
+      RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT:
         "Selecciona otro registro arriba para comparar y ver las diferencias.",
-      RECORD_HISTORY_SELECT_RECORD_PROMPT: "Selecciona un registro para ver su instantánea.",
+      RECORD_HISTORY_SELECT_RECORD_PROMPT:
+        "Selecciona un registro para ver su instantánea.",
       RECORD_HISTORY_SELECT_VERSION: "Seleccionar versión",
       RECORD_HISTORY_SELECTED: "Seleccionado",
       RECORD_HISTORY_SELECTED_SNAPSHOT: "Instantánea seleccionada",
@@ -4377,6 +4401,7 @@ export const translations = {
         "Una alternativa visual para definir las conexiones permitidas entre clases.",
       RELATIONSHIP_INSPECTOR: "Inspector de relación",
       RELATIONSHIP_NAME: "Nombre de la relación",
+      SELECT_RELATIONSHIP: "Selecciona una relación",
       RELATIONSHIP_RESTORED: "Relación restaurada.",
       RELATIONSHIP_UPDATED: "Relación actualizada.",
       RECORD_NAME_UPDATED: "Nombre del registro actualizado",
@@ -4473,7 +4498,8 @@ export const translations = {
         "Las etiquetas de sensitividad están bloqueadas por la organización",
       SEE_MORE: "Ver más",
       SELECT_A_DATA_SOURCE: "Selecciona una fuente de datos...",
-      APPLY_PERMISSIONS_TO_ALL: "Aplicar permisos a todos los usuarios seleccionados",
+      APPLY_PERMISSIONS_TO_ALL:
+        "Aplicar permisos a todos los usuarios seleccionados",
       SELECT_A_GROUP: "Selecciona un grupo",
       SELECT_A_MEMBER: "Seleccione un miembro",
       SELECT_A_PROJECT_AND_AT_LEAST_ONE_FILE:
@@ -4541,9 +4567,12 @@ export const translations = {
         "¡Cuenta de servicio creada exitosamente! Guarde estas credenciales en un lugar seguro:",
       SERVICE_ACCOUNT_CREATION_FAILED: "Error al crear la cuenta de servicio.",
       SERVICE_ACCOUNT_DELETED_SUCCESS: "Cuenta de servicio eliminada.",
-      SERVICE_ACCOUNT_DELETE_FAILED: "No se pudo eliminar la cuenta de servicio.",
-      SERVICE_ACCOUNT_UPDATED_SUCCESS: "Cuenta de servicio actualizada correctamente.",
-      SERVICE_ACCOUNT_UPDATE_FAILED: "Error al actualizar la cuenta de servicio.",
+      SERVICE_ACCOUNT_DELETE_FAILED:
+        "No se pudo eliminar la cuenta de servicio.",
+      SERVICE_ACCOUNT_UPDATED_SUCCESS:
+        "Cuenta de servicio actualizada correctamente.",
+      SERVICE_ACCOUNT_UPDATE_FAILED:
+        "Error al actualizar la cuenta de servicio.",
       ASSIGNED_USERS: "Usuarios asignados",
       ASSIGN_USERS: "Asignar usuarios",
       LABEL_ACCESS_BEHAVIOR: "Comportamiento de acceso",
@@ -4661,7 +4690,8 @@ export const translations = {
       STORAGE_CREATED_SUCCESSFULLY: "El almacenamiento se creó correctamente",
       STORAGE_DELETE_SUCCESSFULLY: "El almacenamiento se eliminó correctamente",
       STORAGE_DESTINATION: "Destino de almacenamiento",
-      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING: "Este almacenamiento tiene registros asociados que también se eliminarán permanentemente.",
+      STORAGE_HAS_ASSOCIATED_RECORDS_WARNING:
+        "Este almacenamiento tiene registros asociados que también se eliminarán permanentemente.",
       STORAGE_NAME: "Nombre del almacenamiento",
       STORAGE_NAME_IS_REQUIRED: "El nombre del almacenamiento es obligatorio",
       STORAGE_SETTINGS: "Configuración de almacenamiento",
@@ -4757,7 +4787,7 @@ export const translations = {
         "No se pudieron cargar los usuarios o los grupos",
       UNABLE_TO_LOAD_USERS_TO_GROUPS:
         "No se pudieron cargar los usuarios o los grupos",
-      UNABLE_TO_LOAD_SERVICE_ACCOUNTS: 
+      UNABLE_TO_LOAD_SERVICE_ACCOUNTS:
         "No se pudieron cargar las cuentas de servicio",
       UNARCHIVE: "Desarchivar",
       UNEXPECTED_ERROR_WHILE_PARSING_CSV_FILE:

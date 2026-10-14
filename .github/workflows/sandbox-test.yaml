@@ -179,6 +179,35 @@ jobs:
             --file Dockerfiles/mcp/Dockerfile.public \
             .
 
+  build-nexus-rabbitmq:
+    runs-on: [self-hosted]
+    environment: Test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          submodules: false
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+          ssh-known-hosts: ${{ secrets.GHE_KNOWN_HOSTS }}
+      - shell: bash
+        name: Container Build
+        env:
+          ACR_SP_USER: ${{ secrets.CI_SP_USER }}
+          ACR_SP_PASSWORD: ${{ secrets.CI_SP_PASSWORD }}
+          ACR_REGISTRY: ${{ secrets.CI_REGISTRY }}
+          ACR_PATH: ${{ secrets.CI_REGISTRY_PATH }}
+          ACR_SP_TENANT: ${{ secrets.CI_SP_TENANT }}
+          ACR_SUBSCRIPTION: ${{ secrets.CI_ACR_SUBSCRIPTION }}
+          GITHUB_RUN_NUMBER: ${{ github.RUN_NUMBER }}
+        run: |
+          az cloud set --name AzureUSGovernment
+          az login --service-principal -u $ACR_SP_USER -p $ACR_SP_PASSWORD --tenant $ACR_SP_TENANT
+          az account set --subscription $ACR_SUBSCRIPTION
+          az acr build --registry $ACR_REGISTRY \
+            --image $ACR_PATH:nexus-rabbitmq-$GITHUB_RUN_NUMBER \
+            --file Dockerfiles/rabbitmq/Dockerfile.public \
+            Dockerfiles/rabbitmq
+
   build-insight-rabbitmq:
     runs-on: [self-hosted]
     environment: Test
@@ -676,6 +705,7 @@ jobs:
         build-insight-worker-tracking-service,
         build-insight-worker-ontology-to-vectors,
         build-insight-fastapi,
+        build-nexus-rabbitmq,
       ]
     runs-on: [self-hosted]
     environment: Test
@@ -792,6 +822,15 @@ jobs:
           LATTICE_MODEL: ${{ vars.LATTICE_MODEL }}
           NEXUS_API_URL: ${{ vars.NEXUS_API_URL }}
           NEXT_PUBLIC_API_VERSION: ${{ vars.NEXT_PUBLIC_API_VERSION }}
+          ENABLE_SEARCH_SYNC: ${{ vars.ENABLE_SEARCH_SYNC }}
+          OPENSEARCH_URL: ${{ vars.OPENSEARCH_URL }}
+          OPENSEARCH_USERNAME: ${{ vars.OPENSEARCH_USERNAME }}
+          OPENSEARCH_INDEX_ALIAS: ${{ vars.OPENSEARCH_INDEX_ALIAS }}
+          OPENSEARCH_REPLICAS: ${{ vars.OPENSEARCH_REPLICAS }}
+          SEARCH_SYNC_BATCH_SIZE: ${{ vars.SEARCH_SYNC_BATCH_SIZE }}
+          SEARCH_SYNC_POLL_MS: ${{ vars.SEARCH_SYNC_POLL_MS }}
+          SEARCH_SYNC_MAX_ATTEMPTS: ${{ vars.SEARCH_SYNC_MAX_ATTEMPTS }}
+          OPENSEARCH_ALLOW_INVALID_CERT: ${{ vars.OPENSEARCH_ALLOW_INVALID_CERT }}
         run: |
           cd $GITHUB_WORKSPACE/kubernetes
           envsubst < sandbox.yaml > manifest.yaml

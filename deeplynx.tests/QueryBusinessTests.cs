@@ -70,6 +70,14 @@ public class QueryBusinessTests : IntegrationTestBase
         _mockAdminService = new Mock<IAdminService>();
         _mockNotificationLogger = new Mock<ILogger<NotificationBusiness>>();
         _projectRolePermissionServiceMock = new Mock<IProjectRolePermissionService>();
+        _projectRolePermissionServiceMock
+            .Setup(x => x.PermissionsInProjects(
+                It.IsAny<long>(),
+                It.IsAny<long[]>(),
+                "read",
+                "record"))
+            .ReturnsAsync((long userId, long[] projectIds, string permission, string resource) =>
+                projectIds.ToList());
         _notificationBusiness =
             new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
@@ -93,7 +101,10 @@ public class QueryBusinessTests : IntegrationTestBase
             _sensitivityLabelService,
             _provenanceBusiness.Object,
             _mockRecordLogger.Object, _objectStorageBusiness, _fileBusinessFactory.Object);
-        _queryBusiness = new QueryBusiness(Context, _sensitivityLabelService);
+        _queryBusiness = new QueryBusiness(
+            Context,
+            _sensitivityLabelService,
+            _projectRolePermissionServiceMock.Object);
         readActionId = (await Context.SensitivityLabelPermissionActions.FirstAsync(a => a.Name == "read record")).Id;
         downloadActionId = (await Context.SensitivityLabelPermissionActions.FirstAsync(a => a.Name == "download file")).Id;
     }

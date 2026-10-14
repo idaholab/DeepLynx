@@ -190,7 +190,13 @@ public class AuthMiddleware
 
         if (projectIds.Any())
         {
-            organizationId = await organizationService.ResolveOrganizationIdFromProjectsAsync(projectIds, organizationId);
+            var earlyIncludeArchived = projectAdminAttr?.IncludeArchived
+                ?? orgAdminAttr?.IncludeArchived
+                ?? orgMemberAttr?.IncludeArchived
+                ?? authAttributes.FirstOrDefault()?.IncludeArchived
+                ?? false;
+
+            organizationId = await organizationService.ResolveOrganizationIdFromProjectsAsync(projectIds, organizationId, earlyIncludeArchived);
         }
         else if (organizationId.HasValue)
         {
