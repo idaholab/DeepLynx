@@ -83,13 +83,6 @@ probe.
 The GitHub Actions workflows wait for both the OpenSearch StatefulSet and the
 OpenSearch Dashboards Deployment to become ready.
 
-If the Test environment still contains a legacy Dashboards Deployment, set
-the GitHub Actions repository variable `RESET_OPENSEARCH_TEST` to `true` for
-one deployment. The workflow will delete and recreate only the
-`opensearch-dashboards` Deployment in `deeplynx-test`. Set the variable back to
-`false` or remove it after the rollout succeeds. This migration does not delete
-the OpenSearch StatefulSet, PVC, or stored OpenSearch data.
-
 To render manifests without applying them:
 
 ```bash
