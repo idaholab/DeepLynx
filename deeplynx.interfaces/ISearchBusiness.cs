@@ -4,7 +4,7 @@ namespace deeplynx.interfaces;
 
 public interface ISearchBusiness
 {
-    Task<PaginatedResponse<SearchRecordResponseDto>> SearchRecords(
+    Task<SearchRecordSearchResponseDto> SearchRecords(
         long currentUserId,
         long organizationId,
         SearchRecordRequestDto search,
