@@ -848,17 +848,6 @@ jobs:
             kubernetes/manifest.yaml
 
       - shell: bash
-        name: Reset legacy OpenSearch Dashboards deployment
-        if: vars.RESET_OPENSEARCH_TEST == 'true'
-        run: |
-          kubectl delete deployment opensearch-dashboards \
-            --namespace=deeplynx-test \
-            --ignore-not-found \
-            --cascade=foreground \
-            --wait=true \
-            --timeout=5m
-
-      - shell: bash
         name: Deploy OpenSearch
         run: |
           kubectl apply -k kubernetes/opensearch/overlays/test
@@ -868,3 +857,21 @@ jobs:
           kubectl rollout status deployment/opensearch-dashboards \
             --namespace=deeplynx-test \
             --timeout=10m
+
+      - shell: bash
+        name: Diagnose OpenSearch Dashboards deployment
+        if: failure()
+        run: |
+          kubectl get deployment,pods,svc \
+            --namespace=deeplynx-test \
+            -l app.kubernetes.io/name=opensearch-dashboards \
+            -o wide || true
+          kubectl describe deployment opensearch-dashboards \
+            --namespace=deeplynx-test || true
+          kubectl get events \
+            --namespace=deeplynx-test \
+            --sort-by=.lastTimestamp | tail -80 || true
+          kubectl logs deployment/opensearch-dashboards \
+            --namespace=deeplynx-test \
+            --all-containers=true \
+            --tail=250 || true

@@ -80,19 +80,8 @@ The test workflow applies the equivalent test overlay in `deeplynx-test`. A
 successful rollout means the pod became ready and passed the OpenSearch health
 probe.
 
-The GitHub Actions workflows also wait for the OpenSearch Dashboards
-Deployment when it is recreated. A one-time selector migration can be enabled
-with the environment-specific repository variables below:
-
-| Environment | GitHub Actions variable | Namespace |
-| --- | --- | --- |
-| Development | `RESET_OPENSEARCH_DEV=true` | `deeplynxv3-dev` |
-| Test | `RESET_OPENSEARCH_TEST=true` | `deeplynx-test` |
-
-These variables delete only the legacy `opensearch-dashboards` Deployment
-before applying the current manifests. Set the relevant variable back to
-`false` or remove it after the first successful deployment. The reset does not
-delete the OpenSearch StatefulSet, PVC, or stored OpenSearch data.
+The GitHub Actions workflows wait for both the OpenSearch StatefulSet and the
+OpenSearch Dashboards Deployment to become ready.
 
 To render manifests without applying them:
 
@@ -180,9 +169,7 @@ Each environment has its own `ReadWriteOnce` PVC. Normal deployments update
 the StatefulSet and preserve the PVC. They must not delete OpenSearch data.
 
 Deleting a StatefulSet or PVC is a destructive operation and is not part of the
-normal workflow. The optional reset variables above delete only the legacy
-Dashboards Deployment, which is safe to recreate because its configuration is
-stored in OpenSearch. Do not delete `data-opensearch-0` unless intentionally
+normal workflow. Do not delete `data-opensearch-0` unless intentionally
 resetting that environment's data.
 
 ## Current limitation
