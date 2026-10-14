@@ -849,6 +849,22 @@ jobs:
             kubernetes/manifest.yaml
 
       - shell: bash
+        name: Reset OpenSearch data (one-time, password change)
+        if: vars.RESET_OPENSEARCH_TEST == 'true'
+        run: |
+          kubectl delete statefulset opensearch \
+            --namespace=deeplynx-test \
+            --ignore-not-found \
+            --cascade=foreground \
+            --wait=true \
+            --timeout=5m
+          kubectl delete pvc opensearch-data-opensearch-0 \
+            --namespace=deeplynx-test \
+            --ignore-not-found \
+            --wait=true \
+            --timeout=5m
+
+      - shell: bash
         name: Deploy OpenSearch
         run: |
           kubectl apply -k kubernetes/opensearch/overlays/test
