@@ -182,9 +182,9 @@ public class MaintenanceController : ControllerBase
     [MapToApiVersion(2)]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
     [SysAdmin]
-    public ActionResult<SearchReindexResponseDto> StartSearchReindex(CancellationToken cancellationToken)
+    public ActionResult<SearchReindexResponseDto> StartSearchReindex()
     {
-        var result = _maintenanceBusiness.StartSearchReindex(cancellationToken);
+        var result = _maintenanceBusiness.StartSearchReindex();
         return Ok(result);
     }
 

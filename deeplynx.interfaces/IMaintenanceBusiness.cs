@@ -24,7 +24,7 @@ public interface IMaintenanceBusiness
         bool isProjectAdmin = false,
         CancellationToken cancellationToken = default);
 
-    SearchReindexResponseDto StartSearchReindex(CancellationToken cancellationToken = default);
+    SearchReindexResponseDto StartSearchReindex();
 
     Task DeleteSearchIndex(string indexName, CancellationToken cancellationToken = default);
 }

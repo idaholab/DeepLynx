@@ -812,20 +812,6 @@ jobs:
           kubectl rollout status statefulset/opensearch \
             --namespace=deeplynxv3-dev \
             --timeout=10m
-
-      - shell: bash
-        name: Diagnose OpenSearch deployment
-        if: failure()
-        run: |
-          kubectl get statefulset,pods,pvc \
+          kubectl rollout status deployment/opensearch-dashboards \
             --namespace=deeplynxv3-dev \
-            -l app.kubernetes.io/name=opensearch \
-            -o wide || true
-          kubectl get events \
-            --namespace=deeplynxv3-dev \
-            --sort-by=.lastTimestamp | tail -50 || true
-          kubectl describe pod opensearch-0 \
-            --namespace=deeplynxv3-dev || true
-          kubectl logs opensearch-0 \
-            --namespace=deeplynxv3-dev \
-            --tail=200 || true
+            --timeout=10m
