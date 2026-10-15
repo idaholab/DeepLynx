@@ -365,4 +365,56 @@ public class SearchBusinessTests : IntegrationTestBase
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto()));
     }
+
+    [Fact]
+    public async Task SearchRecords_LabelLookupThrows_FailsClosedToEmptyPage()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var mockSensitivityLabelService = new Mock<ISensitivityLabelService>();
+        mockSensitivityLabelService
+            .Setup(s => s.GetAuthorizedSensitivityLabels(uid, organizationId, It.IsAny<long[]>(), "read record"))
+            .ThrowsAsync(new InvalidOperationException("lookup failed"));
+
+        var business = new SearchBusiness(
+            _settings, Context, _mockPermissionService.Object, mockSensitivityLabelService.Object, _mockAdminService.Object, _mockClient.Object);
+
+        var result = await business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
+
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.TotalCount);
+        _mockClient.Verify(
+            c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SearchRecords_LabelLookupTimesOut_FailsClosedToEmptyPage()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var mockSensitivityLabelService = new Mock<ISensitivityLabelService>();
+        mockSensitivityLabelService
+            .Setup(s => s.GetAuthorizedSensitivityLabels(uid, organizationId, It.IsAny<long[]>(), "read record"))
+            .Returns(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10));
+                return new List<long>();
+            });
+
+        var business = new SearchBusiness(
+            _settings, Context, _mockPermissionService.Object, mockSensitivityLabelService.Object, _mockAdminService.Object, _mockClient.Object);
+
+        var result = await business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
+
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.TotalCount);
+        _mockClient.Verify(
+            c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
 }
