@@ -854,3 +854,6 @@ jobs:
           kubectl rollout status statefulset/opensearch \
             --namespace=deeplynx-test \
             --timeout=10m
+          kubectl rollout status deployment/opensearch-dashboards \
+            --namespace=deeplynx-test \
+            --timeout=10m

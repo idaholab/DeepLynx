@@ -25,6 +25,8 @@ Local Docker is separate from Kubernetes and also uses one OpenSearch node.
 The Kustomize layers have these responsibilities:
 
 - `base/` defines the OpenSearch StatefulSet and Services.
+- `base/dashboards.yaml` defines the version-matched OpenSearch Dashboards
+  Deployment and internal Service.
 - `overlays/single-node/` defines the shared one-node resource sizing and 50Gi
   `ReadWriteOnce` volume.
 - `overlays/development/` selects the `deeplynxv3-dev` namespace.
@@ -74,8 +76,12 @@ kubectl rollout status statefulset/opensearch \
   --timeout=10m
 ```
 
-The test workflow applies the equivalent test overlay. A successful rollout
-means the pod became ready and passed the OpenSearch health probe.
+The test workflow applies the equivalent test overlay in `deeplynx-test`. A
+successful rollout means the pod became ready and passed the OpenSearch health
+probe.
+
+The GitHub Actions workflows wait for both the OpenSearch StatefulSet and the
+OpenSearch Dashboards Deployment to become ready.
 
 To render manifests without applying them:
 
@@ -97,14 +103,74 @@ opensearch-client.deeplynx-test.svc:9200
 OpenSearch is not exposed publicly by these manifests. Application-level
 indexing and search integration are intentionally outside this ticket.
 
+## OpenSearch Dashboards
+
+OpenSearch Dashboards is deployed with the same `2.19.1` version as OpenSearch
+and is available only through the internal `opensearch-dashboards` Service.
+For administrative access, use a temporary port-forward rather than exposing a
+public ingress:
+
+```bash
+kubectl port-forward service/opensearch-dashboards 5601:5601 \
+  --namespace=deeplynxv3-dev
+```
+
+Then open `http://localhost:5601`. The Dashboards server connects to the
+internal `opensearch-client` Service over HTTPS. TLS verification is disabled
+for this internal connection because the current OpenSearch deployment uses
+self-signed certificates; public exposure is not part of this configuration.
+
+Verify that the native Alerting and Notifications plugins are available after
+the rollout. The plugin lists can be checked directly with `kubectl`:
+
+```bash
+kubectl exec deployment/opensearch-dashboards --namespace deeplynxv3-dev -- \
+  /usr/share/opensearch-dashboards/bin/opensearch-dashboards-plugin list
+kubectl exec opensearch-0 --namespace deeplynxv3-dev -- \
+  /usr/share/opensearch/bin/opensearch-plugin list
+```
+
+Run the same commands with `deeplynx-test` for the test environment. The
+expected plugins are:
+
+- `opensearch-alerting`
+- `opensearch-notifications`
+- `opensearch-notifications-core`
+- `alertingDashboards`
+- `notificationsDashboards`
+
+## Email notification channel
+
+Configure the email channel manually in OpenSearch Dashboards. The SMTP
+defaults should match the configuration used by project invitation emails:
+
+- `Natalie.Hergesheimer@inl.gov`
+- `jason.kuipers@inl.gov`
+- `daniel.uribeporfirio@inl.gov`
+
+- SMTP server: `mailhost.inl.gov`
+- SMTP port: `25`
+- Security/TLS: none
+- Sender: `no-reply@inl.gov`
+- Recipients: use an approved test address or the environment's configured
+  notification recipients
+
+After creating the channel, create a temporary Alerting monitor and trigger in
+Dashboards, attach the email channel to the trigger, and confirm that the test
+email arrives. Remove or disable the temporary monitor after verification.
+
+The channel configuration and monitors are stored in OpenSearch. Normal pod
+restarts and deployments preserve them as long as the environment's PVC is not
+deleted.
+
 ## Storage and reset policy
 
 Each environment has its own `ReadWriteOnce` PVC. Normal deployments update
 the StatefulSet and preserve the PVC. They must not delete OpenSearch data.
 
 Deleting a StatefulSet or PVC is a destructive operation and is not part of the
-normal workflow. A one-time cleanup was used during the initial migration from
-an older empty dev deployment; that cleanup has been removed from the workflow.
+normal workflow. Do not delete `data-opensearch-0` unless intentionally
+resetting that environment's data.
 
 ## Current limitation
 
