@@ -106,7 +106,7 @@ public class SearchBusiness : ISearchBusiness
 
         if (search.IncludeFacets)
         {
-            body["aggs"] = BuildFacetAggregations(mandatoryFilters, optionalFilters);
+            body["aggs"] = BuildFacetAggregations(mandatoryFilters, optionalFilters, search.UserQuery);
         }
 
         var response = await _client!.SearchAsync<StringResponse>(
@@ -362,9 +362,10 @@ public class SearchBusiness : ISearchBusiness
 
     /// <summary>
     /// Builds one global aggregation per facet dimension, each re-applying the mandatory
-    /// filters plus every optional filter except its own dimension.
+    /// filters, the free-text query (if any), and every optional filter except its own
+    /// dimension — so facet counts match the same relevance/filter set as the hits query.
     /// </summary>
-    private static object BuildFacetAggregations(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters)
+    private static object BuildFacetAggregations(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters, string? userQuery)
     {
         var aggs = new Dictionary<string, object>();
 
@@ -373,6 +374,27 @@ public class SearchBusiness : ISearchBusiness
             var filters = new List<object>(mandatoryFilters);
             filters.AddRange(optionalFilters.Where(kv => kv.Key != dimension).Select(kv => kv.Value));
 
+            object boolFilter = !string.IsNullOrWhiteSpace(userQuery)
+                ? new
+                {
+                    @bool = new
+                    {
+                        must = new object[]
+                        {
+                            new
+                            {
+                                multi_match = new
+                                {
+                                    query = userQuery,
+                                    fields = new[] { "name", "description", "class_name", "properties" }
+                                }
+                            }
+                        },
+                        filter = filters
+                    }
+                }
+                : new { @bool = new { filter = filters } };
+
             aggs[aggName] = new
             {
                 global = new { },
@@ -380,7 +402,7 @@ public class SearchBusiness : ISearchBusiness
                 {
                     ["filtered"] = new
                     {
-                        filter = new { @bool = new { filter = filters } },
+                        filter = boolFilter,
                         aggs = new Dictionary<string, object>
                         {
                             ["buckets"] = new { terms = new { field, size } }

@@ -492,6 +492,29 @@ public class SearchBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task SearchRecords_FacetAggregations_ApplyUserQueryWhenPresent()
+    {
+        var body = await CaptureRequestBody(new SearchRecordRequestDto
+        {
+            IncludeFacets = true,
+            UserQuery = "widget"
+        });
+
+        Assert.NotNull(body);
+
+        using var document = JsonDocument.Parse(body!);
+        var aggs = document.RootElement.GetProperty("aggs");
+
+        var classFacetFilter = aggs.GetProperty("class_facet")
+            .GetProperty("aggs").GetProperty("filtered").GetProperty("filter").ToString();
+
+        // The facet's own sub-filter must re-apply the same free-text relevance match as the
+        // main hits query, or its counts would include documents the text search excludes.
+        Assert.Contains("multi_match", classFacetFilter);
+        Assert.Contains("widget", classFacetFilter);
+    }
+
+    [Fact]
     public async Task SearchRecords_ParsesFacetsFromAggregationsBlock()
     {
         _mockPermissionService
