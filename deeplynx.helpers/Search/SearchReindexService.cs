@@ -19,7 +19,7 @@ namespace deeplynx.helpers.Search;
 /// </summary>
 public class SearchReindexService
 {
-    private const int PageSize = 500;
+    private const int PageSize = 2000;
     private const long CountTolerance = 0;
     private const int BulkMaxAttempts = 5;
     private const int BulkInitialBackoffMs = 500;
@@ -129,6 +129,7 @@ public class SearchReindexService
 
         long lastId = 0;
         long totalIndexed = 0;
+        var page = 0;
 
         while (true)
         {
@@ -142,6 +143,11 @@ public class SearchReindexService
 
             totalIndexed += documents.Count;
             lastId = ids[^1];
+            page++;
+
+            _logger.LogInformation(
+                "Reindex progress for '{NewIndex}': page {Page} indexed, {TotalIndexed} record(s) so far (last id={LastId}, elapsed={ElapsedMs}ms)",
+                newIndex, page, totalIndexed, lastId, stopwatch.ElapsedMilliseconds);
 
             if (ids.Count < PageSize) break;
         }
