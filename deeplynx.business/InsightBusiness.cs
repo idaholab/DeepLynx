@@ -227,6 +227,53 @@ public class InsightBusiness : IInsightBusiness
     }
 
     /// <summary>
+    ///     Applies an embedding update published by Insight. Marks the record as embedded once the
+    ///     terminal stage (chunks) reports completed; every other update is a no-op for the record.
+    ///     Safe to redeliver. Unknown records and org/project mismatches are logged and dropped rather than
+    ///     thrown, since throwing would make the bus retry a message that can never succeed.
+    /// </summary>
+    /// <param name="embeddingUpdate">The update event. OrganizationId and ProjectId, when present, must match the record.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task HandleEmbeddingUpdate(EmbeddingUpdateEvent embeddingUpdate, CancellationToken cancellationToken = default)
+    {
+        // TODO: push this update to the UI over SignalR (see the hubs in deeplynx.helpers/Hubs) so the
+        // client sees live embedding progress instead of polling the status endpoints.
+
+        var isTerminalSuccess =
+            string.Equals(embeddingUpdate.Stage, "chunks", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(embeddingUpdate.Status, "completed", StringComparison.OrdinalIgnoreCase);
+
+        if (!isTerminalSuccess) return;
+
+        var record = await _context.Records
+            .Where(r => r.Id == embeddingUpdate.RecordId)
+            .Select(r => new { r.OrganizationId, r.ProjectId, r.Embedded })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (record is null)
+        {
+            _logger.LogWarning("Embedding update for job {JobId} references unknown record {RecordId}; ignoring",
+                embeddingUpdate.JobId, embeddingUpdate.RecordId);
+            return;
+        }
+
+        if ((embeddingUpdate.OrganizationId.HasValue && embeddingUpdate.OrganizationId != record.OrganizationId) ||
+            (embeddingUpdate.ProjectId.HasValue && embeddingUpdate.ProjectId != record.ProjectId))
+        {
+            _logger.LogWarning(
+                "Embedding update for record {RecordId} has org/project {OrganizationId}/{ProjectId} that does not match the record; ignoring",
+                embeddingUpdate.RecordId, embeddingUpdate.OrganizationId, embeddingUpdate.ProjectId);
+            return;
+        }
+
+        if (record.Embedded) return;
+
+        await _context.Records
+            .Where(r => r.Id == embeddingUpdate.RecordId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Embedded, true), cancellationToken);
+    }
+
+    /// <summary>
     ///     Fetches the persistent upload pipeline status for a record from Insight
     ///     after validating that the record belongs to the requested organization/project
     ///     and that the current user is authorized to read it.
