@@ -180,7 +180,7 @@ public class QueryBusiness : IQueryBusiness
 
                     if (query.Operator == "KEY_VALUE")
                     {
-                        condition = $"({query.Filter}::jsonb @> @{paramName}::jsonb)";
+                        condition = $"(LOWER(({query.Filter})::jsonb::text)::jsonb @> LOWER(@{paramName}::jsonb::text)::jsonb)";
                         parameters.Add(new NpgsqlParameter(paramName, query.Json));
                     }
                     else if (query.Operator == "LIKE")

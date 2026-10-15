@@ -530,7 +530,8 @@ public class MaintenanceBusiness : IMaintenanceBusiness
 
     /// <summary>
     /// Kicks off a full OpenSearch reindex (see <see cref="SearchReindexService"/>). Fire-and-forget:
-    /// returns immediately once started; the rebuild itself continues past request completion.
+    /// returns immediately once started; the rebuild itself continues past request completion and
+    /// runs on its own independent cancellation token, not the caller's.
     /// </summary>
     public SearchReindexResponseDto StartSearchReindex()
     {

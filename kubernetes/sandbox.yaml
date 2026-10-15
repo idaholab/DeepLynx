@@ -529,7 +529,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nexus-rabbitmq
-  namespace: deeplynxv3-dev
+  namespace: deeplynx-test
 spec:
   selector:
     matchLabels:
@@ -1769,7 +1769,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: nexus-rabbitmq-service
-  namespace: deeplynxv3-dev
+  namespace: deeplynx-test
 spec:
   type: ClusterIP
   ports:
