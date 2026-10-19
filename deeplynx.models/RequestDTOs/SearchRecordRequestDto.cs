@@ -9,7 +9,10 @@ namespace deeplynx.models;
 public class SearchRecordRequestDto
 {
     /// <summary>
-    /// Free text, matched against name, description, class name, and properties.
+    /// Free text, matched against name, original ID, class name, tags, description, and
+    /// property values, with per-field weighting and a phrase-match bonus (see
+    /// <c>SearchBusiness.BuildQuery</c>). Results are ranked by relevance score by default
+    /// unless <see cref="SortField"/> is set to something else.
     /// </summary>
     public string? UserQuery { get; set; }
 
@@ -47,9 +50,13 @@ public class SearchRecordRequestDto
     public bool IncludeFacets { get; set; } = false;
 
     /// <summary>
-    /// Field to sort by: one of "last_updated_at" (default), "name", "id".
+    /// Field to sort by: one of "relevance", "last_updated_at", "name", "id". When omitted,
+    /// defaults to "relevance" if <see cref="UserQuery"/> is set, otherwise "last_updated_at".
+    /// "relevance" with no query falls back to "last_updated_at". <see cref="SortDescending"/>
+    /// is ignored for "relevance" — score order is always descending, with id ascending as a
+    /// stable tiebreak.
     /// </summary>
-    public string SortField { get; set; } = "last_updated_at";
+    public string? SortField { get; set; }
 
     public bool SortDescending { get; set; } = true;
 }

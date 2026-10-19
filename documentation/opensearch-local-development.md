@@ -67,3 +67,56 @@ organization and project authorization.
 docker compose down
 docker compose down -v  # also removes the local OpenSearch data volume
 ```
+
+## Search relevance
+
+`SearchBusiness.BuildQuery` ranks free-text search (`UserQuery`) with a
+weighted `multi_match` plus a phrase bonus. Field weights and matching
+thresholds are grouped as `private const` fields at the top of
+`deeplynx.business/SearchBusiness.cs` (`MatchFieldsSpec`, `PhraseFieldsSpec`,
+`MinimumShouldMatch`, `TieBreaker`, `PhraseSlop`, `PhraseBoost`), so tuning is
+a one-line change. `name` and its stemmed `name.english` subfield are
+weighted highest, followed by `original_id`, `class_name`, `tags.name`,
+`description`, and `properties_text` (the flattened, analyzed copy of each
+record's property values).
+
+Results sort by `_score desc, id asc` by default whenever `UserQuery` is set;
+an explicit `SortField` of `name`, `id`, or `last_updated_at` overrides this.
+
+### Running the relevance suite
+
+The relevance and performance tests run against a real OpenSearch container
+(not the mocked client `SearchBusinessTests` uses), so they need Docker:
+
+```bash
+dotnet test --filter "FullyQualifiedName~SearchRelevance"
+```
+
+This seeds the corpus in `deeplynx.tests/Search/Relevance/corpus.json` into a
+disposable Postgres + OpenSearch container pair, runs every query in
+`queries.json` through the real `SearchBusiness.SearchRecords`, and asserts:
+
+- hit@N (the expected record appears in the top N) is at least 90% across the query set
+- mean reciprocal rank (MRR) is at least 0.80
+- p95 OpenSearch `took` time is at most 300ms
+
+On a hit@N or MRR failure, the test prints a per-query table of what was
+expected versus what came back, which is the starting point for retuning
+field weights.
+
+### Adding queries
+
+Add an entry to `queries.json` with the free-text query, the `expectedIds`
+(the `id` values from `corpus.json`, not the database record IDs — the test
+maps between them), and `topN` (how far down the results the match must
+appear). Add corresponding records to `corpus.json` first if the query needs
+a new distractor or target.
+
+### Reindexing after a mapping change
+
+This feature added `properties_text` and `.english` subfields to the mapping.
+`SearchIndexManager.EnsureAliasExistsAsync` pushes new mapping fields to the
+live index automatically on startup, but existing documents are not
+backfilled until you call the app's `POST maintenance/search/reindex`
+endpoint, which rebuilds every document (including `properties_text`) from
+the current mapping.

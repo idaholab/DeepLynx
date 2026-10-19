@@ -68,7 +68,8 @@ public class SearchBusinessTests : IntegrationTestBase
             SyncBatchSize: 200,
             SyncPollMs: 2000,
             SyncMaxAttempts: 10,
-            AllowInvalidCert: true);
+            AllowInvalidCert: true,
+            SearchTimeoutMs: 2000);
 
         _searchBusiness = new SearchBusiness(
             _settings,
@@ -149,6 +150,30 @@ public class SearchBusinessTests : IntegrationTestBase
     }
 
     private static string EmptyHitsJson() => "{\"hits\":{\"total\":{\"value\":0},\"hits\":[]}}";
+
+    private async Task<string> CaptureSearchBodyAsync(SearchRecordRequestDto search)
+    {
+        string? capturedBody = null;
+        _mockClient
+            .Setup(c => c.SearchAsync<StringResponse>(
+                It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()))
+            .Callback<string, PostData, SearchRequestParameters, CancellationToken>((_, body, _, _) =>
+            {
+                using var ms = new MemoryStream();
+                body.Write(ms, new ConnectionConfiguration(new Uri(_settings.Url)));
+                capturedBody = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            })
+            .ReturnsAsync(SuccessResponse(EmptyHitsJson()));
+
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        await _searchBusiness.SearchRecords(uid, organizationId, search, new PaginatedRequestDto());
+
+        Assert.NotNull(capturedBody);
+        return capturedBody!;
+    }
 
     [Fact]
     public async Task SearchRecords_EmptyProjectIntersection_ReturnsEmptyPageWithoutCallingOpenSearch()
@@ -355,6 +380,137 @@ public class SearchBusinessTests : IntegrationTestBase
         Assert.Single(result.Results.Items);
         Assert.Equal(42, result.Results.Items[0].Id);
         Assert.Equal("Parsed Record", result.Results.Items[0].Name);
+    }
+
+    [Fact]
+    public async Task SearchRecords_WithUserQuery_BuildsWeightedMultiMatchAndPhraseShould_AndSortsByScoreThenId()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pump" });
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var root = document.RootElement;
+
+        var boolQuery = root.GetProperty("query").GetProperty("bool");
+        var must = boolQuery.GetProperty("must")[0].GetProperty("multi_match");
+        Assert.Equal("pump", must.GetProperty("query").GetString());
+        Assert.Equal("best_fields", must.GetProperty("type").GetString());
+        var matchFields = must.GetProperty("fields").EnumerateArray().Select(f => f.GetString()).ToList();
+        Assert.Contains("name^4", matchFields);
+        Assert.Contains("description^1", matchFields);
+        Assert.Contains("properties_text^1", matchFields);
+        Assert.DoesNotContain("properties", matchFields);
+
+        var should = boolQuery.GetProperty("should")[0].GetProperty("multi_match");
+        Assert.Equal("phrase", should.GetProperty("type").GetString());
+
+        // Authorization filters must stay in `filter`, never `must`/`should`.
+        Assert.True(boolQuery.GetProperty("filter").GetArrayLength() > 0);
+
+        var sort = root.GetProperty("sort").EnumerateArray().ToList();
+        Assert.Equal("desc", sort[0].GetProperty("_score").GetProperty("order").GetString());
+        Assert.Equal("asc", sort[1].GetProperty("id").GetProperty("order").GetString());
+    }
+
+    [Fact]
+    public async Task SearchRecords_WithUserQuery_ExplicitSortFieldOverridesRelevance()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pump", SortField = "name", SortDescending = false });
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var sort = document.RootElement.GetProperty("sort").EnumerateArray().ToList();
+        Assert.Single(sort);
+        Assert.Equal("asc", sort[0].GetProperty("name.keyword").GetProperty("order").GetString());
+    }
+
+    [Fact]
+    public async Task SearchRecords_WithoutUserQuery_SortsByLastUpdatedAt_Unchanged()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto());
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var sort = document.RootElement.GetProperty("sort").EnumerateArray().ToList();
+        Assert.Single(sort);
+        Assert.Equal("desc", sort[0].GetProperty("last_updated_at").GetProperty("order").GetString());
+
+        var boolQuery = document.RootElement.GetProperty("query").GetProperty("bool");
+        Assert.False(boolQuery.TryGetProperty("must", out _));
+    }
+
+    [Fact]
+    public async Task SearchRecords_RelevanceSortWithoutQuery_FallsBackToLastUpdatedAt()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { SortField = "relevance" });
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var sort = document.RootElement.GetProperty("sort").EnumerateArray().ToList();
+        Assert.Single(sort);
+        Assert.True(sort[0].TryGetProperty("last_updated_at", out _));
+    }
+
+    [Fact]
+    public async Task SearchRecords_ExcludesPropertiesAndPropertiesTextFromSource()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pump" });
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var excludes = document.RootElement.GetProperty("_source").GetProperty("excludes")
+            .EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Contains("properties", excludes);
+        Assert.Contains("properties_text", excludes);
+    }
+
+    [Fact]
+    public async Task SearchRecords_ParsesScoreFromHit()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var json = $@"{{
+            ""hits"": {{
+                ""total"": {{ ""value"": 1 }},
+                ""hits"": [
+                    {{
+                        ""_score"": 3.14,
+                        ""_source"": {{
+                            ""id"": 42,
+                            ""project_id"": {pid},
+                            ""project_name"": ""Search Project"",
+                            ""organization_id"": {organizationId},
+                            ""tags"": [],
+                            ""labels"": [],
+                            ""last_updated_at"": ""2026-01-01T00:00:00Z"",
+                            ""is_archived"": false
+                        }}
+                    }}
+                ]
+            }}
+        }}";
+        SetupSearchResponse(json);
+
+        var result = await _searchBusiness.SearchRecords(
+            uid, organizationId, new SearchRecordRequestDto { UserQuery = "pump" }, new PaginatedRequestDto());
+
+        Assert.Equal(3.14, result.Results.Items[0].Score);
+    }
+
+    [Fact]
+    public void FlattenProperties_CollectsNestedLeafValues_AndCapsLength()
+    {
+        var json = """{"a":"pump","b":{"c":["motor",42,true,null]}}""";
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+
+        var flattened = deeplynx.helpers.Search.SearchRecordDocument.FlattenProperties(doc.RootElement);
+
+        Assert.Contains("pump", flattened);
+        Assert.Contains("motor", flattened);
+        Assert.Contains("42", flattened);
+        Assert.Contains("true", flattened);
+
+        var longJson = System.Text.Json.JsonSerializer.Serialize(new { v = new string('x', 40_000) });
+        using var longDoc = System.Text.Json.JsonDocument.Parse(longJson);
+        var longFlattened = deeplynx.helpers.Search.SearchRecordDocument.FlattenProperties(longDoc.RootElement);
+        Assert.True(longFlattened!.Length <= 32_000);
     }
 
     [Fact]
