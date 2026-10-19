@@ -17,14 +17,6 @@ public static class MessagingServiceFactory
     public const string SqsQueueUrlVariable = "SQS_QUEUE_URL";
     public const string SqsEndpointUrlVariable = "SQS_ENDPOINT_URL";
 
-    /// <summary>
-    /// True when MESSAGING_PROVIDER names a real provider. False when it is unset, empty or "none".
-    /// Use this to avoid registering message consumers (hosted services) that have nothing to listen to.
-    /// </summary>
-    // public static bool IsMessagingEnabled() =>
-    //     Environment.GetEnvironmentVariable(MessagingProviderVariable)?.ToLower() is { Length: > 0 } provider
-    //     && provider != "none";
-
     public static IServiceCollection AddNexusMessaging(this IServiceCollection services)
     {
         var provider = Environment.GetEnvironmentVariable(MessagingProviderVariable)?.ToLower();

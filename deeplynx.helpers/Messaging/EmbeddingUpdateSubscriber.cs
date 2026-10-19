@@ -7,10 +7,6 @@ using Microsoft.Extensions.Logging;
 
 namespace deeplynx.helpers.messaging;
 
-/// <summary>
-/// Subscribes to <see cref="EmbeddingUpdateEvent"/> on whichever message bus is configured
-/// <see cref="MessagingServiceFactory.IsMessagingEnabled"/> is true.
-/// </summary>
 public class EmbeddingUpdateSubscriber : BackgroundService
 {
     private static readonly TimeSpan InitialBackoff = TimeSpan.FromSeconds(5);
@@ -40,6 +36,7 @@ public class EmbeddingUpdateSubscriber : BackgroundService
         {
             try
             {
+                // create new subscription using whatever event service is configured
                 subscription = await _subscriber.SubscribeAsync<EmbeddingUpdateEvent>(HandleAsync, stoppingToken);
                 _logger.LogInformation("Subscribed to {EventType}", nameof(EmbeddingUpdateEvent));
             }
