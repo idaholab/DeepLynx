@@ -3,6 +3,7 @@ using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.interfaces;
 using deeplynx.models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Moq.Protected;
@@ -816,6 +817,137 @@ public class InsightBusinessTests : IntegrationTestBase
 
         var body = await capturedRequest!.Content!.ReadAsStringAsync();
         Assert.Contains(expectedUri, body);
+    }
+
+    #endregion
+
+    #region HandleEmbeddingUpdate
+
+    private EmbeddingUpdateEvent MakeEmbeddingUpdate(
+        long recordId,
+        long? organizationId,
+        long? projectId,
+        string stage = "chunks",
+        string status = "completed") =>
+        new()
+        {
+            OrganizationId = organizationId,
+            ProjectId = projectId,
+            RecordId = recordId,
+            JobId = $"job-{Guid.NewGuid()}",
+            Stage = stage,
+            Status = status,
+            Progress = 1.0f
+        };
+
+    // ExecuteUpdateAsync bypasses the change tracker, so read straight from the database.
+    private Task<bool> IsEmbeddedAsync(long recordId) =>
+        Context.Records.AsNoTracking()
+            .Where(r => r.Id == recordId)
+            .Select(r => r.Embedded)
+            .SingleAsync();
+
+    private void VerifyWarningLogged(Times times) =>
+        _mockLogger.Verify(
+            l => l.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            times);
+
+    [Theory]
+    [InlineData("chunks", "completed")]
+    [InlineData("CHUNKS", "Completed")]
+    public async Task HandleEmbeddingUpdate_TerminalSuccess_MarksRecordEmbedded(string stage, string status)
+    {
+        await _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid, pid, stage, status));
+
+        Assert.True(await IsEmbeddedAsync(recordId1));
+        // Only the targeted record changes.
+        Assert.False(await IsEmbeddedAsync(recordId2));
+    }
+
+    [Theory]
+    [InlineData("chunks", "running")]
+    [InlineData("chunks", "failed")]
+    [InlineData("embeddings", "completed")]
+    [InlineData("", "")]
+    public async Task HandleEmbeddingUpdate_NonTerminalUpdate_LeavesRecordUnchanged(string stage, string status)
+    {
+        await _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid, pid, stage, status));
+
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Never());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingUpdate_UnknownRecord_IsDroppedWithoutThrowing()
+    {
+        var unknownRecordId = recordId2 + 1000;
+
+        var ex = await Xunit.Record.ExceptionAsync(() =>
+            _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(unknownRecordId, oid, pid)));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        Assert.False(await IsEmbeddedAsync(recordId2));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingUpdate_OrganizationMismatch_IsDroppedAndRecordUnchanged()
+    {
+        var ex = await Xunit.Record.ExceptionAsync(() =>
+            _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid + 1000, pid)));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingUpdate_ProjectMismatch_IsDroppedAndRecordUnchanged()
+    {
+        var ex = await Xunit.Record.ExceptionAsync(() =>
+            _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid, pid + 1000)));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task HandleEmbeddingUpdate_MissingOrganizationOrProject_IsDroppedAndRecordUnchanged(
+        bool omitOrganization, bool omitProject)
+    {
+        var update = MakeEmbeddingUpdate(
+            recordId1,
+            omitOrganization ? null : oid,
+            omitProject ? null : pid);
+
+        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingUpdate(update));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingUpdate_AlreadyEmbedded_IsNoOpAndSafeToRedeliver()
+    {
+        var update = MakeEmbeddingUpdate(recordId1, oid, pid);
+
+        await _insightBusiness.HandleEmbeddingUpdate(update);
+        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingUpdate(update));
+
+        Assert.Null(ex);
+        Assert.True(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Never());
     }
 
     #endregion
