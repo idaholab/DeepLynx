@@ -19,7 +19,6 @@ namespace deeplynx.business;
 public class SearchBusiness : ISearchBusiness
 {
     private const int MaxFromPlusSize = 10_000;
-    private const int SensitivityLookupTimeoutMs = 3000;
 
     private readonly IOpenSearchLowLevelClient? _client;
     private readonly OpenSearchSettings _settings;
@@ -124,28 +123,20 @@ public class SearchBusiness : ISearchBusiness
     }
 
     /// <summary>
-    /// Resolves the user's authorized sensitivity labels, bounded by SensitivityLookupTimeoutMs.
-    /// Returns null on timeout or any lookup failure.
+    /// Resolves the user's authorized sensitivity labels. Returns null if the lookup fails,
+    /// so the caller can fail closed instead of returning unfiltered results.
     /// </summary>
     private async Task<List<long>?> TryGetAuthorizedLabelIdsAsync(
         long currentUserId, long organizationId, List<long> scopedProjectIds, CancellationToken cancellationToken)
     {
         try
         {
-            var lookupTask = _sensitivityLabelService.GetAuthorizedSensitivityLabels(
-                currentUserId, organizationId, scopedProjectIds.ToArray(), "read record");
-            var timeoutTask = Task.Delay(SensitivityLookupTimeoutMs, cancellationToken);
-
-            var completed = await Task.WhenAny(lookupTask, timeoutTask);
-            if (completed == timeoutTask)
-            {
-                _logger?.LogWarning(
-                    "Sensitivity label authorization lookup timed out after {TimeoutMs}ms for user {UserId}; failing search closed.",
-                    SensitivityLookupTimeoutMs, currentUserId);
-                return null;
-            }
-
-            return await lookupTask;
+            return await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
+                currentUserId, organizationId, scopedProjectIds.ToArray(), "read record", cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

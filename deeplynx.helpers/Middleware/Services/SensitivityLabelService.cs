@@ -25,14 +25,16 @@ public class SensitivityLabelService : ISensitivityLabelService
         long currentUserId,
         long organizationId,
         long projectId,
-        string userAction)
+        string userAction,
+        CancellationToken cancellationToken = default)
     {
         // Delegate to the multi-project version
         return await GetAuthorizedSensitivityLabels(
             currentUserId,
             organizationId,
             new[] { projectId },
-            userAction);
+            userAction,
+            cancellationToken);
     }
 
     /// <summary>
@@ -42,10 +44,11 @@ public class SensitivityLabelService : ISensitivityLabelService
         long currentUserId,
         long organizationId,
         long[] projectIds,
-        string userAction)
+        string userAction,
+        CancellationToken cancellationToken = default)
     {
         var sensitivityLabelPermissionAction = await _context.SensitivityLabelPermissionActions
-            .FirstOrDefaultAsync(sla => sla.Name == userAction);
+            .FirstOrDefaultAsync(sla => sla.Name == userAction, cancellationToken);
 
         if (sensitivityLabelPermissionAction is null)
         {
@@ -68,7 +71,7 @@ public class SensitivityLabelService : ISensitivityLabelService
             .Where(l => l.OrganizationId == organizationId
                         && (l.ProjectId == null || distinctProjectIds.Contains(l.ProjectId.Value)))
             .Select(l => new { l.Id, l.ProjectId })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         // Labels this user has been explicitly granted access to for this specific action,
         // either directly or through a group they belong to.
@@ -77,7 +80,7 @@ public class SensitivityLabelService : ISensitivityLabelService
                            || (slg.Group != null && slg.Group.Users.Any(u => u.Id == currentUserId)))
                           && slg.LabelPermission.Id == sensitivityLabelPermissionAction.Id)
             .Select(g => g.LabelId)
-            .ToHashSetAsync();
+            .ToHashSetAsync(cancellationToken);
 
         // A label is "authorized" for this action if the user has an explicit grant for it
         // (materialized as a HashSet above so this is an in-memory lookup, not a DB round trip)
