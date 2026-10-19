@@ -31,7 +31,11 @@ public class SearchIndexManager
     {
         var aliasExists = await _client.Indices.AliasExistsForAllAsync<StringResponse>(_settings.IndexAlias,
             ctx: cancellationToken);
-        if (aliasExists.Success) return;
+        if (aliasExists.Success)
+        {
+            await EnsureMappingUpToDateAsync(cancellationToken);
+            return;
+        }
 
         var indexName = NewPhysicalIndexName();
 
@@ -50,6 +54,26 @@ public class SearchIndexManager
         {
             throw new InvalidOperationException(
                 $"Failed to point alias '{_settings.IndexAlias}' at index '{indexName}': {aliasResult.Body ?? string.Empty}");
+        }
+    }
+
+    /// <summary>
+    /// Pushes new fields from the embedded mapping resource onto the alias's existing physical
+    /// index via `PUT _mapping`. Adding fields to an open index is allowed and idempotent, unlike
+    /// changing an existing field's type or analyzer, so this is safe to call on every startup.
+    /// </summary>
+    public async Task EnsureMappingUpToDateAsync(CancellationToken cancellationToken = default)
+    {
+        var mappingProperties = LoadMappingProperties();
+        var body = JsonSerializer.Serialize(new { properties = mappingProperties });
+
+        var result = await _client.Indices.PutMappingAsync<StringResponse>(_settings.IndexAlias,
+            PostData.String(body), ctx: cancellationToken);
+
+        if (!result.Success)
+        {
+            throw new InvalidOperationException(
+                $"Failed to update mapping for alias '{_settings.IndexAlias}': {result.Body ?? string.Empty}");
         }
     }
 
@@ -127,12 +151,28 @@ public class SearchIndexManager
 
     private static string LoadMappingResource(int replicas)
     {
+        var template = ReadMappingResourceText();
+        return template.Replace("__REPLICAS__", replicas.ToString());
+    }
+
+    /// <summary>
+    /// Returns just the `mappings.properties` object from the embedded resource, as a raw JSON
+    /// element, for use in a `PUT _mapping` body.
+    /// </summary>
+    private static JsonElement LoadMappingProperties()
+    {
+        var template = ReadMappingResourceText().Replace("__REPLICAS__", "0");
+        using var document = JsonDocument.Parse(template);
+        return document.RootElement.GetProperty("mappings").GetProperty("properties").Clone();
+    }
+
+    private static string ReadMappingResourceText()
+    {
         var assembly = typeof(SearchIndexManager).Assembly;
         using var stream = assembly.GetManifestResourceStream(MappingResourceName)
             ?? throw new InvalidOperationException($"Embedded resource '{MappingResourceName}' not found.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
-        var template = reader.ReadToEnd();
-        return template.Replace("__REPLICAS__", replicas.ToString());
+        return reader.ReadToEnd();
     }
 
     private static bool IsAlreadyExists(StringResponse response)
