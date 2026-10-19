@@ -1,5 +1,6 @@
 using Amazon.EventBridge;
 using Amazon.EventBridge.Model;
+using Amazon.Runtime;
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using deeplynx.helpers.messaging;
@@ -19,6 +20,9 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
     private const string RuleName = "test-nexus-rule";
     private const string BusName = "default";
     private const string Source = "nexus";
+
+    // LocalStack accepts any credentials; explicit ones keep the tests independent of the environment.
+    private static readonly BasicAWSCredentials Credentials = new("test", "test");
 
     private readonly TestSuiteFixture _fixture;
     private IContainer? _localStackContainer;
@@ -59,14 +63,14 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
             ServiceURL = _localStackEndpoint,
             AuthenticationRegion = "us-east-1"
         };
-        _eventBridgeClient = new AmazonEventBridgeClient(eventBridgeConfig);
+        _eventBridgeClient = new AmazonEventBridgeClient(Credentials, eventBridgeConfig);
 
         var sqsConfig = new AmazonSQSConfig
         {
             ServiceURL = _localStackEndpoint,
             AuthenticationRegion = "us-east-1"
         };
-        _sqsClient = new AmazonSQSClient(sqsConfig);
+        _sqsClient = new AmazonSQSClient(Credentials, sqsConfig);
 
         // Set up EventBridge → SQS infrastructure
         await SetupInfrastructureAsync();
@@ -158,14 +162,14 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
             ServiceURL = _localStackEndpoint,
             AuthenticationRegion = "us-east-1"
         };
-        var eventBridgeClient = new AmazonEventBridgeClient(eventBridgeConfig);
+        var eventBridgeClient = new AmazonEventBridgeClient(Credentials, eventBridgeConfig);
 
         var sqsConfig = new AmazonSQSConfig
         {
             ServiceURL = _localStackEndpoint,
             AuthenticationRegion = "us-east-1"
         };
-        var sqsClient = new AmazonSQSClient(sqsConfig);
+        var sqsClient = new AmazonSQSClient(Credentials, sqsConfig);
 
         return new EventBridgeBus(
             eventBridgeClient,
