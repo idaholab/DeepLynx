@@ -46,8 +46,7 @@ public class FileBusiness : IFileControllerBusiness
         IObjectStorageBusiness objectStorageBusiness,
         ILogger<FileBusiness> logger,
         IEventBusiness eventBusiness,
-        IDataProtectionProvider dataProtectionProvider,
-        IMessagePublisher messageBus)
+        IDataProtectionProvider dataProtectionProvider)
     {
         _context = context;
         _factory = factory;
