@@ -1,8 +1,10 @@
+using System.Text.Json;
 using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.helpers.BigData;
 using deeplynx.helpers.Clients;
+using deeplynx.helpers.exceptions;
 using deeplynx.interfaces;
 using deeplynx.models;
 using Moq;
@@ -184,8 +186,8 @@ public class SearchBusinessTests : IntegrationTestBase
         var result = await _searchBusiness.SearchRecords(uid, organizationId, search, new PaginatedRequestDto());
 
         Assert.NotNull(result);
-        Assert.Empty(result.Items);
-        Assert.Equal(0, result.TotalCount);
+        Assert.Empty(result.Results.Items);
+        Assert.Equal(0, result.Results.TotalCount);
         _mockClient.Verify(
             c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -201,8 +203,8 @@ public class SearchBusinessTests : IntegrationTestBase
         var search = new SearchRecordRequestDto();
         var result = await _searchBusiness.SearchRecords(uid2, organizationId, search, new PaginatedRequestDto());
 
-        Assert.Empty(result.Items);
-        Assert.Equal(0, result.TotalCount);
+        Assert.Empty(result.Results.Items);
+        Assert.Equal(0, result.Results.TotalCount);
     }
 
     [Fact]
@@ -324,7 +326,7 @@ public class SearchBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task SearchRecords_PagingBeyond10kCap_Throws()
+    public async Task SearchRecords_PagingBeyond10kCap_ThrowsInvalidRequestException()
     {
         _mockPermissionService
             .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
@@ -333,7 +335,7 @@ public class SearchBusinessTests : IntegrationTestBase
         var search = new SearchRecordRequestDto();
         var paginated = new PaginatedRequestDto { PageNumber = 21, PageSize = 500 }; // from = 10,000
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+        await Assert.ThrowsAsync<InvalidRequestException>(() =>
             _searchBusiness.SearchRecords(uid, organizationId, search, paginated));
     }
 
@@ -374,10 +376,10 @@ public class SearchBusinessTests : IntegrationTestBase
 
         var result = await _searchBusiness.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
 
-        Assert.Equal(1, result.TotalCount);
-        Assert.Single(result.Items);
-        Assert.Equal(42, result.Items[0].Id);
-        Assert.Equal("Parsed Record", result.Items[0].Name);
+        Assert.Equal(1, result.Results.TotalCount);
+        Assert.Single(result.Results.Items);
+        Assert.Equal(42, result.Results.Items[0].Id);
+        Assert.Equal("Parsed Record", result.Results.Items[0].Name);
     }
 
     [Fact]
@@ -489,7 +491,7 @@ public class SearchBusinessTests : IntegrationTestBase
         var result = await _searchBusiness.SearchRecords(
             uid, organizationId, new SearchRecordRequestDto { UserQuery = "pump" }, new PaginatedRequestDto());
 
-        Assert.Equal(3.14, result.Items[0].Score);
+        Assert.Equal(3.14, result.Results.Items[0].Score);
     }
 
     [Fact]
@@ -520,5 +522,206 @@ public class SearchBusinessTests : IntegrationTestBase
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto()));
+    }
+
+    private async Task<string?> CaptureRequestBody(SearchRecordRequestDto search, PaginatedRequestDto? paginated = null)
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        string? capturedBody = null;
+        _mockClient
+            .Setup(c => c.SearchAsync<StringResponse>(
+                It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()))
+            .Callback<string, PostData, SearchRequestParameters, CancellationToken>((_, body, _, _) =>
+            {
+                using var ms = new MemoryStream();
+                body.Write(ms, new ConnectionConfiguration(new Uri(_settings.Url)));
+                capturedBody = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            })
+            .ReturnsAsync(SuccessResponse(EmptyHitsJson()));
+
+        await _searchBusiness.SearchRecords(uid, organizationId, search, paginated ?? new PaginatedRequestDto());
+
+        return capturedBody;
+    }
+
+    [Fact]
+    public async Task SearchRecords_DateRangeFilter_PresentWhenSet_AbsentWhenNotSet()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        string? bodyWithRange = null;
+        string? bodyWithoutRange = null;
+
+        _mockClient
+            .Setup(c => c.SearchAsync<StringResponse>(
+                It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()))
+            .Callback<string, PostData, SearchRequestParameters, CancellationToken>((_, body, _, _) =>
+            {
+                using var ms = new MemoryStream();
+                body.Write(ms, new ConnectionConfiguration(new Uri(_settings.Url)));
+                var json = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+                if (bodyWithRange is null) bodyWithRange = json;
+                else bodyWithoutRange = json;
+            })
+            .ReturnsAsync(SuccessResponse(EmptyHitsJson()));
+
+        await _searchBusiness.SearchRecords(
+            uid, organizationId,
+            new SearchRecordRequestDto { LastUpdatedFrom = new DateTime(2026, 1, 1), LastUpdatedTo = new DateTime(2026, 2, 1) },
+            new PaginatedRequestDto());
+        await _searchBusiness.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
+
+        Assert.Contains("last_updated_at", bodyWithRange);
+        Assert.Contains("\"range\"", bodyWithRange);
+        Assert.DoesNotContain("\"range\"", bodyWithoutRange);
+    }
+
+    [Fact]
+    public async Task SearchRecords_MultipleFilters_AllCombineInRequestBody()
+    {
+        var body = await CaptureRequestBody(new SearchRecordRequestDto
+        {
+            IncludeArchived = true,
+            ClassIds = new long[] { 1, 2 },
+            TagIds = new long[] { 3, 4 }
+        });
+
+        Assert.NotNull(body);
+        Assert.DoesNotContain("is_archived", body);
+        Assert.Contains("class_id", body);
+        Assert.Contains("tags.id", body);
+    }
+
+    [Fact]
+    public async Task SearchRecords_IncludeFacetsFalse_OmitsAggs()
+    {
+        var body = await CaptureRequestBody(new SearchRecordRequestDto { IncludeFacets = false });
+
+        Assert.NotNull(body);
+        Assert.DoesNotContain("\"aggs\"", body);
+    }
+
+    [Fact]
+    public async Task SearchRecords_IncludeFacetsTrue_IncludesAllFacetAggregations()
+    {
+        var body = await CaptureRequestBody(new SearchRecordRequestDto { IncludeFacets = true });
+
+        Assert.NotNull(body);
+        Assert.Contains("\"aggs\"", body);
+        Assert.Contains("class_facet", body);
+        Assert.Contains("file_type_facet", body);
+        Assert.Contains("tag_facet", body);
+        Assert.Contains("archived_facet", body);
+    }
+
+    [Fact]
+    public async Task SearchRecords_FacetAggregations_ExcludeOnlyTheirOwnDimension()
+    {
+        var body = await CaptureRequestBody(new SearchRecordRequestDto
+        {
+            IncludeFacets = true,
+            ClassIds = new long[] { 1 }
+        });
+
+        Assert.NotNull(body);
+
+        using var document = JsonDocument.Parse(body!);
+        var aggs = document.RootElement.GetProperty("aggs");
+
+        // Inspect only each facet's own inner sub-filter (not its terms-agg field, which
+        // legitimately names the same field it facets on, e.g. class_facet's terms.field is
+        // "class_id" even though its sub-filter must exclude the class_id filter clause).
+        var classFacetFilter = aggs.GetProperty("class_facet")
+            .GetProperty("aggs").GetProperty("filtered").GetProperty("filter").ToString();
+        var fileTypeFacetFilter = aggs.GetProperty("file_type_facet")
+            .GetProperty("aggs").GetProperty("filtered").GetProperty("filter").ToString();
+
+        // class_facet must not re-apply the class filter it is itself faceting on.
+        Assert.DoesNotContain("class_id", classFacetFilter);
+        // Other facets still apply the class filter, since it isn't their own dimension.
+        Assert.Contains("class_id", fileTypeFacetFilter);
+    }
+
+    [Fact]
+    public async Task SearchRecords_FacetAggregations_ApplyUserQueryWhenPresent()
+    {
+        var body = await CaptureRequestBody(new SearchRecordRequestDto
+        {
+            IncludeFacets = true,
+            UserQuery = "widget"
+        });
+
+        Assert.NotNull(body);
+
+        using var document = JsonDocument.Parse(body!);
+        var aggs = document.RootElement.GetProperty("aggs");
+
+        var classFacetFilter = aggs.GetProperty("class_facet")
+            .GetProperty("aggs").GetProperty("filtered").GetProperty("filter").ToString();
+
+        // The facet's own sub-filter must re-apply the same free-text relevance match as the
+        // main hits query, or its counts would include documents the text search excludes.
+        Assert.Contains("multi_match", classFacetFilter);
+        Assert.Contains("widget", classFacetFilter);
+    }
+
+    [Fact]
+    public async Task SearchRecords_ParsesFacetsFromAggregationsBlock()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var json = @"{
+            ""hits"": { ""total"": { ""value"": 0 }, ""hits"": [] },
+            ""aggregations"": {
+                ""class_facet"": { ""filtered"": { ""buckets"": { ""buckets"": [
+                    { ""key"": 1, ""doc_count"": 5 },
+                    { ""key"": 2, ""doc_count"": 3 }
+                ] } } },
+                ""file_type_facet"": { ""filtered"": { ""buckets"": { ""buckets"": [
+                    { ""key"": ""pdf"", ""doc_count"": 7 }
+                ] } } },
+                ""tag_facet"": { ""filtered"": { ""buckets"": { ""buckets"": [] } } },
+                ""archived_facet"": { ""filtered"": { ""buckets"": { ""buckets"": [
+                    { ""key"": 0, ""key_as_string"": ""false"", ""doc_count"": 8 },
+                    { ""key"": 1, ""key_as_string"": ""true"", ""doc_count"": 2 }
+                ] } } }
+            }
+        }";
+        SetupSearchResponse(json);
+
+        var result = await _searchBusiness.SearchRecords(
+            uid, organizationId, new SearchRecordRequestDto { IncludeFacets = true }, new PaginatedRequestDto());
+
+        Assert.NotNull(result.Facets);
+        Assert.Equal(2, result.Facets!.ClassId.Count);
+        Assert.Equal(5, result.Facets.ClassId[0].Count);
+        Assert.Single(result.Facets.FileType);
+        Assert.Equal("pdf", result.Facets.FileType[0].Value);
+        Assert.Empty(result.Facets.TagId);
+        Assert.Equal(2, result.Facets.IsArchived.Count);
+        Assert.Equal("false", result.Facets.IsArchived[0].Value);
+        Assert.Equal(8, result.Facets.IsArchived[0].Count);
+    }
+
+    [Fact]
+    public async Task SearchRecords_IncludeFacetsFalse_FacetsIsNull()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        SetupSearchResponse(EmptyHitsJson());
+
+        var result = await _searchBusiness.SearchRecords(
+            uid, organizationId, new SearchRecordRequestDto { IncludeFacets = false }, new PaginatedRequestDto());
+
+        Assert.Null(result.Facets);
     }
 }

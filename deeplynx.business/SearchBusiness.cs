@@ -1,6 +1,7 @@
 using System.Text.Json;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
+using deeplynx.helpers.exceptions;
 using deeplynx.helpers.Clients;
 using deeplynx.interfaces;
 using deeplynx.models;
@@ -60,7 +61,7 @@ public class SearchBusiness : ISearchBusiness
         _logger = logger;
     }
 
-    public async Task<PaginatedResponse<SearchRecordResponseDto>> SearchRecords(
+    public async Task<SearchRecordSearchResponseDto> SearchRecords(
         long currentUserId,
         long organizationId,
         SearchRecordRequestDto search,
@@ -83,7 +84,7 @@ public class SearchBusiness : ISearchBusiness
 
         if (scopedProjectIds.Count == 0)
         {
-            return EmptyPage(paginated);
+            return new SearchRecordSearchResponseDto { Results = EmptyPage(paginated) };
         }
 
         // Admin bypass: sysadmins and org admins always skip the label filter; a project admin
@@ -102,20 +103,28 @@ public class SearchBusiness : ISearchBusiness
         var from = (paginated.PageNumber - 1) * pageSize;
         if (from + pageSize > MaxFromPlusSize)
         {
-            throw new ArgumentOutOfRangeException(nameof(paginated), "from + size exceeds the 10,000 result paging cap; use a smaller page further back.");
+            throw new InvalidRequestException("from + size exceeds the 10,000 result paging cap; use a smaller page further back.");
         }
 
-        var query = BuildQuery(organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds, search);
-        var body = new
+        var mandatoryFilters = BuildMandatoryFilters(organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds);
+        var optionalFilters = BuildOptionalFilters(search);
+
+        var query = BuildQuery(mandatoryFilters, optionalFilters, search.UserQuery);
+        var body = new Dictionary<string, object>
         {
-            query,
-            from,
-            size = pageSize,
-            track_total_hits = true,
-            timeout = $"{_settings.SearchTimeoutMs}ms",
-            _source = new { excludes = new[] { "properties", "properties_text" } },
-            sort = BuildSort(search)
+            ["query"] = query,
+            ["from"] = from,
+            ["size"] = pageSize,
+            ["track_total_hits"] = true,
+            ["timeout"] = $"{_settings.SearchTimeoutMs}ms",
+            ["_source"] = new { excludes = new[] { "properties", "properties_text" } },
+            ["sort"] = BuildSort(search)
         };
+
+        if (search.IncludeFacets)
+        {
+            body["aggs"] = BuildFacetAggregations(mandatoryFilters, optionalFilters, search.UserQuery);
+        }
 
         var response = await _client!.SearchAsync<StringResponse>(
             _settings.IndexAlias, PostData.String(JsonSerializer.Serialize(body)), ctx: cancellationToken);
@@ -127,7 +136,11 @@ public class SearchBusiness : ISearchBusiness
 
         LogTook(response.Body!);
 
-        return ParseResponse(response.Body!, paginated.PageNumber, pageSize);
+        return new SearchRecordSearchResponseDto
+        {
+            Results = ParseResponse(response.Body!, paginated.PageNumber, pageSize),
+            Facets = search.IncludeFacets ? ParseFacets(response.Body!) : null
+        };
     }
 
     private async Task<List<long>> ResolveAccessibleProjectIdsAsync(
@@ -154,12 +167,14 @@ public class SearchBusiness : ISearchBusiness
             .ToListAsync(cancellationToken);
     }
 
-    private static object BuildQuery(
+    /// <summary>
+    /// Builds filters that the caller can never override that are included in every query.
+    /// </summary>
+    private static List<object> BuildMandatoryFilters(
         long organizationId,
         List<long> scopedProjectIds,
         bool bypassLabelFilter,
-        List<long> authorizedLabelIds,
-        SearchRecordRequestDto search)
+        List<long> authorizedLabelIds)
     {
         var filters = new List<object>
         {
@@ -193,30 +208,55 @@ public class SearchBusiness : ISearchBusiness
             });
         }
 
+        return filters;
+    }
+
+    /// <summary>
+    /// Builds user-chosen, optional filters.
+    /// </summary>
+    private static Dictionary<string, object> BuildOptionalFilters(SearchRecordRequestDto search)
+    {
+        var filters = new Dictionary<string, object>();
+
         if (!search.IncludeArchived)
         {
-            filters.Add(new { term = new Dictionary<string, object> { ["is_archived"] = false } });
+            filters["archived"] = new { term = new Dictionary<string, object> { ["is_archived"] = false } };
         }
 
         if (search.ClassIds is { Length: > 0 })
         {
-            filters.Add(new { terms = new Dictionary<string, object> { ["class_id"] = search.ClassIds } });
+            filters["class"] = new { terms = new Dictionary<string, object> { ["class_id"] = search.ClassIds } };
         }
 
         if (search.TagIds is { Length: > 0 })
         {
-            filters.Add(new { terms = new Dictionary<string, object> { ["tags.id"] = search.TagIds } });
+            filters["tag"] = new { terms = new Dictionary<string, object> { ["tags.id"] = search.TagIds } };
         }
 
         if (!string.IsNullOrWhiteSpace(search.FileType))
         {
-            filters.Add(new { term = new Dictionary<string, object> { ["file_type"] = search.FileType } });
+            filters["fileType"] = new { term = new Dictionary<string, object> { ["file_type"] = search.FileType } };
         }
 
-        object boolQuery;
-        if (!string.IsNullOrWhiteSpace(search.UserQuery))
+        if (search.LastUpdatedFrom.HasValue || search.LastUpdatedTo.HasValue)
         {
-            boolQuery = new
+            var range = new Dictionary<string, object>();
+            if (search.LastUpdatedFrom.HasValue) range["gte"] = search.LastUpdatedFrom.Value;
+            if (search.LastUpdatedTo.HasValue) range["lte"] = search.LastUpdatedTo.Value;
+            filters["dateRange"] = new { range = new Dictionary<string, object> { ["last_updated_at"] = range } };
+        }
+
+        return filters;
+    }
+
+    private static object BuildQuery(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters, string? userQuery)
+    {
+        var filters = new List<object>(mandatoryFilters);
+        filters.AddRange(optionalFilters.Values);
+
+        if (!string.IsNullOrWhiteSpace(userQuery))
+        {
+            return new
             {
                 @bool = new
                 {
@@ -226,7 +266,7 @@ public class SearchBusiness : ISearchBusiness
                         {
                             multi_match = new
                             {
-                                query = search.UserQuery,
+                                query = userQuery,
                                 type = "best_fields",
                                 tie_breaker = TieBreaker,
                                 @operator = "or",
@@ -241,7 +281,7 @@ public class SearchBusiness : ISearchBusiness
                         {
                             multi_match = new
                             {
-                                query = search.UserQuery,
+                                query = userQuery,
                                 type = "phrase",
                                 slop = PhraseSlop,
                                 boost = PhraseBoost,
@@ -253,12 +293,8 @@ public class SearchBusiness : ISearchBusiness
                 }
             };
         }
-        else
-        {
-            boolQuery = new { @bool = new { filter = filters } };
-        }
 
-        return boolQuery;
+        return new { @bool = new { filter = filters } };
     }
 
     /// <summary>
@@ -411,4 +447,114 @@ public class SearchBusiness : ISearchBusiness
             PageSize = paginated.PageSize < 0 ? MaxFromPlusSize : paginated.PageSize,
             TotalCount = 0
         };
+
+    private static readonly (string AggName, string Dimension, string Field, int Size)[] FacetDefinitions =
+    [
+        ("class_facet", "class", "class_id", 100),
+        ("file_type_facet", "fileType", "file_type", 100),
+        ("tag_facet", "tag", "tags.id", 200),
+        ("archived_facet", "archived", "is_archived", 2)
+    ];
+
+    /// <summary>
+    /// Builds one global aggregation per facet dimension, each re-applying the mandatory
+    /// filters, the free-text query (if any), and every optional filter except its own
+    /// dimension — so facet counts match the same relevance/filter set as the hits query.
+    /// </summary>
+    private static object BuildFacetAggregations(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters, string? userQuery)
+    {
+        var aggs = new Dictionary<string, object>();
+
+        foreach (var (aggName, dimension, field, size) in FacetDefinitions)
+        {
+            var filters = new List<object>(mandatoryFilters);
+            filters.AddRange(optionalFilters.Where(kv => kv.Key != dimension).Select(kv => kv.Value));
+
+            object boolFilter = !string.IsNullOrWhiteSpace(userQuery)
+                ? new
+                {
+                    @bool = new
+                    {
+                        must = new object[]
+                        {
+                            new
+                            {
+                                multi_match = new
+                                {
+                                    query = userQuery,
+                                    fields = new[] { "name", "description", "class_name", "properties" }
+                                }
+                            }
+                        },
+                        filter = filters
+                    }
+                }
+                : new { @bool = new { filter = filters } };
+
+            aggs[aggName] = new
+            {
+                global = new { },
+                aggs = new Dictionary<string, object>
+                {
+                    ["filtered"] = new
+                    {
+                        filter = boolFilter,
+                        aggs = new Dictionary<string, object>
+                        {
+                            ["buckets"] = new { terms = new { field, size } }
+                        }
+                    }
+                }
+            };
+        }
+
+        return aggs;
+    }
+
+    private static SearchFacetsDto ParseFacets(string body)
+    {
+        using var document = JsonDocument.Parse(body);
+        var root = document.RootElement;
+
+        var facets = new SearchFacetsDto();
+        if (!root.TryGetProperty("aggregations", out var aggregations))
+        {
+            return facets;
+        }
+
+        facets.ClassId = ReadFacetBuckets(aggregations, "class_facet");
+        facets.FileType = ReadFacetBuckets(aggregations, "file_type_facet");
+        facets.TagId = ReadFacetBuckets(aggregations, "tag_facet");
+        facets.IsArchived = ReadFacetBuckets(aggregations, "archived_facet");
+
+        return facets;
+    }
+
+    private static List<FacetBucketDto> ReadFacetBuckets(JsonElement aggregations, string aggName)
+    {
+        if (!aggregations.TryGetProperty(aggName, out var agg) ||
+            !agg.TryGetProperty("filtered", out var filtered) ||
+            !filtered.TryGetProperty("buckets", out var buckets) ||
+            !buckets.TryGetProperty("buckets", out var bucketArray) ||
+            bucketArray.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var results = new List<FacetBucketDto>();
+        foreach (var bucket in bucketArray.EnumerateArray())
+        {
+            var value = bucket.TryGetProperty("key_as_string", out var keyAsString)
+                ? keyAsString.GetString()!
+                : bucket.GetProperty("key").ToString();
+
+            results.Add(new FacetBucketDto
+            {
+                Value = value,
+                Count = bucket.GetProperty("doc_count").GetInt64()
+            });
+        }
+
+        return results;
+    }
 }

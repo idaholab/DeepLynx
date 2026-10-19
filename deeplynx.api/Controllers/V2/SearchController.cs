@@ -42,7 +42,7 @@ public class SearchController : ControllerBase
     [HttpGet("records", Name = "api_search_records")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
     [OrgMember]
-    public async Task<ActionResult<PaginatedResponse<SearchRecordResponseDto>>> SearchRecords(
+    public async Task<ActionResult<SearchRecordSearchResponseDto>> SearchRecords(
         long organizationId,
         [FromQuery] SearchRecordRequestDto search,
         [FromQuery] PaginatedRequestDto? paginated,

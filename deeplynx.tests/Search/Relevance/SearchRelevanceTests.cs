@@ -195,7 +195,7 @@ public class SearchRelevanceTests : IAsyncLifetime
             paginated: new PaginatedRequestDto { PageNumber = 1, PageSize = size },
             isSysAdmin: true);
 
-        return result.Items.Select(i => i.Id).ToList();
+        return result.Results.Items.Select(i => i.Id).ToList();
     }
 
     [Fact]
@@ -250,8 +250,8 @@ public class SearchRelevanceTests : IAsyncLifetime
             0, _organizationId, new SearchRecordRequestDto { UserQuery = "mechanical", SortField = "last_updated_at" },
             new PaginatedRequestDto { PageNumber = 1, PageSize = 10 }, isSysAdmin: true);
 
-        var relevanceOrder = relevanceResult.Items.Select(i => i.Id).ToList();
-        var recencyOrder = recencyResult.Items.Select(i => i.Id).ToList();
+        var relevanceOrder = relevanceResult.Results.Items.Select(i => i.Id).ToList();
+        var recencyOrder = recencyResult.Results.Items.Select(i => i.Id).ToList();
 
         Assert.NotEqual(relevanceOrder, recencyOrder);
     }
