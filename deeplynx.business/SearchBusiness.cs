@@ -5,6 +5,7 @@ using deeplynx.helpers.Clients;
 using deeplynx.interfaces;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using OpenSearch.Net;
 
 namespace deeplynx.business;
@@ -19,12 +20,27 @@ public class SearchBusiness : ISearchBusiness
 {
     private const int MaxFromPlusSize = 10_000;
 
+    // Field weights for the free-text query. Grouped here so relevance tuning is a one-line
+    // change, validated by the relevance test suite (see documentation/opensearch-local-development.md).
+    private const string MatchFieldsSpec =
+        "name^4,name.english^3,original_id^3,class_name^2,class_name.english^1.5," +
+        "tags.name^2,description^1,description.english^0.8," +
+        "properties_text^1,properties_text.english^0.8";
+    private static readonly string[] MatchFields = MatchFieldsSpec.Split(',');
+    private const string PhraseFieldsSpec = "name^3,description^1";
+    private static readonly string[] PhraseFields = PhraseFieldsSpec.Split(',');
+    private const string MinimumShouldMatch = "3<75%";
+    private const double TieBreaker = 0.3;
+    private const int PhraseSlop = 2;
+    private const double PhraseBoost = 2;
+
     private readonly IOpenSearchLowLevelClient? _client;
     private readonly OpenSearchSettings _settings;
     private readonly DeeplynxContext _context;
     private readonly IProjectRolePermissionService _projectRolePermissionService;
     private readonly ISensitivityLabelService _sensitivityLabelService;
     private readonly IAdminService _adminService;
+    private readonly ILogger<SearchBusiness>? _logger;
 
     public SearchBusiness(
         OpenSearchSettings settings,
@@ -32,7 +48,8 @@ public class SearchBusiness : ISearchBusiness
         IProjectRolePermissionService projectRolePermissionService,
         ISensitivityLabelService sensitivityLabelService,
         IAdminService adminService,
-        IOpenSearchLowLevelClient? client = null)
+        IOpenSearchLowLevelClient? client = null,
+        ILogger<SearchBusiness>? logger = null)
     {
         _client = client;
         _settings = settings;
@@ -40,6 +57,7 @@ public class SearchBusiness : ISearchBusiness
         _projectRolePermissionService = projectRolePermissionService;
         _sensitivityLabelService = sensitivityLabelService;
         _adminService = adminService;
+        _logger = logger;
     }
 
     public async Task<PaginatedResponse<SearchRecordResponseDto>> SearchRecords(
@@ -94,10 +112,9 @@ public class SearchBusiness : ISearchBusiness
             from,
             size = pageSize,
             track_total_hits = true,
-            sort = new object[]
-            {
-                new Dictionary<string, object> { [SortField(search.SortField)] = new { order = search.SortDescending ? "desc" : "asc" } }
-            }
+            timeout = $"{_settings.SearchTimeoutMs}ms",
+            _source = new { excludes = new[] { "properties", "properties_text" } },
+            sort = BuildSort(search)
         };
 
         var response = await _client!.SearchAsync<StringResponse>(
@@ -107,6 +124,8 @@ public class SearchBusiness : ISearchBusiness
         {
             throw new InvalidOperationException($"Search request failed: {response.Body ?? string.Empty}");
         }
+
+        LogTook(response.Body!);
 
         return ParseResponse(response.Body!, paginated.PageNumber, pageSize);
     }
@@ -208,7 +227,25 @@ public class SearchBusiness : ISearchBusiness
                             multi_match = new
                             {
                                 query = search.UserQuery,
-                                fields = new[] { "name", "description", "class_name", "properties" }
+                                type = "best_fields",
+                                tie_breaker = TieBreaker,
+                                @operator = "or",
+                                minimum_should_match = MinimumShouldMatch,
+                                fields = MatchFields
+                            }
+                        }
+                    },
+                    should = new object[]
+                    {
+                        new
+                        {
+                            multi_match = new
+                            {
+                                query = search.UserQuery,
+                                type = "phrase",
+                                slop = PhraseSlop,
+                                boost = PhraseBoost,
+                                fields = PhraseFields
                             }
                         }
                     },
@@ -224,12 +261,67 @@ public class SearchBusiness : ISearchBusiness
         return boolQuery;
     }
 
-    private static string SortField(string field) => field switch
+    /// <summary>
+    /// Resolves <see cref="SearchRecordRequestDto.SortField"/> to an OpenSearch sort clause.
+    /// "relevance" (and no explicit field, when a query is present) sorts by `_score desc` with
+    /// `id asc` as a stable tiebreak; `SortDescending` is ignored for relevance, since score
+    /// order is always descending. "relevance" with no query falls back to `last_updated_at`.
+    /// </summary>
+    private static object[] BuildSort(SearchRecordRequestDto search)
     {
-        "name" => "name.keyword",
-        "id" => "id",
-        _ => "last_updated_at"
-    };
+        var hasQuery = !string.IsNullOrWhiteSpace(search.UserQuery);
+        var field = search.SortField;
+
+        if (string.IsNullOrWhiteSpace(field))
+        {
+            field = hasQuery ? "relevance" : "last_updated_at";
+        }
+
+        if (field == "relevance" && !hasQuery)
+        {
+            field = "last_updated_at";
+        }
+
+        if (field == "relevance")
+        {
+            return
+            [
+                new Dictionary<string, object> { ["_score"] = new { order = "desc" } },
+                new Dictionary<string, object> { ["id"] = new { order = "asc" } }
+            ];
+        }
+
+        var resolvedField = field switch
+        {
+            "name" => "name.keyword",
+            "id" => "id",
+            _ => "last_updated_at"
+        };
+
+        return
+        [
+            new Dictionary<string, object> { [resolvedField] = new { order = search.SortDescending ? "desc" : "asc" } }
+        ];
+    }
+
+    private void LogTook(string body)
+    {
+        if (_logger is null) return;
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.TryGetProperty("took", out var tookElement))
+            {
+                _logger.LogDebug("OpenSearch query took {TookMs}ms", tookElement.GetInt32());
+            }
+        }
+        catch (JsonException)
+        {
+            // Response body already parsed successfully once by ParseResponse's caller path;
+            // if this second parse somehow fails, logging the duration just isn't worth retrying.
+        }
+    }
 
     private static PaginatedResponse<SearchRecordResponseDto> ParseResponse(string body, int pageNumber, int pageSize)
     {
@@ -243,7 +335,10 @@ public class SearchBusiness : ISearchBusiness
         foreach (var hit in hits.EnumerateArray())
         {
             var source = hit.GetProperty("_source");
-            items.Add(MapSource(source));
+            var score = hit.TryGetProperty("_score", out var scoreElement) && scoreElement.ValueKind == JsonValueKind.Number
+                ? scoreElement.GetDouble()
+                : (double?)null;
+            items.Add(MapSource(source, score));
         }
 
         return new PaginatedResponse<SearchRecordResponseDto>
@@ -255,11 +350,12 @@ public class SearchBusiness : ISearchBusiness
         };
     }
 
-    private static SearchRecordResponseDto MapSource(JsonElement source)
+    private static SearchRecordResponseDto MapSource(JsonElement source, double? score)
     {
         return new SearchRecordResponseDto
         {
             Id = source.GetProperty("id").GetInt64(),
+            Score = score,
             OriginalId = GetStringOrNull(source, "original_id"),
             Name = GetStringOrNull(source, "name"),
             Description = GetStringOrNull(source, "description"),

@@ -32,6 +32,7 @@
         <PackageReference Include="Testcontainers.RabbitMq" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Redis" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Azurite" Version="4.14.0" />
+        <PackageReference Include="Testcontainers.OpenSearch" Version="4.14.0" />
         <PackageReference Include="AWSSDK.EventBridge" Version="3.7.401.42" />
         <PackageReference Include="AWSSDK.SQS" Version="3.7.400.58" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
@@ -61,6 +62,7 @@
 
     <ItemGroup>
       <None Update="ExceptionHandlers\Snapshots\*.json" CopyToOutputDirectory="PreserveNewest" />
+      <None Update="Search\Relevance\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>
