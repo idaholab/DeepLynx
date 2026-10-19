@@ -789,6 +789,7 @@ jobs:
           SEARCH_SYNC_POLL_MS: ${{ vars.SEARCH_SYNC_POLL_MS }}
           SEARCH_SYNC_MAX_ATTEMPTS: ${{ vars.SEARCH_SYNC_MAX_ATTEMPTS }}
           OPENSEARCH_ALLOW_INVALID_CERT: ${{ vars.OPENSEARCH_ALLOW_INVALID_CERT }}
+          OPENSEARCH_SEARCH_TIMEOUT_MS: ${{ vars.OPENSEARCH_SEARCH_TIMEOUT_MS || '2000' }}
         run: |
           cd $GITHUB_WORKSPACE/kubernetes
           envsubst < development.yaml > manifest.yaml
@@ -804,6 +805,22 @@ jobs:
           strategy: basic
           manifests: |
             kubernetes/manifest.yaml
+
+      - shell: bash
+        name: Reset OpenSearch data (one-time, password change)
+        if: vars.RESET_OPENSEARCH_DEV == 'true'
+        run: |
+          kubectl delete statefulset opensearch \
+            --namespace=deeplynxv3-dev \
+            --ignore-not-found \
+            --cascade=foreground \
+            --wait=true \
+            --timeout=5m
+          kubectl delete pvc opensearch-data-opensearch-0 \
+            --namespace=deeplynxv3-dev \
+            --ignore-not-found \
+            --wait=true \
+            --timeout=5m
 
       - shell: bash
         name: Deploy OpenSearch

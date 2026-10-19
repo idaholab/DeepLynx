@@ -1,6 +1,7 @@
 using System.Text.Json;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
+using deeplynx.helpers.exceptions;
 using deeplynx.helpers.Clients;
 using deeplynx.interfaces;
 using deeplynx.models;
@@ -19,6 +20,20 @@ namespace deeplynx.business;
 public class SearchBusiness : ISearchBusiness
 {
     private const int MaxFromPlusSize = 10_000;
+
+    // Field weights for the free-text query. Grouped here so relevance tuning is a one-line
+    // change, validated by the relevance test suite (see documentation/opensearch-local-development.md).
+    private const string MatchFieldsSpec =
+        "name^4,name.english^3,original_id^3,class_name^2,class_name.english^1.5," +
+        "tags.name^2,description^1,description.english^0.8," +
+        "properties_text^1,properties_text.english^0.8";
+    private static readonly string[] MatchFields = MatchFieldsSpec.Split(',');
+    private const string PhraseFieldsSpec = "name^3,description^1";
+    private static readonly string[] PhraseFields = PhraseFieldsSpec.Split(',');
+    private const string MinimumShouldMatch = "3<75%";
+    private const double TieBreaker = 0.3;
+    private const int PhraseSlop = 2;
+    private const double PhraseBoost = 2;
 
     private readonly IOpenSearchLowLevelClient? _client;
     private readonly OpenSearchSettings _settings;
@@ -46,7 +61,7 @@ public class SearchBusiness : ISearchBusiness
         _logger = logger;
     }
 
-    public async Task<PaginatedResponse<SearchRecordResponseDto>> SearchRecords(
+    public async Task<SearchRecordSearchResponseDto> SearchRecords(
         long currentUserId,
         long organizationId,
         SearchRecordRequestDto search,
@@ -69,7 +84,7 @@ public class SearchBusiness : ISearchBusiness
 
         if (scopedProjectIds.Count == 0)
         {
-            return EmptyPage(paginated);
+            return new SearchRecordSearchResponseDto { Results = EmptyPage(paginated) };
         }
 
         // Admin bypass: sysadmins and org admins always skip the label filter; a project admin
@@ -85,7 +100,7 @@ public class SearchBusiness : ISearchBusiness
             if (authorized is null)
             {
                 // Return zero results rather than unfiltered results
-                return EmptyPage(paginated);
+                return new SearchRecordSearchResponseDto { Results = EmptyPage(paginated) };
             }
 
             authorizedLabelIds = authorized;
@@ -95,21 +110,28 @@ public class SearchBusiness : ISearchBusiness
         var from = (paginated.PageNumber - 1) * pageSize;
         if (from + pageSize > MaxFromPlusSize)
         {
-            throw new ArgumentOutOfRangeException(nameof(paginated), "from + size exceeds the 10,000 result paging cap; use a smaller page further back.");
+            throw new InvalidRequestException("from + size exceeds the 10,000 result paging cap; use a smaller page further back.");
         }
 
-        var query = BuildQuery(organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds, search);
-        var body = new
+        var mandatoryFilters = BuildMandatoryFilters(organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds);
+        var optionalFilters = BuildOptionalFilters(search);
+
+        var query = BuildQuery(mandatoryFilters, optionalFilters, search.UserQuery);
+        var body = new Dictionary<string, object>
         {
-            query,
-            from,
-            size = pageSize,
-            track_total_hits = true,
-            sort = new object[]
-            {
-                new Dictionary<string, object> { [SortField(search.SortField)] = new { order = search.SortDescending ? "desc" : "asc" } }
-            }
+            ["query"] = query,
+            ["from"] = from,
+            ["size"] = pageSize,
+            ["track_total_hits"] = true,
+            ["timeout"] = $"{_settings.SearchTimeoutMs}ms",
+            ["_source"] = new { excludes = new[] { "properties", "properties_text" } },
+            ["sort"] = BuildSort(search)
         };
+
+        if (search.IncludeFacets)
+        {
+            body["aggs"] = BuildFacetAggregations(mandatoryFilters, optionalFilters, search.UserQuery);
+        }
 
         var response = await _client!.SearchAsync<StringResponse>(
             _settings.IndexAlias, PostData.String(JsonSerializer.Serialize(body)), ctx: cancellationToken);
@@ -119,7 +141,13 @@ public class SearchBusiness : ISearchBusiness
             throw new InvalidOperationException($"Search request failed: {response.Body ?? string.Empty}");
         }
 
-        return ParseResponse(response.Body!, paginated.PageNumber, pageSize);
+        LogTook(response.Body!);
+
+        return new SearchRecordSearchResponseDto
+        {
+            Results = ParseResponse(response.Body!, paginated.PageNumber, pageSize),
+            Facets = search.IncludeFacets ? ParseFacets(response.Body!) : null
+        };
     }
 
     /// <summary>
@@ -171,12 +199,14 @@ public class SearchBusiness : ISearchBusiness
             .ToListAsync(cancellationToken);
     }
 
-    private static object BuildQuery(
+    /// <summary>
+    /// Builds filters that the caller can never override that are included in every query.
+    /// </summary>
+    private static List<object> BuildMandatoryFilters(
         long organizationId,
         List<long> scopedProjectIds,
         bool bypassLabelFilter,
-        List<long> authorizedLabelIds,
-        SearchRecordRequestDto search)
+        List<long> authorizedLabelIds)
     {
         var filters = new List<object>
         {
@@ -210,30 +240,55 @@ public class SearchBusiness : ISearchBusiness
             });
         }
 
+        return filters;
+    }
+
+    /// <summary>
+    /// Builds user-chosen, optional filters.
+    /// </summary>
+    private static Dictionary<string, object> BuildOptionalFilters(SearchRecordRequestDto search)
+    {
+        var filters = new Dictionary<string, object>();
+
         if (!search.IncludeArchived)
         {
-            filters.Add(new { term = new Dictionary<string, object> { ["is_archived"] = false } });
+            filters["archived"] = new { term = new Dictionary<string, object> { ["is_archived"] = false } };
         }
 
         if (search.ClassIds is { Length: > 0 })
         {
-            filters.Add(new { terms = new Dictionary<string, object> { ["class_id"] = search.ClassIds } });
+            filters["class"] = new { terms = new Dictionary<string, object> { ["class_id"] = search.ClassIds } };
         }
 
         if (search.TagIds is { Length: > 0 })
         {
-            filters.Add(new { terms = new Dictionary<string, object> { ["tags.id"] = search.TagIds } });
+            filters["tag"] = new { terms = new Dictionary<string, object> { ["tags.id"] = search.TagIds } };
         }
 
         if (!string.IsNullOrWhiteSpace(search.FileType))
         {
-            filters.Add(new { term = new Dictionary<string, object> { ["file_type"] = search.FileType } });
+            filters["fileType"] = new { term = new Dictionary<string, object> { ["file_type"] = search.FileType } };
         }
 
-        object boolQuery;
-        if (!string.IsNullOrWhiteSpace(search.UserQuery))
+        if (search.LastUpdatedFrom.HasValue || search.LastUpdatedTo.HasValue)
         {
-            boolQuery = new
+            var range = new Dictionary<string, object>();
+            if (search.LastUpdatedFrom.HasValue) range["gte"] = search.LastUpdatedFrom.Value;
+            if (search.LastUpdatedTo.HasValue) range["lte"] = search.LastUpdatedTo.Value;
+            filters["dateRange"] = new { range = new Dictionary<string, object> { ["last_updated_at"] = range } };
+        }
+
+        return filters;
+    }
+
+    private static object BuildQuery(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters, string? userQuery)
+    {
+        var filters = new List<object>(mandatoryFilters);
+        filters.AddRange(optionalFilters.Values);
+
+        if (!string.IsNullOrWhiteSpace(userQuery))
+        {
+            return new
             {
                 @bool = new
                 {
@@ -243,8 +298,26 @@ public class SearchBusiness : ISearchBusiness
                         {
                             multi_match = new
                             {
-                                query = search.UserQuery,
-                                fields = new[] { "name", "description", "class_name", "properties" }
+                                query = userQuery,
+                                type = "best_fields",
+                                tie_breaker = TieBreaker,
+                                @operator = "or",
+                                minimum_should_match = MinimumShouldMatch,
+                                fields = MatchFields
+                            }
+                        }
+                    },
+                    should = new object[]
+                    {
+                        new
+                        {
+                            multi_match = new
+                            {
+                                query = userQuery,
+                                type = "phrase",
+                                slop = PhraseSlop,
+                                boost = PhraseBoost,
+                                fields = PhraseFields
                             }
                         }
                     },
@@ -252,20 +325,71 @@ public class SearchBusiness : ISearchBusiness
                 }
             };
         }
-        else
-        {
-            boolQuery = new { @bool = new { filter = filters } };
-        }
 
-        return boolQuery;
+        return new { @bool = new { filter = filters } };
     }
 
-    private static string SortField(string field) => field switch
+    /// <summary>
+    /// Resolves <see cref="SearchRecordRequestDto.SortField"/> to an OpenSearch sort clause.
+    /// "relevance" (and no explicit field, when a query is present) sorts by `_score desc` with
+    /// `id asc` as a stable tiebreak; `SortDescending` is ignored for relevance, since score
+    /// order is always descending. "relevance" with no query falls back to `last_updated_at`.
+    /// </summary>
+    private static object[] BuildSort(SearchRecordRequestDto search)
     {
-        "name" => "name.keyword",
-        "id" => "id",
-        _ => "last_updated_at"
-    };
+        var hasQuery = !string.IsNullOrWhiteSpace(search.UserQuery);
+        var field = search.SortField;
+
+        if (string.IsNullOrWhiteSpace(field))
+        {
+            field = hasQuery ? "relevance" : "last_updated_at";
+        }
+
+        if (field == "relevance" && !hasQuery)
+        {
+            field = "last_updated_at";
+        }
+
+        if (field == "relevance")
+        {
+            return
+            [
+                new Dictionary<string, object> { ["_score"] = new { order = "desc" } },
+                new Dictionary<string, object> { ["id"] = new { order = "asc" } }
+            ];
+        }
+
+        var resolvedField = field switch
+        {
+            "name" => "name.keyword",
+            "id" => "id",
+            _ => "last_updated_at"
+        };
+
+        return
+        [
+            new Dictionary<string, object> { [resolvedField] = new { order = search.SortDescending ? "desc" : "asc" } }
+        ];
+    }
+
+    private void LogTook(string body)
+    {
+        if (_logger is null) return;
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.TryGetProperty("took", out var tookElement))
+            {
+                _logger.LogDebug("OpenSearch query took {TookMs}ms", tookElement.GetInt32());
+            }
+        }
+        catch (JsonException)
+        {
+            // Response body already parsed successfully once by ParseResponse's caller path;
+            // if this second parse somehow fails, logging the duration just isn't worth retrying.
+        }
+    }
 
     private static PaginatedResponse<SearchRecordResponseDto> ParseResponse(string body, int pageNumber, int pageSize)
     {
@@ -279,7 +403,10 @@ public class SearchBusiness : ISearchBusiness
         foreach (var hit in hits.EnumerateArray())
         {
             var source = hit.GetProperty("_source");
-            items.Add(MapSource(source));
+            var score = hit.TryGetProperty("_score", out var scoreElement) && scoreElement.ValueKind == JsonValueKind.Number
+                ? scoreElement.GetDouble()
+                : (double?)null;
+            items.Add(MapSource(source, score));
         }
 
         return new PaginatedResponse<SearchRecordResponseDto>
@@ -291,11 +418,12 @@ public class SearchBusiness : ISearchBusiness
         };
     }
 
-    private static SearchRecordResponseDto MapSource(JsonElement source)
+    private static SearchRecordResponseDto MapSource(JsonElement source, double? score)
     {
         return new SearchRecordResponseDto
         {
             Id = source.GetProperty("id").GetInt64(),
+            Score = score,
             OriginalId = GetStringOrNull(source, "original_id"),
             Name = GetStringOrNull(source, "name"),
             Description = GetStringOrNull(source, "description"),
@@ -351,4 +479,114 @@ public class SearchBusiness : ISearchBusiness
             PageSize = paginated.PageSize < 0 ? MaxFromPlusSize : paginated.PageSize,
             TotalCount = 0
         };
+
+    private static readonly (string AggName, string Dimension, string Field, int Size)[] FacetDefinitions =
+    [
+        ("class_facet", "class", "class_id", 100),
+        ("file_type_facet", "fileType", "file_type", 100),
+        ("tag_facet", "tag", "tags.id", 200),
+        ("archived_facet", "archived", "is_archived", 2)
+    ];
+
+    /// <summary>
+    /// Builds one global aggregation per facet dimension, each re-applying the mandatory
+    /// filters, the free-text query (if any), and every optional filter except its own
+    /// dimension — so facet counts match the same relevance/filter set as the hits query.
+    /// </summary>
+    private static object BuildFacetAggregations(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters, string? userQuery)
+    {
+        var aggs = new Dictionary<string, object>();
+
+        foreach (var (aggName, dimension, field, size) in FacetDefinitions)
+        {
+            var filters = new List<object>(mandatoryFilters);
+            filters.AddRange(optionalFilters.Where(kv => kv.Key != dimension).Select(kv => kv.Value));
+
+            object boolFilter = !string.IsNullOrWhiteSpace(userQuery)
+                ? new
+                {
+                    @bool = new
+                    {
+                        must = new object[]
+                        {
+                            new
+                            {
+                                multi_match = new
+                                {
+                                    query = userQuery,
+                                    fields = new[] { "name", "description", "class_name", "properties" }
+                                }
+                            }
+                        },
+                        filter = filters
+                    }
+                }
+                : new { @bool = new { filter = filters } };
+
+            aggs[aggName] = new
+            {
+                global = new { },
+                aggs = new Dictionary<string, object>
+                {
+                    ["filtered"] = new
+                    {
+                        filter = boolFilter,
+                        aggs = new Dictionary<string, object>
+                        {
+                            ["buckets"] = new { terms = new { field, size } }
+                        }
+                    }
+                }
+            };
+        }
+
+        return aggs;
+    }
+
+    private static SearchFacetsDto ParseFacets(string body)
+    {
+        using var document = JsonDocument.Parse(body);
+        var root = document.RootElement;
+
+        var facets = new SearchFacetsDto();
+        if (!root.TryGetProperty("aggregations", out var aggregations))
+        {
+            return facets;
+        }
+
+        facets.ClassId = ReadFacetBuckets(aggregations, "class_facet");
+        facets.FileType = ReadFacetBuckets(aggregations, "file_type_facet");
+        facets.TagId = ReadFacetBuckets(aggregations, "tag_facet");
+        facets.IsArchived = ReadFacetBuckets(aggregations, "archived_facet");
+
+        return facets;
+    }
+
+    private static List<FacetBucketDto> ReadFacetBuckets(JsonElement aggregations, string aggName)
+    {
+        if (!aggregations.TryGetProperty(aggName, out var agg) ||
+            !agg.TryGetProperty("filtered", out var filtered) ||
+            !filtered.TryGetProperty("buckets", out var buckets) ||
+            !buckets.TryGetProperty("buckets", out var bucketArray) ||
+            bucketArray.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var results = new List<FacetBucketDto>();
+        foreach (var bucket in bucketArray.EnumerateArray())
+        {
+            var value = bucket.TryGetProperty("key_as_string", out var keyAsString)
+                ? keyAsString.GetString()!
+                : bucket.GetProperty("key").ToString();
+
+            results.Add(new FacetBucketDto
+            {
+                Value = value,
+                Count = bucket.GetProperty("doc_count").GetInt64()
+            });
+        }
+
+        return results;
+    }
 }

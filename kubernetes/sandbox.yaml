@@ -372,6 +372,8 @@ spec:
               value: "${SEARCH_SYNC_MAX_ATTEMPTS}"
             - name: OPENSEARCH_ALLOW_INVALID_CERT
               value: "${OPENSEARCH_ALLOW_INVALID_CERT}"
+            - name: OPENSEARCH_SEARCH_TIMEOUT_MS
+              value: "${OPENSEARCH_SEARCH_TIMEOUT_MS}"
             # Backend may also need these environment variables
             - name: OKTA_CLIENT_SECRET
               valueFrom:

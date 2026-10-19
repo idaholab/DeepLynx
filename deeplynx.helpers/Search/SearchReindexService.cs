@@ -62,7 +62,8 @@ public class SearchReindexService
             return false;
         }
 
-        _ = Task.Run(() => RunAsync(CancellationToken.None), CancellationToken.None);
+        _ = Task.Run(() => RunAsync(CancellationToken.None));
+
         return true;
     }
 

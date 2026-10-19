@@ -13,7 +13,8 @@ public sealed record OpenSearchSettings(
     int SyncBatchSize,
     int SyncPollMs,
     int SyncMaxAttempts,
-    bool AllowInvalidCert)
+    bool AllowInvalidCert,
+    int SearchTimeoutMs)
 {
     public const string DefaultIndexAlias = "deeplynx-records";
 
@@ -34,6 +35,7 @@ public sealed record OpenSearchSettings(
         var maxAttempts = ParseIntOrDefault(Environment.GetEnvironmentVariable("SEARCH_SYNC_MAX_ATTEMPTS"), 10);
 
         var allowInvalidCert = Environment.GetEnvironmentVariable("OPENSEARCH_ALLOW_INVALID_CERT") == "true";
+        var searchTimeoutMs = ParseIntOrDefault(Environment.GetEnvironmentVariable("OPENSEARCH_SEARCH_TIMEOUT_MS"), 2000);
 
         if (enabled)
         {
@@ -57,7 +59,8 @@ public sealed record OpenSearchSettings(
             batchSize,
             pollMs,
             maxAttempts,
-            allowInvalidCert);
+            allowInvalidCert,
+            searchTimeoutMs);
     }
 
     private static int ParseIntOrDefault(string? value, int fallback)

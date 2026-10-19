@@ -8,6 +8,13 @@ namespace deeplynx.models;
 public class SearchRecordResponseDto
 {
     public long Id { get; set; }
+
+    /// <summary>
+    /// The OpenSearch relevance score for this hit, or <c>null</c> when the search had no
+    /// free-text query (results are then ordered by the requested sort field, not score).
+    /// </summary>
+    public double? Score { get; set; }
+
     public string? OriginalId { get; set; }
     public string? Name { get; set; }
     public string? Description { get; set; }
