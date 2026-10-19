@@ -136,12 +136,13 @@ public class SearchBusiness : ISearchBusiness
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            // Throw on DB-level failure
             throw;
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(
-                ex, "Sensitivity label authorization lookup failed for user {UserId}; failing search closed.", currentUserId);
+                ex, "Sensitivity label authorization lookup failed for user {UserId}.", currentUserId);
             return null;
         }
     }
