@@ -31,7 +31,6 @@ public class FileBusiness : IFileControllerBusiness
     private readonly ILogger<FileBusiness> _logger;
     private readonly IEventBusiness _eventBusiness;
     private readonly ITimeLimitedDataProtector _downloadProtector;
-    private readonly IMessagePublisher _messageBus;
 
     // NOTE: Chunked upload methods currently only support filesystem storage.
     // When Azure/S3 chunked uploads are needed, refactor these methods to 
@@ -63,7 +62,6 @@ public class FileBusiness : IFileControllerBusiness
         _downloadProtector = dataProtectionProvider
             .CreateProtector(RecordUrlHelper.DownloadProtector)
             .ToTimeLimitedDataProtector();
-        _messageBus = messageBus;
 
         var chunkSizeStr = Environment.GetEnvironmentVariable("RECOMMENDED_CHUNK_SIZE")
                            ?? throw new InvalidOperationException(
