@@ -36,7 +36,7 @@ public static class MessagingServiceFactory
                 services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<RabbitMqBus>());
                 services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<RabbitMqBus>());
                 // listen for embedding updates using the rabbitMQ IMessageSubscriber implementation
-                services.AddHostedService<EmbeddingUpdateSubscriber>();
+                services.AddHostedService<EmbeddingCompletedSubscriber>();
                 break;
 
             case "eventbridge":
@@ -44,7 +44,7 @@ public static class MessagingServiceFactory
                 services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<EventBridgeBus>());
                 services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<EventBridgeBus>());
                 // listen for embedding updates using the eventbridge IMessageSubscriber implementation
-                services.AddHostedService<EmbeddingUpdateSubscriber>();
+                services.AddHostedService<EmbeddingCompletedSubscriber>();
                 break;
 
             default:

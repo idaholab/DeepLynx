@@ -27,7 +27,7 @@ public class TestMessage
 public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
 {
     private const string QueueName = nameof(TestMessage);
-    private const string EmbeddingQueueName = nameof(EmbeddingUpdateEvent);
+    private const string EmbeddingQueueName = nameof(EmbeddingCompletedEvent);
 
     private readonly TestSuiteFixture _fixture;
 
@@ -171,25 +171,21 @@ public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
     }
 
     // ────────────────────────────────────────────────────────────────
-    //  EmbeddingUpdateSubscriber — real RabbitMqBus + real subscriber,
+    //  EmbeddingCompletedSubscriber — real RabbitMqBus + real subscriber,
     //  with IInsightBusiness mocked so no database is involved.
     // ────────────────────────────────────────────────────────────────
 
-    private static EmbeddingUpdateEvent CreateEmbeddingEvent(string? error = null) => new()
+    private static EmbeddingCompletedEvent CreateEmbeddingEvent() => new()
     {
         OrganizationId = 11,
         ProjectId = 22,
         RecordId = 33,
-        JobId = $"job-{Guid.NewGuid()}",
-        Stage = "chunks",
-        Status = "completed",
-        Progress = 1.0f,
-        Error = error
+        JobId = $"job-{Guid.NewGuid()}"
     };
 
     // Builds a subscriber whose scoped IInsightBusiness is the supplied mock.
     // onScopeResolved fires each time a scope resolves the business, i.e. once per message.
-    private static (EmbeddingUpdateSubscriber Subscriber, ServiceProvider Provider) CreateEmbeddingSubscriber(
+    private static (EmbeddingCompletedSubscriber Subscriber, ServiceProvider Provider) CreateEmbeddingSubscriber(
         RabbitMqBus bus, Mock<IInsightBusiness> business, Action? onScopeResolved = null)
     {
         var services = new ServiceCollection();
@@ -200,10 +196,10 @@ public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
         });
 
         var provider = services.BuildServiceProvider();
-        var subscriber = new EmbeddingUpdateSubscriber(
+        var subscriber = new EmbeddingCompletedSubscriber(
             bus,
             provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<EmbeddingUpdateSubscriber>.Instance);
+            NullLogger<EmbeddingCompletedSubscriber>.Instance);
 
         return (subscriber, provider);
     }
@@ -212,12 +208,12 @@ public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
     public async Task EmbeddingSubscriber_DeliversEventToBusinessLayer()
     {
         await using var bus = CreateBus();
-        var received = new TaskCompletionSource<EmbeddingUpdateEvent>(
+        var received = new TaskCompletionSource<EmbeddingCompletedEvent>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
-            .Callback<EmbeddingUpdateEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<EmbeddingCompletedEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
             .Returns(Task.CompletedTask);
 
         var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
@@ -234,37 +230,6 @@ public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
         Assert.Equal(sent.ProjectId, result.ProjectId);
         Assert.Equal(sent.RecordId, result.RecordId);
         Assert.Equal(sent.JobId, result.JobId);
-        Assert.Equal(sent.Stage, result.Stage);
-        Assert.Equal(sent.Status, result.Status);
-        Assert.Equal(sent.Progress, result.Progress);
-        Assert.Null(result.Error);
-    }
-
-    [Fact]
-    public async Task EmbeddingSubscriber_EventWithError_IsStillDelegated()
-    {
-        await using var bus = CreateBus();
-        var received = new TaskCompletionSource<EmbeddingUpdateEvent>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var business = new Mock<IInsightBusiness>();
-        business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
-            .Callback<EmbeddingUpdateEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
-            .Returns(Task.CompletedTask);
-
-        var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
-        await using var _ = provider;
-        await subscriber.StartAsync(CancellationToken.None);
-
-        var sent = CreateEmbeddingEvent(error: "chunking failed");
-        sent.Status = "failed";
-        await bus.PublishAsync(sent);
-
-        var result = await AwaitOrTimeout(received.Task);
-        await subscriber.StopAsync(CancellationToken.None);
-
-        Assert.Equal("chunking failed", result.Error);
-        Assert.Equal("failed", result.Status);
     }
 
     [Fact]
@@ -278,7 +243,7 @@ public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
             .Callback(() =>
             {
                 if (Interlocked.Decrement(ref remaining) == 0)
@@ -305,12 +270,12 @@ public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
     {
         await using var bus = CreateBus();
         var attempts = 0;
-        var secondAttempt = new TaskCompletionSource<EmbeddingUpdateEvent>(
+        var secondAttempt = new TaskCompletionSource<EmbeddingCompletedEvent>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
-            .Returns((EmbeddingUpdateEvent evt, CancellationToken _) =>
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Returns((EmbeddingCompletedEvent evt, CancellationToken _) =>
             {
                 if (Interlocked.Increment(ref attempts) == 1)
                     throw new InvalidOperationException("Simulated failure");
@@ -342,7 +307,7 @@ public class RabbitMqBusTests : IntegrationTestBase, IAsyncLifetime
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
             .Callback(() =>
             {
                 Interlocked.Increment(ref handled);

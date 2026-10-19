@@ -26,7 +26,7 @@ public interface IInsightBusiness
 
     Task<InsightIngestionStatusResponseDto> FetchInsightIngestionStatus(long recordId);
 
-    Task HandleEmbeddingUpdate(EmbeddingUpdateEvent embeddingUpdate, CancellationToken cancellationToken = default);
+    Task HandleEmbeddingCompleted(EmbeddingCompletedEvent embeddingCompleted, CancellationToken cancellationToken = default);
 
     Task<InsightPipelineStatusResponseDto> FetchInsightPipelineStatus(
         long currentUserId,

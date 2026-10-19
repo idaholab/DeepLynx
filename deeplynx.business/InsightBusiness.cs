@@ -227,35 +227,28 @@ public class InsightBusiness : IInsightBusiness
     }
 
     /// <summary>
-    ///     Applies an embedding update published by Insight. Marks the record as embedded once the
-    ///     terminal stage (chunks) reports completed; every other update is a no-op for the record.
+    ///     Applies an embedding-completed event published by Insight by marking the record as embedded.
     ///     Safe to redeliver. Events missing an org/project, unknown records and org/project mismatches are
     ///     logged and dropped rather than thrown, since throwing would make the bus retry a message that can
     ///     never succeed.
     /// </summary>
-    /// <param name="embeddingUpdate">The update event. OrganizationId and ProjectId are required and must match the record.</param>
+    /// <param name="embeddingCompleted">The completed event. OrganizationId and ProjectId are required and must match the record.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task HandleEmbeddingUpdate(EmbeddingUpdateEvent embeddingUpdate, CancellationToken cancellationToken = default)
+    public async Task HandleEmbeddingCompleted(EmbeddingCompletedEvent embeddingCompleted, CancellationToken cancellationToken = default)
     {
-        // TODO: push this update to the UI over SignalR (see the hubs in deeplynx.helpers/Hubs) so the
-        // client sees live embedding progress instead of polling the status endpoints.
+        // TODO: push the completed status to everyone viewing this project over SignalR (see the hubs in
+        // deeplynx.helpers/Hubs) so open pages showing the record update without a refresh.
 
-        if (embeddingUpdate.OrganizationId is not { } organizationId || embeddingUpdate.ProjectId is not { } projectId)
+        if (embeddingCompleted.OrganizationId is not { } organizationId || embeddingCompleted.ProjectId is not { } projectId)
         {
             _logger.LogWarning(
-                "Embedding update for job {JobId} record {RecordId} is missing OrganizationId/ProjectId; ignoring",
-                embeddingUpdate.JobId, embeddingUpdate.RecordId);
+                "Embedding completed event for job {JobId} record {RecordId} is missing OrganizationId/ProjectId; ignoring",
+                embeddingCompleted.JobId, embeddingCompleted.RecordId);
             return;
         }
 
-        var isTerminalSuccess =
-            string.Equals(embeddingUpdate.Stage, "chunks", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(embeddingUpdate.Status, "completed", StringComparison.OrdinalIgnoreCase);
-
-        if (!isTerminalSuccess) return;
-
         var record = await _context.Records
-            .Where(r => r.Id == embeddingUpdate.RecordId
+            .Where(r => r.Id == embeddingCompleted.RecordId
                         && r.OrganizationId == organizationId
                         && r.ProjectId == projectId)
             .Select(r => new { r.Embedded })
@@ -264,15 +257,15 @@ public class InsightBusiness : IInsightBusiness
         if (record is null)
         {
             _logger.LogWarning(
-                "Embedding update for job {JobId} has no record {RecordId} in org {OrganizationId} / project {ProjectId}; ignoring",
-                embeddingUpdate.JobId, embeddingUpdate.RecordId, organizationId, projectId);
+                "Embedding completed event for job {JobId} has no record {RecordId} in org {OrganizationId} / project {ProjectId}; ignoring",
+                embeddingCompleted.JobId, embeddingCompleted.RecordId, organizationId, projectId);
             return;
         }
 
         if (record.Embedded) return;
 
         await _context.Records
-            .Where(r => r.Id == embeddingUpdate.RecordId
+            .Where(r => r.Id == embeddingCompleted.RecordId
                         && r.OrganizationId == organizationId
                         && r.ProjectId == projectId)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Embedded, true), cancellationToken);

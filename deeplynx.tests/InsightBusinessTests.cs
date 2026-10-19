@@ -821,23 +821,18 @@ public class InsightBusinessTests : IntegrationTestBase
 
     #endregion
 
-    #region HandleEmbeddingUpdate
+    #region HandleEmbeddingCompleted
 
-    private EmbeddingUpdateEvent MakeEmbeddingUpdate(
+    private EmbeddingCompletedEvent MakeEmbeddingCompleted(
         long recordId,
         long? organizationId,
-        long? projectId,
-        string stage = "chunks",
-        string status = "completed") =>
+        long? projectId) =>
         new()
         {
             OrganizationId = organizationId,
             ProjectId = projectId,
             RecordId = recordId,
-            JobId = $"job-{Guid.NewGuid()}",
-            Stage = stage,
-            Status = status,
-            Progress = 1.0f
+            JobId = $"job-{Guid.NewGuid()}"
         };
 
     // ExecuteUpdateAsync bypasses the change tracker, so read straight from the database.
@@ -857,38 +852,24 @@ public class InsightBusinessTests : IntegrationTestBase
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             times);
 
-    [Theory]
-    [InlineData("chunks", "completed")]
-    [InlineData("CHUNKS", "Completed")]
-    public async Task HandleEmbeddingUpdate_TerminalSuccess_MarksRecordEmbedded(string stage, string status)
+    [Fact]
+    public async Task HandleEmbeddingCompleted_MarksRecordEmbedded()
     {
-        await _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid, pid, stage, status));
+        await _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(recordId1, oid, pid));
 
         Assert.True(await IsEmbeddedAsync(recordId1));
         // Only the targeted record changes.
         Assert.False(await IsEmbeddedAsync(recordId2));
-    }
-
-    [Theory]
-    [InlineData("chunks", "running")]
-    [InlineData("chunks", "failed")]
-    [InlineData("embeddings", "completed")]
-    [InlineData("", "")]
-    public async Task HandleEmbeddingUpdate_NonTerminalUpdate_LeavesRecordUnchanged(string stage, string status)
-    {
-        await _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid, pid, stage, status));
-
-        Assert.False(await IsEmbeddedAsync(recordId1));
         VerifyWarningLogged(Times.Never());
     }
 
     [Fact]
-    public async Task HandleEmbeddingUpdate_UnknownRecord_IsDroppedWithoutThrowing()
+    public async Task HandleEmbeddingCompleted_UnknownRecord_IsDroppedWithoutThrowing()
     {
         var unknownRecordId = recordId2 + 1000;
 
         var ex = await Xunit.Record.ExceptionAsync(() =>
-            _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(unknownRecordId, oid, pid)));
+            _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(unknownRecordId, oid, pid)));
 
         Assert.Null(ex);
         Assert.False(await IsEmbeddedAsync(recordId1));
@@ -897,10 +878,10 @@ public class InsightBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task HandleEmbeddingUpdate_OrganizationMismatch_IsDroppedAndRecordUnchanged()
+    public async Task HandleEmbeddingCompleted_OrganizationMismatch_IsDroppedAndRecordUnchanged()
     {
         var ex = await Xunit.Record.ExceptionAsync(() =>
-            _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid + 1000, pid)));
+            _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(recordId1, oid + 1000, pid)));
 
         Assert.Null(ex);
         Assert.False(await IsEmbeddedAsync(recordId1));
@@ -908,10 +889,10 @@ public class InsightBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task HandleEmbeddingUpdate_ProjectMismatch_IsDroppedAndRecordUnchanged()
+    public async Task HandleEmbeddingCompleted_ProjectMismatch_IsDroppedAndRecordUnchanged()
     {
         var ex = await Xunit.Record.ExceptionAsync(() =>
-            _insightBusiness.HandleEmbeddingUpdate(MakeEmbeddingUpdate(recordId1, oid, pid + 1000)));
+            _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(recordId1, oid, pid + 1000)));
 
         Assert.Null(ex);
         Assert.False(await IsEmbeddedAsync(recordId1));
@@ -922,15 +903,15 @@ public class InsightBusinessTests : IntegrationTestBase
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task HandleEmbeddingUpdate_MissingOrganizationOrProject_IsDroppedAndRecordUnchanged(
+    public async Task HandleEmbeddingCompleted_MissingOrganizationOrProject_IsDroppedAndRecordUnchanged(
         bool omitOrganization, bool omitProject)
     {
-        var update = MakeEmbeddingUpdate(
+        var update = MakeEmbeddingCompleted(
             recordId1,
             omitOrganization ? null : oid,
             omitProject ? null : pid);
 
-        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingUpdate(update));
+        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingCompleted(update));
 
         Assert.Null(ex);
         Assert.False(await IsEmbeddedAsync(recordId1));
@@ -938,12 +919,12 @@ public class InsightBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task HandleEmbeddingUpdate_AlreadyEmbedded_IsNoOpAndSafeToRedeliver()
+    public async Task HandleEmbeddingCompleted_AlreadyEmbedded_IsNoOpAndSafeToRedeliver()
     {
-        var update = MakeEmbeddingUpdate(recordId1, oid, pid);
+        var update = MakeEmbeddingCompleted(recordId1, oid, pid);
 
-        await _insightBusiness.HandleEmbeddingUpdate(update);
-        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingUpdate(update));
+        await _insightBusiness.HandleEmbeddingCompleted(update);
+        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingCompleted(update));
 
         Assert.Null(ex);
         Assert.True(await IsEmbeddedAsync(recordId1));

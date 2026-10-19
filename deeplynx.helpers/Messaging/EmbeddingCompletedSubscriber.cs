@@ -7,18 +7,18 @@ using Microsoft.Extensions.Logging;
 
 namespace deeplynx.helpers.messaging;
 
-public class EmbeddingUpdateSubscriber : BackgroundService
+public class EmbeddingCompletedSubscriber : BackgroundService
 {
     private static readonly TimeSpan InitialBackoff = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MaxBackoff = TimeSpan.FromMinutes(1);
     private readonly IMessageSubscriber _subscriber;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ILogger<EmbeddingUpdateSubscriber> _logger;
+    private readonly ILogger<EmbeddingCompletedSubscriber> _logger;
 
-    public EmbeddingUpdateSubscriber(
+    public EmbeddingCompletedSubscriber(
         IMessageSubscriber subscriber,
         IServiceScopeFactory scopeFactory,
-        ILogger<EmbeddingUpdateSubscriber> logger)
+        ILogger<EmbeddingCompletedSubscriber> logger)
     {
         _subscriber = subscriber;
         _scopeFactory = scopeFactory;
@@ -37,8 +37,8 @@ public class EmbeddingUpdateSubscriber : BackgroundService
             try
             {
                 // create new subscription using whatever event service is configured
-                subscription = await _subscriber.SubscribeAsync<EmbeddingUpdateEvent>(HandleAsync, stoppingToken);
-                _logger.LogInformation("Subscribed to {EventType}", nameof(EmbeddingUpdateEvent));
+                subscription = await _subscriber.SubscribeAsync<EmbeddingCompletedEvent>(HandleAsync, stoppingToken);
+                _logger.LogInformation("Subscribed to {EventType}", nameof(EmbeddingCompletedEvent));
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -48,7 +48,7 @@ public class EmbeddingUpdateSubscriber : BackgroundService
             {
                 _logger.LogError(ex,
                     "Failed to subscribe to {EventType}; retrying in {BackoffSeconds}s",
-                    nameof(EmbeddingUpdateEvent), backoff.TotalSeconds);
+                    nameof(EmbeddingCompletedEvent), backoff.TotalSeconds);
 
                 try
                 {
@@ -81,22 +81,14 @@ public class EmbeddingUpdateSubscriber : BackgroundService
     /// <summary>
     /// Throwing nacks (RabbitMQ) or leaves the message on the queue (SQS), so handlers must be idempotent.
     /// </summary>
-    private async Task HandleAsync(EmbeddingUpdateEvent evt, CancellationToken ct)
+    private async Task HandleAsync(EmbeddingCompletedEvent evt, CancellationToken ct)
     {
         // The bus is a singleton; resolve scoped services (DbContext, businesses) per message.
         using var scope = _scopeFactory.CreateScope();
 
-        _logger.LogInformation(
-            "Embedding update: record={RecordId} job={JobId} stage={Stage} status={Status} progress={Progress}",
-            evt.RecordId, evt.JobId, evt.Stage, evt.Status, evt.Progress);
-
-        if (!string.IsNullOrEmpty(evt.Error))
-        {
-            _logger.LogWarning("Embedding job {JobId} for record {RecordId} reported error: {Error}",
-                evt.JobId, evt.RecordId, evt.Error);
-        }
+        _logger.LogInformation("Embedding completed: record={RecordId} job={JobId}", evt.RecordId, evt.JobId);
 
         var insightBusiness = scope.ServiceProvider.GetRequiredService<IInsightBusiness>();
-        await insightBusiness.HandleEmbeddingUpdate(evt, ct);
+        await insightBusiness.HandleEmbeddingCompleted(evt, ct);
     }
 }

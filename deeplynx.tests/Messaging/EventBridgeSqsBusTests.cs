@@ -303,34 +303,31 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
     }
 
     // ────────────────────────────────────────────────────────────────
-    //  EmbeddingUpdateSubscriber — real EventBridgeBus + real subscriber,
+    //  EmbeddingCompletedSubscriber — real EventBridgeBus + real subscriber,
     //  with IInsightBusiness mocked so no database is involved.
     //  The test rule matches on source "nexus", so every detail-type
     //  published through the bus lands in the shared SQS queue.
     // ────────────────────────────────────────────────────────────────
 
-    private static EmbeddingUpdateEvent CreateEmbeddingEvent() => new()
+    private static EmbeddingCompletedEvent CreateEmbeddingEvent() => new()
     {
         OrganizationId = 11,
         ProjectId = 22,
         RecordId = 33,
-        JobId = $"job-{Guid.NewGuid()}",
-        Stage = "chunks",
-        Status = "completed",
-        Progress = 1.0f
+        JobId = $"job-{Guid.NewGuid()}"
     };
 
-    private static (EmbeddingUpdateSubscriber Subscriber, ServiceProvider Provider) CreateEmbeddingSubscriber(
+    private static (EmbeddingCompletedSubscriber Subscriber, ServiceProvider Provider) CreateEmbeddingSubscriber(
         EventBridgeBus bus, Mock<IInsightBusiness> business)
     {
         var services = new ServiceCollection();
         services.AddScoped(_ => business.Object);
 
         var provider = services.BuildServiceProvider();
-        var subscriber = new EmbeddingUpdateSubscriber(
+        var subscriber = new EmbeddingCompletedSubscriber(
             bus,
             provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<EmbeddingUpdateSubscriber>.Instance);
+            NullLogger<EmbeddingCompletedSubscriber>.Instance);
 
         return (subscriber, provider);
     }
@@ -339,12 +336,12 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
     public async Task EmbeddingSubscriber_DeliversEventToBusinessLayer()
     {
         await using var bus = CreateBus();
-        var received = new TaskCompletionSource<EmbeddingUpdateEvent>(
+        var received = new TaskCompletionSource<EmbeddingCompletedEvent>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
-            .Callback<EmbeddingUpdateEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<EmbeddingCompletedEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
             .Returns(Task.CompletedTask);
 
         var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
@@ -361,21 +358,18 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
         Assert.Equal(sent.ProjectId, result.ProjectId);
         Assert.Equal(sent.RecordId, result.RecordId);
         Assert.Equal(sent.JobId, result.JobId);
-        Assert.Equal(sent.Stage, result.Stage);
-        Assert.Equal(sent.Status, result.Status);
-        Assert.Equal(sent.Progress, result.Progress);
     }
 
     [Fact]
     public async Task EmbeddingSubscriber_IgnoresOtherDetailTypes()
     {
         await using var bus = CreateBus();
-        var received = new TaskCompletionSource<EmbeddingUpdateEvent>(
+        var received = new TaskCompletionSource<EmbeddingCompletedEvent>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
-            .Callback<EmbeddingUpdateEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<EmbeddingCompletedEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
             .Returns(Task.CompletedTask);
 
         var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
@@ -392,7 +386,7 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
 
         Assert.Equal(sent.JobId, result.JobId);
         business.Verify(
-            b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()),
+            b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -401,12 +395,12 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
     {
         await using var bus = CreateBus();
         var attempts = 0;
-        var secondAttempt = new TaskCompletionSource<EmbeddingUpdateEvent>(
+        var secondAttempt = new TaskCompletionSource<EmbeddingCompletedEvent>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
-            .Returns((EmbeddingUpdateEvent evt, CancellationToken _) =>
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Returns((EmbeddingCompletedEvent evt, CancellationToken _) =>
             {
                 if (Interlocked.Increment(ref attempts) == 1)
                     throw new InvalidOperationException("Simulated failure");
@@ -453,7 +447,7 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
         Assert.Null(startEx);
         Assert.Null(stopEx);
         business.Verify(
-            b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()),
+            b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -466,7 +460,7 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
             TaskCreationOptions.RunContinuationsAsynchronously);
         var business = new Mock<IInsightBusiness>();
         business
-            .Setup(b => b.HandleEmbeddingUpdate(It.IsAny<EmbeddingUpdateEvent>(), It.IsAny<CancellationToken>()))
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
             .Callback(() =>
             {
                 Interlocked.Increment(ref handled);
