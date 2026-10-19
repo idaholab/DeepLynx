@@ -282,10 +282,6 @@ try
     builder.Services.AddGrpcReflection();
 
     builder.Services.AddNexusMessaging();
-    if (MessagingServiceFactory.IsMessagingEnabled())
-    {
-        builder.Services.AddHostedService<EmbeddingUpdateSubscriber>();
-    }
 
     var openSearchSettings = OpenSearchSettings.FromEnvironment();
     builder.Services.AddSingleton(openSearchSettings);

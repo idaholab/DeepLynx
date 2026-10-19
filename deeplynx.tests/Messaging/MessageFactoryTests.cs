@@ -90,26 +90,6 @@ public class MessagingFactoryTests : IntegrationTestBase
         });
     }
 
-    [Theory]
-    [InlineData(null, false)]
-    [InlineData("", false)]
-    [InlineData("none", false)]
-    [InlineData("rabbitmq", true)]
-    [InlineData("eventbridge", true)]
-    public void IsMessagingEnabled_ReflectsProvider(string? provider, bool expected)
-    {
-        var orig = Environment.GetEnvironmentVariable("MESSAGING_PROVIDER");
-        Environment.SetEnvironmentVariable("MESSAGING_PROVIDER", provider);
-        try
-        {
-            Assert.Equal(expected, MessagingServiceFactory.IsMessagingEnabled());
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("MESSAGING_PROVIDER", orig);
-        }
-    }
-
     [Fact]
     public async Task UnknownProvider_Throws()
     {
@@ -142,12 +122,5 @@ public class MessagingFactoryTests : IntegrationTestBase
         {
             Environment.SetEnvironmentVariable("EVENTBRIDGE_ENDPOINT_URL", origEndpoint);
         }
-    }
-
-    [Fact]
-    public async Task EventGridProvider_ThrowsNotImplemented()
-    {
-        await Assert.ThrowsAsync<NotImplementedException>(() =>
-            WithEnvAsync("eventgrid", uri: null, host: null, use: _ => Task.CompletedTask));
     }
 }

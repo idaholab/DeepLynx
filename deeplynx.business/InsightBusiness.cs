@@ -246,7 +246,9 @@ public class InsightBusiness : IInsightBusiness
         if (!isTerminalSuccess) return;
 
         var record = await _context.Records
-            .Where(r => r.Id == embeddingUpdate.RecordId)
+            .Where(r => r.Id == embeddingUpdate.RecordId 
+                && r.OrganizationId == embeddingUpdate.OrganizationId 
+                && r.ProjectId == embeddingUpdate.ProjectId)
             .Select(r => new { r.OrganizationId, r.ProjectId, r.Embedded })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -254,15 +256,6 @@ public class InsightBusiness : IInsightBusiness
         {
             _logger.LogWarning("Embedding update for job {JobId} references unknown record {RecordId}; ignoring",
                 embeddingUpdate.JobId, embeddingUpdate.RecordId);
-            return;
-        }
-
-        if ((embeddingUpdate.OrganizationId.HasValue && embeddingUpdate.OrganizationId != record.OrganizationId) ||
-            (embeddingUpdate.ProjectId.HasValue && embeddingUpdate.ProjectId != record.ProjectId))
-        {
-            _logger.LogWarning(
-                "Embedding update for record {RecordId} has org/project {OrganizationId}/{ProjectId} that does not match the record; ignoring",
-                embeddingUpdate.RecordId, embeddingUpdate.OrganizationId, embeddingUpdate.ProjectId);
             return;
         }
 

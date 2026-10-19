@@ -21,9 +21,9 @@ public static class MessagingServiceFactory
     /// True when MESSAGING_PROVIDER names a real provider. False when it is unset, empty or "none".
     /// Use this to avoid registering message consumers (hosted services) that have nothing to listen to.
     /// </summary>
-    public static bool IsMessagingEnabled() =>
-        Environment.GetEnvironmentVariable(MessagingProviderVariable)?.ToLower() is { Length: > 0 } provider
-        && provider != "none";
+    // public static bool IsMessagingEnabled() =>
+    //     Environment.GetEnvironmentVariable(MessagingProviderVariable)?.ToLower() is { Length: > 0 } provider
+    //     && provider != "none";
 
     public static IServiceCollection AddNexusMessaging(this IServiceCollection services)
     {
@@ -43,23 +43,21 @@ public static class MessagingServiceFactory
                 services.AddSingleton<RabbitMqBus>(CreateRabbitMqBus);
                 services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<RabbitMqBus>());
                 services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<RabbitMqBus>());
+                // listen for embedding updates using the rabbitMQ IMessageSubscriber implementation
+                services.AddHostedService<EmbeddingUpdateSubscriber>();
                 break;
 
             case "eventbridge":
                 services.AddSingleton<EventBridgeBus>(CreateEventBridgeBus);
                 services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<EventBridgeBus>());
                 services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<EventBridgeBus>());
+                // listen for embedding updates using the eventbridge IMessageSubscriber implementation
+                services.AddHostedService<EmbeddingUpdateSubscriber>();
                 break;
-
-            case "eventgrid":
-                throw new NotImplementedException("Event Grid not yet implemented.");
-                // Future:
-                // services.AddSingleton<IMessagePublisher, EventGridBus>();
-                // services.AddSingleton<IMessageSubscriber, EventGridBus>();
 
             default:
                 throw new InvalidOperationException(
-                    $"Unknown MESSAGING_PROVIDER: '{provider}'. Valid: rabbitmq, none, eventbridge, eventgrid.");
+                    $"Unknown MESSAGING_PROVIDER: '{provider}'. Valid: rabbitmq, none, eventbridge.");
         }
 
         return services;
