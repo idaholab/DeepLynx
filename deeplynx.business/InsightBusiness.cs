@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using deeplynx.datalayer.Models;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -25,6 +26,7 @@ public class InsightBusiness : IInsightBusiness
     private readonly IAiModelConfigBusiness _aiModelConfigBusiness;
     private readonly IProvenanceBusiness _provenanceBusiness;
     private readonly ILogger<InsightBusiness> _logger;
+    private readonly IMessagePublisher _messageBus;
 
     private readonly ISensitivityLabelService _sensitivityLabelService;
 
@@ -34,7 +36,8 @@ public class InsightBusiness : IInsightBusiness
         IAiModelConfigBusiness aiModelConfigBusiness,
         IProvenanceBusiness provenanceBusiness,
         ILogger<InsightBusiness> logger,
-        ISensitivityLabelService sensitivityLabelService)
+        ISensitivityLabelService sensitivityLabelService,
+        IMessagePublisher messageBus)
     {
         _context = context;
         _insightServiceClient = insightServiceClient;
@@ -42,6 +45,7 @@ public class InsightBusiness : IInsightBusiness
         _provenanceBusiness = provenanceBusiness;
         _logger = logger;
         _sensitivityLabelService = sensitivityLabelService;
+        _messageBus = messageBus;
     }
 
     /// <summary>
@@ -109,6 +113,8 @@ public class InsightBusiness : IInsightBusiness
         };
 
         await _insightServiceClient.Upload(request);
+
+        await PublishInsightUploadRequest(request);
     }
 
     /// <summary>
@@ -157,6 +163,8 @@ public class InsightBusiness : IInsightBusiness
                         recordId, projectId);
             }, TaskContinuationOptions.None);
 
+        _ = PublishInsightUploadRequest(request);
+
         _ = _provenanceBusiness.CreateProvenanceRecord(recordId, "request-embedding", currentUserId, embeddingConfig.Id)
             .ContinueWith(t =>
             {
@@ -167,6 +175,24 @@ public class InsightBusiness : IInsightBusiness
                     _logger.LogWarning(
                         "Failed to create provenance record for embedding trigger on record {RecordId}", recordId);
             }, TaskContinuationOptions.None);
+    }
+
+    /// <summary>
+    ///     Publishes the <see cref="InsightUploadRequestDto"/> sent to Insight onto the message bus.
+    ///     Failures are logged rather than propagated so they never block embedding.
+    /// </summary>
+    /// <param name="request">The upload request that was sent to Insight.</param>
+    private async Task PublishInsightUploadRequest(InsightUploadRequestDto request)
+    {
+        try
+        {
+            await _messageBus.PublishAsync(request);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to publish insight upload request for {FileCount} file(s)",
+                request.FileInfo.Count);
+        }
     }
 
     /// <summary>
