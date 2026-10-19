@@ -6,8 +6,6 @@ namespace deeplynx.models;
 /// </summary>
 public class EmbeddingUpdateEvent : EventBase
 {
-    public long OrganizationId {get; set;}
-    public long ProjectId {get; set;}
     public long RecordId {get; set;}
     public string JobId {get; set;} = string.Empty;
     public string Stage {get; set;} = string.Empty;
