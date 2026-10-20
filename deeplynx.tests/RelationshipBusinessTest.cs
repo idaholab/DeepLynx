@@ -4,10 +4,12 @@ using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace deeplynx.tests;
@@ -33,6 +35,8 @@ public class RelationshipBusinessTests : IntegrationTestBase
     private ProjectBusiness _projectBusiness = null!;
     private RelationshipBusiness _relationshipBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _mockBulkCopyUpsertExecutor = null!;
+    private Mock<IMessagePublisher> _mockMessageBus = null!;
+    private Mock<IAiModelConfigBusiness> _mockAiModelConfigBusiness = null!;
     public long cid; // origin class ID
     public long cid2; // dest. class ID
     public long cid3; // origin 2 class ID
@@ -68,8 +72,11 @@ public class RelationshipBusinessTests : IntegrationTestBase
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
 
+        _mockMessageBus = new Mock<IMessagePublisher>();
+        _mockAiModelConfigBusiness = new Mock<IAiModelConfigBusiness>();
         _relationshipBusiness = new RelationshipBusiness(
-            Context, _mockEdgeBusiness.Object, _eventBusiness);
+            Context, _mockEdgeBusiness.Object, _eventBusiness,
+            NullLogger<RelationshipBusiness>.Instance, _mockMessageBus.Object, _mockAiModelConfigBusiness.Object);
 
         _dataSourceBusiness = new DataSourceBusiness(
             Context, _mockEdgeBusiness.Object, _mockRecordBusiness.Object, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
@@ -1890,6 +1897,151 @@ public class RelationshipBusinessTests : IntegrationTestBase
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _relationshipBusiness.BulkCreateRelationships(uid, oid, null, relationships));
+    }
+
+    #endregion
+
+    #region Relationship Event Message Tests
+
+    private void SetupDefaultModelConfigs(bool requiresToken = false, string? token = "tok")
+    {
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "vlm"))
+            .ReturnsAsync(new AiModelConfigResponseDto.WithToken
+            {
+                ServerUrl = "http://vlm", ModelName = "vlm-model", RequiresToken = requiresToken, Token = token
+            });
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "embedding"))
+            .ReturnsAsync(new AiModelConfigResponseDto.WithToken
+            {
+                ServerUrl = "http://embed", ModelName = "embed-model", RequiresToken = requiresToken, Token = token
+            });
+    }
+
+    [Fact]
+    public async Task CreateRelationship_PublishesEventMessageWithDefaultModelConfigs()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        var dto = new CreateRelationshipRequestDto
+        {
+            Name = $"Event Relationship {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Description = "Event Description",
+            OriginId = cid,
+            DestinationId = cid2
+        };
+
+        // Act
+        var result = await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipEventMessage>(e =>
+                e.Operation == "create" &&
+                e.RelationshipId == result.Id &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid &&
+                e.Name == dto.Name &&
+                e.VlmServerUrl == "http://vlm" &&
+                e.VlmName == "vlm-model" &&
+                e.VlmToken == "tok" &&
+                e.EmbeddingServerUrl == "http://embed" &&
+                e.EmbeddingModelName == "embed-model" &&
+                e.EmbeddingModelToken == "tok"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateRelationship_PublishesEventMessageWithUpdatedValues()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        var testRelationship = new Relationship
+        {
+            Name = $"Original Relationship {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Description = "Original Description",
+            OrganizationId = oid,
+            ProjectId = pid,
+            OriginId = cid,
+            DestinationId = cid2,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.Relationships.Add(testRelationship);
+        await Context.SaveChangesAsync();
+
+        var dto = new UpdateRelationshipRequestDto
+        {
+            Name = $"Updated Relationship {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Description = "Updated Description",
+            OriginId = cid,
+            DestinationId = cid2
+        };
+
+        // Act
+        await _relationshipBusiness.UpdateRelationship(uid, oid, pid, testRelationship.Id, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipEventMessage>(e =>
+                e.Operation == "update" &&
+                e.RelationshipId == testRelationship.Id &&
+                e.Name == dto.Name &&
+                e.Description == "Updated Description"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateRelationship_NoDefaultModelConfig_SkipsPublishAndStillSucceeds()
+    {
+        // Arrange
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long?>(), It.IsAny<string>()))
+            .ThrowsAsync(new KeyNotFoundException("no default"));
+        var dto = new CreateRelationshipRequestDto { Name = $"No Config {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" };
+
+        // Act
+        var result = await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        Assert.True(result.Id > 0);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipEventMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelationship_RequiredTokenMissing_SkipsPublishAndStillSucceeds()
+    {
+        // Arrange
+        SetupDefaultModelConfigs(requiresToken: true, token: null);
+        var dto = new CreateRelationshipRequestDto { Name = $"No Token {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" };
+
+        // Act
+        var result = await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        Assert.True(result.Id > 0);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipEventMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelationship_PublisherThrows_StillReturnsRelationship()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<RelationshipEventMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+        var dto = new CreateRelationshipRequestDto { Name = $"Bus Down {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" };
+
+        // Act
+        var result = await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        Assert.True(result.Id > 0);
     }
 
     #endregion
