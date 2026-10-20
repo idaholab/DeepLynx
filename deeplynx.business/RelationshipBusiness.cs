@@ -2,9 +2,11 @@ using System.Text.Json;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Microsoft.Extensions.Logging;
 
 namespace deeplynx.business;
 
@@ -13,6 +15,9 @@ public class RelationshipBusiness : IRelationshipBusiness
     private readonly DeeplynxContext _context;
     private readonly IEdgeBusiness _edgeBusiness;
     private readonly IEventBusiness _eventBusiness;
+    private readonly ILogger<RelationshipBusiness> _logger;
+    private readonly IMessagePublisher _messageBus;
+    private readonly IAiModelConfigBusiness _aiModelConfigBusiness;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RelationshipBusiness" /> class.
@@ -20,12 +25,19 @@ public class RelationshipBusiness : IRelationshipBusiness
     /// <param name="context">The database context used for the relationship operations.</param>
     /// <param name="edgeBusiness">Passed in context of edge objects.</param>
     /// <param name="eventBusiness">Used to access event operations</param>
+    /// <param name="logger">Used for logging exceptions</param>
+    /// <param name="messageBus">used to publish events</param>
+    /// <param name="aiModelConfigBusiness">Used to resolve the default AI model configs for emitted events</param>
     public RelationshipBusiness(DeeplynxContext context, IEdgeBusiness edgeBusiness,
-        IEventBusiness eventBusiness)
+        IEventBusiness eventBusiness, ILogger<RelationshipBusiness> logger, IMessagePublisher messageBus,
+        IAiModelConfigBusiness aiModelConfigBusiness)
     {
+        _aiModelConfigBusiness = aiModelConfigBusiness;
         _edgeBusiness = edgeBusiness;
         _context = context;
         _eventBusiness = eventBusiness;
+        _logger = logger;
+        _messageBus = messageBus;
     }
 
     /// <summary>
@@ -212,6 +224,8 @@ public class RelationshipBusiness : IRelationshipBusiness
                 EntityName = relationship.Name,
                 Properties = JsonSerializer.Serialize(new { relationship.Name })
             });
+
+        await PublishRelationshipEventMessage("create", currentUserId, relationship);
 
         return new RelationshipResponseDto
         {
@@ -430,6 +444,8 @@ public class RelationshipBusiness : IRelationshipBusiness
             Properties = JsonSerializer.Serialize(new { relationship.Name })
         });
 
+        await PublishRelationshipEventMessage("update", currentUserId, relationship);
+
         return new RelationshipResponseDto
         {
             Id = relationship.Id,
@@ -479,6 +495,9 @@ public class RelationshipBusiness : IRelationshipBusiness
             DataSourceId = null,
             Properties = JsonSerializer.Serialize(new { relationship.Name })
         });
+        
+        // Emit message event to re-embed the relationship
+        await PublishRelationshipEventMessage("create", currentUserId, relationship);
 
         return true;
     }
@@ -506,15 +525,17 @@ public class RelationshipBusiness : IRelationshipBusiness
         await _context.SaveChangesAsync();
 
         // Log relationship unarchive event
-        // await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, new CreateEventRequestDto
-        // {
-        //     Operation = "unarchive",
-        //     EntityType = "relationship",
-        //     EntityId = relationship.Id,
-        //     EntityName = relationship.Name,
-        //     DataSourceId = null,
-        //     Properties = JsonSerializer.Serialize(new {relationship.Name}),
-        // });
+        await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, new CreateEventRequestDto
+        {
+            Operation = "unarchive",
+            EntityType = "relationship",
+            EntityId = relationship.Id,
+            EntityName = relationship.Name,
+            DataSourceId = null,
+            Properties = JsonSerializer.Serialize(new {relationship.Name}),
+        });
+
+
 
         return true;
     }
@@ -736,5 +757,67 @@ public class RelationshipBusiness : IRelationshipBusiness
             LastUpdatedAt = r.LastUpdatedAt,
             IsArchived = r.IsArchived
         };
+    }
+
+    /// <summary>
+    ///     Publishes a <see cref="RelationshipEventMessage"/> for a created or updated relationship, using the
+    ///     default VLM and embedding model configs for the organization/project.
+    ///     Skips publishing (with a warning) when a default config or required token is unavailable.
+    ///     Failures are logged rather than propagated so they never fail the relationship operation.
+    /// </summary>
+    /// <param name="operation">"create" or "update".</param>
+    /// <param name="currentUserId">ID of the User executing the operation. Used to resolve model tokens.</param>
+    /// <param name="relationship">The persisted relationship.</param>
+    private async Task PublishRelationshipEventMessage(string operation, long currentUserId,
+        Relationship relationship)
+    {
+        try
+        {
+            var vlmConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
+                currentUserId, relationship.OrganizationId, relationship.ProjectId, "vlm");
+            var embeddingConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
+                currentUserId, relationship.OrganizationId, relationship.ProjectId, "embedding");
+
+            if ((vlmConfig.RequiresToken && string.IsNullOrWhiteSpace(vlmConfig.Token)) ||
+                (embeddingConfig.RequiresToken && string.IsNullOrWhiteSpace(embeddingConfig.Token)))
+            {
+                _logger.LogWarning(
+                    "Skipping relationship {Operation} event for relationship {RelationshipId}: a default model config requires a token that was not found for user {UserId}",
+                    operation, relationship.Id, currentUserId);
+                return;
+            }
+
+            await _messageBus.PublishAsync(new RelationshipEventMessage
+            {
+                Operation = operation,
+                RelationshipId = relationship.Id,
+                OrganizationId = relationship.OrganizationId,
+                ProjectId = relationship.ProjectId,
+                UserId = currentUserId,
+                Name = relationship.Name,
+                Description = relationship.Description,
+                Properties = relationship.Properties,
+                Uuid = relationship.Uuid,
+                OriginId = relationship.OriginId,
+                DestinationId = relationship.DestinationId,
+                VlmServerUrl = vlmConfig.ServerUrl,
+                VlmName = vlmConfig.ModelName,
+                VlmToken = vlmConfig.Token,
+                EmbeddingServerUrl = embeddingConfig.ServerUrl,
+                EmbeddingModelName = embeddingConfig.ModelName,
+                EmbeddingModelToken = embeddingConfig.Token
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            _logger.LogWarning(ex,
+                "Skipping relationship {Operation} event for relationship {RelationshipId}: no default VLM/embedding model config found",
+                operation, relationship.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to publish relationship {Operation} event for relationship {RelationshipId}",
+                operation, relationship.Id);
+        }
     }
 }
