@@ -292,21 +292,7 @@ public class SearchBusiness : ISearchBusiness
             {
                 @bool = new
                 {
-                    must = new object[]
-                    {
-                        new
-                        {
-                            multi_match = new
-                            {
-                                query = userQuery,
-                                type = "best_fields",
-                                tie_breaker = TieBreaker,
-                                @operator = "or",
-                                minimum_should_match = MinimumShouldMatch,
-                                fields = MatchFields
-                            }
-                        }
-                    },
+                    must = new object[] { BuildUserQueryMatch(userQuery) },
                     should = new object[]
                     {
                         new
@@ -328,6 +314,23 @@ public class SearchBusiness : ISearchBusiness
 
         return new { @bool = new { filter = filters } };
     }
+
+    /// <summary>
+    /// The free-text match clause shared between the hits query and every facet aggregation's
+    /// own re-filter, so a document counted as a hit is always counted in facet buckets too.
+    /// </summary>
+    private static object BuildUserQueryMatch(string userQuery) => new
+    {
+        multi_match = new
+        {
+            query = userQuery,
+            type = "best_fields",
+            tie_breaker = TieBreaker,
+            @operator = "or",
+            minimum_should_match = MinimumShouldMatch,
+            fields = MatchFields
+        }
+    };
 
     /// <summary>
     /// Resolves <see cref="SearchRecordRequestDto.SortField"/> to an OpenSearch sort clause.
@@ -507,17 +510,7 @@ public class SearchBusiness : ISearchBusiness
                 {
                     @bool = new
                     {
-                        must = new object[]
-                        {
-                            new
-                            {
-                                multi_match = new
-                                {
-                                    query = userQuery,
-                                    fields = new[] { "name", "description", "class_name", "properties" }
-                                }
-                            }
-                        },
+                        must = new object[] { BuildUserQueryMatch(userQuery) },
                         filter = filters
                     }
                 }
