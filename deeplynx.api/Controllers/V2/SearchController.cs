@@ -67,4 +67,27 @@ public class SearchController : ControllerBase
 
         return Ok(result);
     }
+
+    /// <summary>
+    ///     Returns up to eight OpenSearch-backed record name suggestions for a partial query.
+    /// </summary>
+    [HttpGet("suggestions", Name = "api_search_suggestions")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [OrgMember]
+    public async Task<ActionResult<SearchSuggestionsResponseDto>> SearchSuggestions(
+        long organizationId,
+        [FromQuery] SearchRecordRequestDto search,
+        CancellationToken cancellationToken)
+    {
+        var result = await _searchBusiness.SearchSuggestions(
+            UserContextStorage.UserId,
+            organizationId,
+            search,
+            UserContextStorage.IsSysAdmin,
+            UserContextStorage.IsOrgAdmin,
+            UserContextStorage.IsProjectAdmin,
+            cancellationToken);
+
+        return Ok(result);
+    }
 }
