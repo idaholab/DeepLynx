@@ -26,10 +26,19 @@ public class SearchRelevanceTests : IAsyncLifetime
     private const double MrrThreshold = 0.80;
     private const int P95TookMsThreshold = 300;
 
+    // Locked 5 points below the measured values (hit@N 100%, MRR 1.00 over 15 single-edit queries,
+    // 30-record corpus, 2026-10-19). See documentation/opensearch-fuzzy-matching-plan.md.
+    private const double MisspelledSingleEditHitRateThreshold = 0.95;
+    private const double MisspelledSingleEditMrrThreshold = 0.95;
+    private const double MaxMrrDropForCorrectSpelling = 0.02;
+    // properties-text is a known limitation: property values hold serial numbers and codes, so they are not fuzzed.
+    private static readonly HashSet<string> ReportOnlyCategories = ["short-term", "multi-edit", "properties-text"];
+
     private readonly OpenSearchRelevanceFixture _fixture;
     private readonly ITestOutputHelper _output;
     private List<CorpusRecord> _corpus = null!;
     private List<RelevanceQuery> _queries = null!;
+    private List<RelevanceQuery> _misspelledQueries = null!;
     private SearchBusiness _searchBusiness = null!;
     private long _organizationId;
     private long _projectId;
@@ -47,17 +56,25 @@ public class SearchRelevanceTests : IAsyncLifetime
 
         await SeedCorpusAsync();
 
+        _misspelledQueries = LoadFixture<List<RelevanceQuery>>("misspelled-queries.json");
+        _searchBusiness = CreateSearchBusiness(fuzzy: null);
+    }
+
+    private SearchBusiness CreateSearchBusiness(SearchFuzzyOptions? fuzzy)
+    {
         var permissionService = new Mock<IProjectRolePermissionService>();
         var sensitivityLabelService = new SensitivityLabelService(_fixture.Context);
         var adminService = new Mock<IAdminService>();
 
-        _searchBusiness = new SearchBusiness(
+        return new SearchBusiness(
             _fixture.Settings,
             _fixture.Context,
             permissionService.Object,
             sensitivityLabelService,
             adminService.Object,
-            _fixture.Client);
+            _fixture.Client,
+            logger: null,
+            fuzzy: fuzzy);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -186,9 +203,9 @@ public class SearchRelevanceTests : IAsyncLifetime
         await _fixture.Client.Indices.RefreshAsync<StringResponse>(_fixture.Settings.IndexAlias);
     }
 
-    private async Task<List<long>> SearchTopIdsAsync(string userQuery, int size)
+    private async Task<List<long>> SearchTopIdsAsync(string userQuery, int size, SearchBusiness? business = null)
     {
-        var result = await _searchBusiness.SearchRecords(
+        var result = await (business ?? _searchBusiness).SearchRecords(
             currentUserId: 0,
             organizationId: _organizationId,
             search: new SearchRecordRequestDto { UserQuery = userQuery },
@@ -235,6 +252,110 @@ public class SearchRelevanceTests : IAsyncLifetime
 
         Assert.True(hitRate >= HitRateThreshold, $"Hit rate {hitRate:P0} below threshold {HitRateThreshold:P0}");
         Assert.True(mrr >= MrrThreshold, $"MRR {mrr:F2} below threshold {MrrThreshold:F2}");
+    }
+
+    private async Task<(double HitRate, double Mrr, List<string> Failures, List<long> Top1)> EvaluateAsync(
+        IReadOnlyList<RelevanceQuery> queries, SearchBusiness business)
+    {
+        var hits = 0;
+        var reciprocalRanks = new List<double>();
+        var failures = new List<string>();
+        var top1 = new List<long>();
+
+        foreach (var query in queries)
+        {
+            var expectedRecordIds = query.ExpectedIds.Select(id => _corpusIdToRecordId[id]).ToHashSet();
+            var topIds = await SearchTopIdsAsync(query.Query, Math.Max(query.TopN, 10), business);
+            top1.Add(topIds.FirstOrDefault());
+
+            var hit = topIds.Take(query.TopN).Any(expectedRecordIds.Contains);
+            if (hit) hits++;
+
+            var firstMatchRank = topIds.FindIndex(expectedRecordIds.Contains);
+            reciprocalRanks.Add(firstMatchRank >= 0 ? 1.0 / (firstMatchRank + 1) : 0.0);
+
+            if (!hit)
+            {
+                failures.Add($"[{query.Category}] query='{query.Query}' expected one of [{string.Join(",", query.ExpectedIds)}] " +
+                             $"within top {query.TopN}, got top5 corpus ids [{string.Join(",", topIds.Take(5).Select(ReverseMap))}]");
+            }
+        }
+
+        return ((double)hits / queries.Count, reciprocalRanks.Average(), failures, top1);
+    }
+
+    [Fact]
+    public async Task MisspelledSuite_SingleEditQueries_MeetHitRateAndMrrThresholds()
+    {
+        var singleEdit = _misspelledQueries.Where(q => !ReportOnlyCategories.Contains(q.Category ?? "")).ToList();
+        var reportOnly = _misspelledQueries.Where(q => ReportOnlyCategories.Contains(q.Category ?? "")).ToList();
+
+        var result = await EvaluateAsync(singleEdit, _searchBusiness);
+        var reported = await EvaluateAsync(reportOnly, _searchBusiness);
+
+        _output.WriteLine($"Single-edit: hit@N {result.HitRate:P0}, MRR {result.Mrr:F2} over {singleEdit.Count} queries");
+        _output.WriteLine($"Report-only (short-term, multi-edit, properties-text): hit@N {reported.HitRate:P0}, MRR {reported.Mrr:F2} over {reportOnly.Count} queries");
+        if (result.Failures.Count > 0 || reported.Failures.Count > 0)
+        {
+            _output.WriteLine("Misspelled failures:\n" + string.Join("\n", result.Failures.Concat(reported.Failures)));
+        }
+
+        Assert.True(result.HitRate >= MisspelledSingleEditHitRateThreshold,
+            $"Single-edit hit rate {result.HitRate:P0} below threshold {MisspelledSingleEditHitRateThreshold:P0}");
+        Assert.True(result.Mrr >= MisspelledSingleEditMrrThreshold,
+            $"Single-edit MRR {result.Mrr:F2} below threshold {MisspelledSingleEditMrrThreshold:F2}");
+    }
+
+    [Fact]
+    public async Task Fuzzy_DoesNotDegradeCorrectlySpelledQueries()
+    {
+        var disabled = CreateSearchBusiness(SearchFuzzyOptions.Disabled);
+        var enabled = CreateSearchBusiness(SearchFuzzyOptions.Default);
+
+        var without = await EvaluateAsync(_queries, disabled);
+        var with = await EvaluateAsync(_queries, enabled);
+
+        _output.WriteLine($"Correct spelling without fuzzy: hit@N {without.HitRate:P0}, MRR {without.Mrr:F3}");
+        _output.WriteLine($"Correct spelling with fuzzy:    hit@N {with.HitRate:P0}, MRR {with.Mrr:F3}");
+
+        var changedTop1 = _queries
+            .Select((q, i) => (q.Query, Before: without.Top1[i], After: with.Top1[i]))
+            .Where(x => x.Before != x.After)
+            .Select(x => $"'{x.Query}': {ReverseMap(x.Before)} -> {ReverseMap(x.After)}")
+            .ToList();
+
+        Assert.True(without.Mrr - with.Mrr <= MaxMrrDropForCorrectSpelling,
+            $"MRR dropped from {without.Mrr:F3} to {with.Mrr:F3}, more than {MaxMrrDropForCorrectSpelling}");
+        Assert.True(changedTop1.Count == 0, "Top-1 changed for correctly spelled queries: " + string.Join("; ", changedTop1));
+    }
+
+    [Fact]
+    public async Task Fuzzy_CodeLikeQueries_DoNotMatchDifferentRecord()
+    {
+        // FT-4001 belongs to record 1; FT-4002 is one edit away but is not a real serial number.
+        var topIds = await SearchTopIdsAsync("FT-4002", 10);
+
+        Assert.DoesNotContain(_corpusIdToRecordId[1], topIds);
+    }
+
+    [Fact]
+    public async Task Fuzzy_HeavilyGarbledQuery_ReturnsNothing()
+    {
+        var topIds = await SearchTopIdsAsync("xqzvbnw", 10);
+
+        Assert.Empty(topIds);
+    }
+
+    [Fact]
+    public async Task Fuzzy_FacetCountsMatchHits_ForMisspelledQuery()
+    {
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId, new SearchRecordRequestDto { UserQuery = "Equipmnet", IncludeFacets = true },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 50 }, isSysAdmin: true);
+
+        Assert.True(result.Results.TotalCount > 0, "Expected the misspelled class name to return hits");
+        Assert.NotNull(result.Facets);
+        Assert.Equal(result.Results.TotalCount, result.Facets!.ClassId.Sum(b => b.Count));
     }
 
     [Fact]
@@ -288,6 +409,60 @@ public class SearchRelevanceTests : IAsyncLifetime
             $"p95 OpenSearch took: {p95Took}ms, p95 wall-clock: {p95WallClock}ms (not asserted, container overhead varies in CI)");
 
         Assert.True(p95Took <= P95TookMsThreshold, $"p95 took {p95Took}ms exceeds threshold {P95TookMsThreshold}ms");
+    }
+
+    [Fact]
+    public async Task Performance_FuzzyQuery_P95TookMs_MeetsThreshold()
+    {
+        var fuzzy = SearchFuzzyOptions.Default;
+        var tookMsSamples = new List<long>();
+
+        foreach (var query in _misspelledQueries)
+        {
+            for (var i = 0; i < 10; i++)
+            {
+                var body = new
+                {
+                    query = new
+                    {
+                        @bool = new
+                        {
+                            must = new object[]
+                            {
+                                new
+                                {
+                                    multi_match = new
+                                    {
+                                        query = query.Query,
+                                        type = "best_fields",
+                                        fields = fuzzy.Fields,
+                                        fuzziness = fuzzy.Fuzziness,
+                                        prefix_length = fuzzy.PrefixLength,
+                                        max_expansions = fuzzy.MaxExpansions,
+                                        fuzzy_transpositions = fuzzy.Transpositions
+                                    }
+                                }
+                            },
+                            filter = new object[]
+                            {
+                                new { term = new Dictionary<string, object> { ["organization_id"] = _organizationId } }
+                            }
+                        }
+                    },
+                    size = 10
+                };
+
+                var response = await _fixture.Client.SearchAsync<StringResponse>(
+                    _fixture.Settings.IndexAlias, PostData.String(JsonSerializer.Serialize(body)));
+                using var document = JsonDocument.Parse(response.Body!);
+                tookMsSamples.Add(document.RootElement.GetProperty("took").GetInt64());
+            }
+        }
+
+        var p95Took = Percentile(tookMsSamples, 0.95);
+        _output.WriteLine($"Fuzzy p95 OpenSearch took: {p95Took}ms over {tookMsSamples.Count} samples");
+
+        Assert.True(p95Took <= P95TookMsThreshold, $"Fuzzy p95 took {p95Took}ms exceeds threshold {P95TookMsThreshold}ms");
     }
 
     private async Task<long> ExecuteAndCaptureTookAsync(string userQuery)
@@ -345,5 +520,6 @@ public class SearchRelevanceTests : IAsyncLifetime
         public string Query { get; set; } = null!;
         public List<int> ExpectedIds { get; set; } = [];
         public int TopN { get; set; }
+        public string? Category { get; set; }
     }
 }
