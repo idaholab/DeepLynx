@@ -95,8 +95,15 @@ public class SearchBusiness : ISearchBusiness
         List<long> authorizedLabelIds = [];
         if (!bypassLabelFilter)
         {
-            authorizedLabelIds = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
-                currentUserId, organizationId, scopedProjectIds.ToArray(), "read record");
+            var authorized = await TryGetAuthorizedLabelIdsAsync(
+                currentUserId, organizationId, scopedProjectIds, cancellationToken);
+            if (authorized is null)
+            {
+                // Return zero results rather than unfiltered results
+                return new SearchRecordSearchResponseDto { Results = EmptyPage(paginated) };
+            }
+
+            authorizedLabelIds = authorized;
         }
 
         var pageSize = paginated.PageSize < 0 ? MaxFromPlusSize : paginated.PageSize;
@@ -141,6 +148,31 @@ public class SearchBusiness : ISearchBusiness
             Results = ParseResponse(response.Body!, paginated.PageNumber, pageSize),
             Facets = search.IncludeFacets ? ParseFacets(response.Body!) : null
         };
+    }
+
+    /// <summary>
+    /// Resolves the user's authorized sensitivity labels. Returns null if the lookup fails,
+    /// so the caller can fail closed instead of returning unfiltered results.
+    /// </summary>
+    private async Task<List<long>?> TryGetAuthorizedLabelIdsAsync(
+        long currentUserId, long organizationId, List<long> scopedProjectIds, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
+                currentUserId, organizationId, scopedProjectIds.ToArray(), "read record", cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Throw on DB-level failure
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                ex, "Sensitivity label authorization lookup failed for user {UserId}.", currentUserId);
+            return null;
+        }
     }
 
     private async Task<List<long>> ResolveAccessibleProjectIdsAsync(
