@@ -11,8 +11,9 @@ public class SearchRecordRequestDto
     /// <summary>
     /// Free text, matched against name, original ID, class name, tags, description, and
     /// property values, with per-field weighting and a phrase-match bonus (see
-    /// <c>SearchBusiness.BuildQuery</c>). Results are ranked by relevance score by default
-    /// unless <see cref="SortField"/> is set to something else.
+    /// <c>SearchBusiness.BuildQuery</c>). Minor typos in names, descriptions, and class names
+    /// are tolerated; exact matches always rank above typo-corrected ones. Results are ranked
+    /// by relevance score by default unless <see cref="SortField"/> is set to something else.
     /// </summary>
     public string? UserQuery { get; set; }
 
