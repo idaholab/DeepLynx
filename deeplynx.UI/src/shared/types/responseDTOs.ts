@@ -596,3 +596,7 @@ export type ProvenanceHistoryResponseDto = {
   message: string | null;
   records: ProvenanceRecordResponseDto[];
 };
+
+export type SearchSuggestionsResponseDto = {
+  suggestions: string[];
+};
