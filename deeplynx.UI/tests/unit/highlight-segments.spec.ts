@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   HIGHLIGHT_END,
   HIGHLIGHT_START,
+  getSnippetCuts,
   splitHighlightSegments,
 } from "@/features/data-catalog/all-records/components/highlightSegments";
 
@@ -47,5 +48,43 @@ test.describe("splitHighlightSegments", () => {
       { text: "<b>y</b>", matched: false },
       { text: "z", matched: true },
     ]);
+  });
+});
+
+test.describe("getSnippetCuts", () => {
+  const full = "Start of text. The zirconium gasket was replaced. End of text.";
+
+  test("reports no cuts when the snippet is the whole text", () => {
+    expect(getSnippetCuts(splitHighlightSegments(full), full)).toEqual({
+      leading: false,
+      trailing: false,
+    });
+  });
+
+  test("reports both cuts for a snippet from the middle", () => {
+    const snippet = `The ${mark("zirconium")} ${mark("gasket")} was replaced.`;
+    expect(getSnippetCuts(splitHighlightSegments(snippet), full)).toEqual({
+      leading: true,
+      trailing: true,
+    });
+  });
+
+  test("reports only a trailing cut for a snippet from the start", () => {
+    const snippet = `Start of text. The ${mark("zirconium")}`;
+    expect(getSnippetCuts(splitHighlightSegments(snippet), full)).toEqual({
+      leading: false,
+      trailing: true,
+    });
+  });
+
+  test("reports no cuts when the full text is missing or the snippet is not found in it", () => {
+    expect(getSnippetCuts(splitHighlightSegments("abc"), null)).toEqual({
+      leading: false,
+      trailing: false,
+    });
+    expect(getSnippetCuts(splitHighlightSegments("not in text"), full)).toEqual({
+      leading: false,
+      trailing: false,
+    });
   });
 });

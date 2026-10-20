@@ -470,8 +470,14 @@ public class SearchBusinessTests : IntegrationTestBase
         Assert.Equal(0, highlight.GetProperty("number_of_fragments").GetInt32());
         Assert.False(highlight.GetProperty("require_field_match").GetBoolean());
         Assert.True(highlight.TryGetProperty("max_analyzer_offset", out _));
-        var fields = highlight.GetProperty("fields").EnumerateObject().Select(f => f.Name).OrderBy(n => n).ToList();
-        Assert.Equal(new[] { "class_name", "description", "name" }, fields);
+        var fields = highlight.GetProperty("fields");
+        Assert.Equal(
+            new[] { "class_name", "description", "name" },
+            fields.EnumerateObject().Select(f => f.Name).OrderBy(n => n).ToList());
+        var description = fields.GetProperty("description");
+        Assert.Equal(1, description.GetProperty("number_of_fragments").GetInt32());
+        Assert.True(description.GetProperty("fragment_size").GetInt32() > 0);
+        Assert.False(fields.GetProperty("name").TryGetProperty("number_of_fragments", out _));
     }
 
     [Fact]
@@ -524,6 +530,15 @@ public class SearchBusinessTests : IntegrationTestBase
         var item = await SearchSingleHitAsync(HitJson("Pump", "A pump", null));
 
         Assert.Null(item.Highlight);
+    }
+
+    [Fact]
+    public async Task SearchRecords_DescriptionSnippetWithoutMatch_IsDropped()
+    {
+        var item = await SearchSingleHitAsync(HitJson(
+            "Pump", "A long description", @"{ ""name"": [""\uE000Pump\uE001""], ""description"": [""A long description""] }"));
+
+        Assert.Null(item.Highlight!.Description);
     }
 
     [Fact]

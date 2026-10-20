@@ -373,6 +373,29 @@ public class SearchRelevanceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Highlight_LongDescription_ReturnsSnippetAroundMatchNotStartOfText()
+    {
+        var filler = string.Join(" ", Enumerable.Repeat("Routine maintenance notes for the facility.", 40));
+        var longDescription = $"{filler} The zirconium gasket was replaced during the outage. {filler}";
+        var recordId = _corpusIdToRecordId[1];
+        var record = await _fixture.Context.Records.FindAsync(recordId);
+        record!.Description = longDescription;
+        await _fixture.Context.SaveChangesAsync();
+        await IndexCorpusAsync(new List<long> { recordId });
+        await _fixture.Client.Indices.RefreshAsync<StringResponse>(_fixture.Settings.IndexAlias);
+
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId, new SearchRecordRequestDto { UserQuery = "zirconium gasket" },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 5 }, isSysAdmin: true);
+
+        var snippet = result.Results.Items.Single(i => i.Id == recordId).Highlight?.Description;
+        Assert.NotNull(snippet);
+        Assert.Contains("\uE000zirconium\uE001", snippet);
+        Assert.Contains("\uE000gasket\uE001", snippet);
+        Assert.True(snippet!.Length < longDescription.Length / 2, "Expected a snippet, not the whole description");
+    }
+
+    [Fact]
     public async Task Fuzzy_FacetCountsMatchHits_ForMisspelledQuery()
     {
         var result = await _searchBusiness.SearchRecords(

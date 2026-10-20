@@ -63,7 +63,7 @@ export default function RecordCard({ record, activeSearchTerms, isBulkMode=false
       activeSearchTerms,
     );
   const description =
-    getServerHighlightedContent(record.highlight?.description) ??
+    getServerHighlightedContent(record.highlight?.description, record.description) ??
     getHighlightedContent(
       record.description || t.translations.NO_RECORDS_FOUND,
       activeSearchTerms,
@@ -129,7 +129,7 @@ export default function RecordCard({ record, activeSearchTerms, isBulkMode=false
         </Link>
 
         {/* Description is clamped to one line to keep the list scannable */}
-        <p className="mt-1 line-clamp-1 text-sm text-base-content/65">
+        <p className="mt-1 line-clamp-2 text-sm text-base-content/65">
           {description.content}
         </p>
 

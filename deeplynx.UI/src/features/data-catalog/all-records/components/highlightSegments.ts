@@ -33,3 +33,22 @@ export function splitHighlightSegments(value: string): HighlightSegment[] {
 
   return segments;
 }
+
+/**
+ * Works out whether a snippet was cut from the start and/or end of the full text, so the UI
+ * can add ellipses. Compares the snippet's plain text (markers removed) with the full value.
+ */
+export function getSnippetCuts(
+  segments: HighlightSegment[],
+  fullText: string | null | undefined,
+): { leading: boolean; trailing: boolean } {
+  if (!fullText) return { leading: false, trailing: false };
+
+  const plain = segments.map((segment) => segment.text).join("");
+  if (!plain || plain === fullText) return { leading: false, trailing: false };
+
+  const start = fullText.indexOf(plain);
+  if (start === -1) return { leading: false, trailing: false };
+
+  return { leading: start > 0, trailing: start + plain.length < fullText.length };
+}

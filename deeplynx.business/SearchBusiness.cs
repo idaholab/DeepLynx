@@ -40,7 +40,7 @@ public class SearchBusiness : ISearchBusiness
     internal const string HighlightPreTag = "\uE000";
     internal const string HighlightPostTag = "\uE001";
     private const int HighlightMaxAnalyzerOffset = 1_000_000;
-    private static readonly string[] HighlightFields = ["name", "description", "class_name"];
+    private const int DescriptionSnippetSize = 200;
 
     private readonly IOpenSearchLowLevelClient? _client;
     private readonly OpenSearchSettings _settings;
@@ -436,7 +436,18 @@ public class SearchBusiness : ISearchBusiness
         ["number_of_fragments"] = 0,
         ["require_field_match"] = false,
         ["max_analyzer_offset"] = HighlightMaxAnalyzerOffset,
-        ["fields"] = HighlightFields.ToDictionary(f => f, _ => (object)new { })
+        // Name and class name are short, so return them whole. Description can be long, so return
+        // one snippet around the best match instead of the start of the text.
+        ["fields"] = new Dictionary<string, object>
+        {
+            ["name"] = new { },
+            ["class_name"] = new { },
+            ["description"] = new Dictionary<string, object>
+            {
+                ["number_of_fragments"] = 1,
+                ["fragment_size"] = DescriptionSnippetSize
+            }
+        }
     };
 
     private static PaginatedResponse<SearchRecordResponseDto> ParseResponse(string body, int pageNumber, int pageSize)
@@ -510,12 +521,15 @@ public class SearchBusiness : ISearchBusiness
         var result = new SearchRecordHighlightDto
         {
             Name = nameForged ? null : FirstFragment(highlight, "name"),
-            Description = descriptionForged ? null : FirstFragment(highlight, "description"),
+            Description = descriptionForged ? null : MatchedFragmentOrNull(FirstFragment(highlight, "description")),
             ClassName = classNameForged ? null : FirstFragment(highlight, "class_name")
         };
 
         return result.Name is null && result.Description is null && result.ClassName is null ? null : result;
     }
+
+    private static string? MatchedFragmentOrNull(string? fragment)
+        => fragment is not null && fragment.Contains(HighlightPreTag) ? fragment : null;
 
     private static string? FirstFragment(JsonElement highlight, string field)
         => highlight.TryGetProperty(field, out var fragments)

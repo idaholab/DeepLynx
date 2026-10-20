@@ -40,8 +40,10 @@ public class SearchRecordResponseDto
 }
 
 /// <summary>
-/// Full field values with match markers (U+E000 / U+E001). A property is <c>null</c> when that
-/// field had no match, in which case the plain field value should be shown.
+/// Match markers (U+E000 / U+E001) for the displayed fields. <see cref="Name"/> and
+/// <see cref="ClassName"/> are the full values; <see cref="Description"/> is a single snippet
+/// around the best match and may be a fragment of the full text. A property is <c>null</c> when
+/// that field had no match, in which case the plain field value should be shown.
 /// </summary>
 public class SearchRecordHighlightDto
 {
