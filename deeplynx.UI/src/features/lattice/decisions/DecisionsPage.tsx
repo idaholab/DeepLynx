@@ -38,14 +38,60 @@ import { getRecord } from "@/shared/api/recordServices";
 import { TriggerLatticeExtractionMode } from "@/shared/types/requestDTOs";
 
 type DetailTab = "records" | "classes" | "edges" | "relationships";
+type LatticeItemType = "class" | "record" | "relationship" | "edge";
+type ValidationDisplayTranslations = {
+  LATTICE_VALID_LABEL: string;
+  LATTICE_NOVEL_DISCOVERY_LABEL: string;
+  LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL: string;
+  LATTICE_SUGGESTED_CLASS_EXPLANATION: string;
+  LATTICE_SUGGESTED_RECORD_EXPLANATION: string;
+  LATTICE_SUGGESTED_RELATIONSHIP_EXPLANATION: string;
+  LATTICE_SUGGESTED_EDGE_EXPLANATION: string;
+};
 
 const NOT_RUNNING_STATUSES = ["complete", "failed", "promoted", "rejected", "partially_promoted"];
 
-function validationBadgeClass(status: string | null) {
-  if (status === "valid") return "badge-success";
-  if (status === "invalid_schema") return "badge-error";
-  if (status === "novel_discovery") return "badge-warning";
-  return "badge-outline";
+function getValidationDisplayMetadata(
+  itemType: LatticeItemType,
+  status: string,
+  translations: ValidationDisplayTranslations,
+) {
+  if (status === "valid") {
+    return {
+      label: translations.LATTICE_VALID_LABEL,
+      explanation: null,
+      badgeClass: "badge-success",
+    };
+  }
+
+  if (status === "novel_discovery") {
+    return {
+      label: translations.LATTICE_NOVEL_DISCOVERY_LABEL,
+      explanation: null,
+      badgeClass: "badge-warning",
+    };
+  }
+
+  if (status === "invalid_schema") {
+    const explanations: Record<LatticeItemType, string> = {
+      class: translations.LATTICE_SUGGESTED_CLASS_EXPLANATION,
+      record: translations.LATTICE_SUGGESTED_RECORD_EXPLANATION,
+      relationship: translations.LATTICE_SUGGESTED_RELATIONSHIP_EXPLANATION,
+      edge: translations.LATTICE_SUGGESTED_EDGE_EXPLANATION,
+    };
+
+    return {
+      label: translations.LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL,
+      explanation: explanations[itemType],
+      badgeClass: "badge-info",
+    };
+  }
+
+  return {
+    label: status.replaceAll("_", " "),
+    explanation: null,
+    badgeClass: "badge-outline",
+  };
 }
 
 function extractionStatusBadgeClass(status: string) {
@@ -108,6 +154,8 @@ function DecisionButtons({
   isRejected: boolean;
   onToggle: (action: "approve" | "reject") => void;
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="join flex-shrink-0" onClick={(e) => e.stopPropagation()}>
       <button
@@ -117,7 +165,7 @@ function DecisionButtons({
         onClick={() => onToggle("approve")}
       >
         <CheckCircleIcon className="size-4" />
-        Approve
+        {t.translations.LATTICE_APPROVE}
       </button>
       <button
         type="button"
@@ -126,8 +174,35 @@ function DecisionButtons({
         onClick={() => onToggle("reject")}
       >
         <XCircleIcon className="size-4" />
-        Reject
+        {t.translations.LATTICE_REJECT}
       </button>
+    </div>
+  );
+}
+
+function ValidationRecommendation({
+  itemType,
+  status,
+}: {
+  itemType: LatticeItemType;
+  status: string | null;
+}) {
+  const { t } = useLanguage();
+
+  if (!status) return null;
+
+  const display = getValidationDisplayMetadata(
+    itemType,
+    status,
+    t.translations,
+  );
+
+  return (
+    <div className="mt-2 space-y-1">
+      <span className={`badge ${display.badgeClass}`}>{display.label}</span>
+      {display.explanation && (
+        <p className="text-xs text-base-content/65">{display.explanation}</p>
+      )}
     </div>
   );
 }
@@ -161,13 +236,12 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
               {record.class_name && (
                 <span className="badge badge-outline">{record.class_name}</span>
               )}
-
-              {record.validation_status && (
-                <span className={`badge ${validationBadgeClass(record.validation_status)}`}>
-                  {record.validation_status}
-                </span>
-              )}
             </div>
+
+            <ValidationRecommendation
+              itemType="record"
+              status={record.validation_status}
+            />
 
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
               <span className="rounded-full bg-base-200 px-3 py-1">
@@ -249,13 +323,12 @@ function ClassCard({ cls, isApproved, isRejected, onToggle, locked }:
             <p className="font-semibold break-words">{cls.name}</p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{cls.id}</span>
-
-            {cls.validation_status && (
-              <span className={`badge ${validationBadgeClass(cls.validation_status)}`}>
-                {cls.validation_status}
-              </span>
-            )}
           </div>
+
+          <ValidationRecommendation
+            itemType="class"
+            status={cls.validation_status}
+          />
 
           {cls.ontology_class_id && (
             <p className="mt-2 text-xs text-base-content/60">
@@ -321,13 +394,12 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
             </p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{edge.id}</span>
-
-            {edge.validation_status && (
-              <span className={`badge ${validationBadgeClass(edge.validation_status)}`}>
-                {edge.validation_status}
-              </span>
-            )}
           </div>
+
+          <ValidationRecommendation
+            itemType="edge"
+            status={edge.validation_status}
+          />
 
           <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
             <span className="rounded-full bg-base-200 px-3 py-1">
@@ -377,13 +449,12 @@ function RelationshipCard({ rel, isApproved, isRejected, onToggle, locked }: {
             <p className="font-semibold break-words">{rel.name}</p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{rel.id}</span>
-
-            {rel.validation_status && (
-              <span className={`badge ${validationBadgeClass(rel.validation_status)}`}>
-                {rel.validation_status}
-              </span>
-            )}
           </div>
+
+          <ValidationRecommendation
+            itemType="relationship"
+            status={rel.validation_status}
+          />
 
           {rel.ontology_relationship_id && (
             <p className="mt-2 text-xs text-base-content/60">
@@ -1015,12 +1086,12 @@ function ExtractionDetailPanel({
 
               <button
                 type="button"
-                className={`btn btn-outline btn-error btn-sm ${isAllApproved("invalid_schema") ? "bg-red-400 text-white border-red-400" : ""}`}
+                className={`btn btn-outline btn-info btn-sm ${isAllApproved("invalid_schema") ? "btn-active" : ""}`}
                 onClick={() => toggleApproveByStatus("invalid_schema")}
                 disabled={isPromoting || invalidSchemaCount === 0}
               >
                 <CheckCircleIcon className="size-4" />
-                {t.translations.OAUTH_DEVICE_APPROVE} {t.translations.LATTICE_INVALID_SCHEMA_ITEMS} ({invalidSchemaCount})
+                {t.translations.OAUTH_DEVICE_APPROVE} {t.translations.LATTICE_SUGGESTED_SCHEMA_ADDITIONS} ({invalidSchemaCount})
               </button>
 
               <button
@@ -1354,9 +1425,9 @@ export default function LatticeDecisionsPage() {
               </span>{" "}
               {t.translations.LATTICE_NOVEL_DISCOVERY_DESCRIPTION}{" "}
               <span className="font-medium">
-                {t.translations.LATTICE_INVALID_SCHEMA_LABEL}
+                {t.translations.LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL}
               </span>{" "}
-              {t.translations.LATTICE_INVALID_SCHEMA_DESCRIPTION}{" "}
+              {t.translations.LATTICE_SUGGESTED_SCHEMA_ADDITION_DESCRIPTION}{" "}
               {t.translations.LATTICE_APPROVE_PROMOTES_ALL}
             </p>
           </div>
