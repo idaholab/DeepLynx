@@ -1,4 +1,5 @@
 import { TagResponseDto } from "@/shared/types/responseDTOs";
+import { splitHighlightSegments } from "./highlightSegments";
 
 /**
  * Escapes special RegExp metacharacters in a string so it can be safely
@@ -59,6 +60,34 @@ export function getHighlightedContent(
         </mark>
       ) : (
         part
+      ),
+    ),
+  };
+}
+
+/**
+ * Renders a server-highlighted string (match markers from OpenSearch) as text and styled
+ * <mark> elements. Returns null when there is no server highlight so callers can fall back
+ * to getHighlightedContent. Text is only ever rendered as React text nodes, never as HTML.
+ */
+export function getServerHighlightedContent(
+  highlighted: string | null | undefined,
+): { content: React.ReactNode; matched: boolean } | null {
+  if (!highlighted) return null;
+
+  const segments = splitHighlightSegments(highlighted);
+  return {
+    matched: segments.some((segment) => segment.matched),
+    content: segments.map((segment, index) =>
+      segment.matched ? (
+        <mark
+          key={`${segment.text}-${index}`}
+          className="rounded bg-warning px-1 text-warning-content"
+        >
+          {segment.text}
+        </mark>
+      ) : (
+        segment.text
       ),
     ),
   };

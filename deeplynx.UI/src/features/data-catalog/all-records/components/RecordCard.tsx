@@ -13,7 +13,11 @@ import { useOrganizationSession } from "@/core/providers/OrganizationSessionProv
 import { paths } from "@/core/router/paths";
 import { RecordTableRow } from "@/shared/types/types";
 import { formatLocalDateTime } from "@/shared/lib/dateTime";
-import { getHighlightedContent, parseRecordTags } from "./utils";
+import {
+  getHighlightedContent,
+  getServerHighlightedContent,
+  parseRecordTags,
+} from "./utils";
 
 type Props = {
   record: RecordTableRow;
@@ -51,18 +55,25 @@ export default function RecordCard({ record, activeSearchTerms, isBulkMode=false
   const { organization } = useOrganizationSession();
 
   // Highlight matching search terms in every visible text field.
-  const name = getHighlightedContent(
-    record.name || `Record ${record.id}`,
-    activeSearchTerms,
-  );
-  const description = getHighlightedContent(
-    record.description || t.translations.NO_RECORDS_FOUND,
-    activeSearchTerms,
-  );
-  const className = getHighlightedContent(
-    record.className || t.translations.NO_CLASS,
-    activeSearchTerms,
-  );
+  // Server highlights (OpenSearch, including typo matches) win over the client-side substring match.
+  const name =
+    getServerHighlightedContent(record.highlight?.name) ??
+    getHighlightedContent(
+      record.name || `Record ${record.id}`,
+      activeSearchTerms,
+    );
+  const description =
+    getServerHighlightedContent(record.highlight?.description) ??
+    getHighlightedContent(
+      record.description || t.translations.NO_RECORDS_FOUND,
+      activeSearchTerms,
+    );
+  const className =
+    getServerHighlightedContent(record.highlight?.className) ??
+    getHighlightedContent(
+      record.className || t.translations.NO_CLASS,
+      activeSearchTerms,
+    );
   const updatedAt = getHighlightedContent(
     record.lastUpdatedAt ? formatLocalDateTime(record.lastUpdatedAt) : "",
     activeSearchTerms,

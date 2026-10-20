@@ -111,6 +111,20 @@ shape as `queries.json`, plus a `category`. Categories `short-term`, `multi-edit
 corpus, 15 asserted single-edit queries): hit@N 100% and MRR 1.00 measured, asserted at 95% and
 0.95. Correctly spelled queries must keep the same top-1 result and MRR with fuzzy on and off.
 
+### Highlighting
+
+When `UserQuery` is set, the request carries an OpenSearch `highlight` block for `name`,
+`description` and `class_name`, and each result has a `Highlight` object with the full field
+values and the matched words wrapped in U+E000 (start) and U+E001 (end). These are private-use
+characters, not HTML, so record text is never treated as markup; the UI splits on them and
+renders `<mark>` elements in React. Typo (fuzzy) and stemmed matches are highlighted because
+the block sets `require_field_match: false`. `max_analyzer_offset` caps analysis of very long
+text so one large description cannot fail the search. The server strips U+E000/U+E001 from
+returned field text, and drops the highlight for a field whose source contained them, so a
+record cannot forge a highlight. It is query-time only, so no mapping change or reindex is
+needed. Pages served by the Postgres fallback have no server highlight and the UI falls back
+to its substring highlight.
+
 ### Running the relevance suite
 
 The relevance and performance tests run against a real OpenSearch container

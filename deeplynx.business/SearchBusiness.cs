@@ -35,6 +35,13 @@ public class SearchBusiness : ISearchBusiness
     private const int PhraseSlop = 2;
     private const double PhraseBoost = 2;
 
+    // Highlighting uses private-use sentinels instead of HTML tags so record text can never be
+    // mistaken for markup; the UI splits on these and renders <mark> itself.
+    internal const string HighlightPreTag = "\uE000";
+    internal const string HighlightPostTag = "\uE001";
+    private const int HighlightMaxAnalyzerOffset = 1_000_000;
+    private static readonly string[] HighlightFields = ["name", "description", "class_name"];
+
     private readonly IOpenSearchLowLevelClient? _client;
     private readonly OpenSearchSettings _settings;
     private readonly DeeplynxContext _context;
@@ -123,6 +130,11 @@ public class SearchBusiness : ISearchBusiness
             ["_source"] = new { excludes = new[] { "properties", "properties_text" } },
             ["sort"] = BuildSort(search)
         };
+
+        if (!string.IsNullOrWhiteSpace(search.UserQuery))
+        {
+            body["highlight"] = BuildHighlight();
+        }
 
         if (search.IncludeFacets)
         {
@@ -417,6 +429,16 @@ public class SearchBusiness : ISearchBusiness
         }
     }
 
+    private static object BuildHighlight() => new Dictionary<string, object>
+    {
+        ["pre_tags"] = new[] { HighlightPreTag },
+        ["post_tags"] = new[] { HighlightPostTag },
+        ["number_of_fragments"] = 0,
+        ["require_field_match"] = false,
+        ["max_analyzer_offset"] = HighlightMaxAnalyzerOffset,
+        ["fields"] = HighlightFields.ToDictionary(f => f, _ => (object)new { })
+    };
+
     private static PaginatedResponse<SearchRecordResponseDto> ParseResponse(string body, int pageNumber, int pageSize)
     {
         using var document = JsonDocument.Parse(body);
@@ -432,7 +454,9 @@ public class SearchBusiness : ISearchBusiness
             var score = hit.TryGetProperty("_score", out var scoreElement) && scoreElement.ValueKind == JsonValueKind.Number
                 ? scoreElement.GetDouble()
                 : (double?)null;
-            items.Add(MapSource(source, score));
+            var item = MapSource(source, score);
+            item.Highlight = MapHighlight(hit, item);
+            items.Add(item);
         }
 
         return new PaginatedResponse<SearchRecordResponseDto>
@@ -466,6 +490,46 @@ public class SearchBusiness : ISearchBusiness
             IsArchived = source.GetProperty("is_archived").GetBoolean()
         };
     }
+
+    private static SearchRecordHighlightDto? MapHighlight(JsonElement hit, SearchRecordResponseDto item)
+    {
+        // Strip sentinels from the plain values so record text can't forge a highlight; a field
+        // whose source text contained one gets no server highlight.
+        var nameForged = ContainsSentinel(item.Name);
+        var descriptionForged = ContainsSentinel(item.Description);
+        var classNameForged = ContainsSentinel(item.ClassName);
+        item.Name = StripSentinels(item.Name);
+        item.Description = StripSentinels(item.Description);
+        item.ClassName = StripSentinels(item.ClassName);
+
+        if (!hit.TryGetProperty("highlight", out var highlight) || highlight.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var result = new SearchRecordHighlightDto
+        {
+            Name = nameForged ? null : FirstFragment(highlight, "name"),
+            Description = descriptionForged ? null : FirstFragment(highlight, "description"),
+            ClassName = classNameForged ? null : FirstFragment(highlight, "class_name")
+        };
+
+        return result.Name is null && result.Description is null && result.ClassName is null ? null : result;
+    }
+
+    private static string? FirstFragment(JsonElement highlight, string field)
+        => highlight.TryGetProperty(field, out var fragments)
+           && fragments.ValueKind == JsonValueKind.Array
+           && fragments.GetArrayLength() > 0
+           && fragments[0].ValueKind == JsonValueKind.String
+            ? fragments[0].GetString()
+            : null;
+
+    private static bool ContainsSentinel(string? value)
+        => value is not null && (value.Contains(HighlightPreTag) || value.Contains(HighlightPostTag));
+
+    private static string? StripSentinels(string? value)
+        => ContainsSentinel(value) ? value!.Replace(HighlightPreTag, "").Replace(HighlightPostTag, "") : value;
 
     private static List<SearchRecordRefResponseDto> MapRefs(JsonElement source, string propertyName)
     {

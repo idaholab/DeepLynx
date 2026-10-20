@@ -347,6 +347,32 @@ public class SearchRelevanceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Highlight_MisspelledQuery_MarksTheCorrectlySpelledWord()
+    {
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId, new SearchRecordRequestDto { UserQuery = "Centrifugel Pump Model 400" },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 5 }, isSysAdmin: true);
+
+        var top = result.Results.Items.First();
+        Assert.Equal(_corpusIdToRecordId[1], top.Id);
+        Assert.NotNull(top.Highlight?.Name);
+        Assert.Contains("\uE000Centrifugal\uE001", top.Highlight!.Name);
+        Assert.Contains("\uE000Pump\uE001", top.Highlight.Name);
+        Assert.Equal("Centrifugal Pump Model 400", top.Name);
+    }
+
+    [Fact]
+    public async Task Highlight_StemmedQuery_MarksTheMatchingForm()
+    {
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId, new SearchRecordRequestDto { UserQuery = "pumps" },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 25 }, isSysAdmin: true);
+
+        Assert.Contains(result.Results.Items, i =>
+            (i.Highlight?.Name ?? "").Contains("\uE000Pump\uE001"));
+    }
+
+    [Fact]
     public async Task Fuzzy_FacetCountsMatchHits_ForMisspelledQuery()
     {
         var result = await _searchBusiness.SearchRecords(
