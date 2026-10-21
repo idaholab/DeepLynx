@@ -253,6 +253,51 @@ public class InsightBusiness : IInsightBusiness
     }
 
     /// <summary>
+    ///     Applies an embedding-completed event published by Insight by marking the record as embedded.
+    ///     Safe to redeliver. Events missing an org/project, unknown records and org/project mismatches are
+    ///     logged and dropped rather than thrown, since throwing would make the bus retry a message that can
+    ///     never succeed.
+    /// </summary>
+    /// <param name="embeddingCompleted">The completed event. OrganizationId and ProjectId are required and must match the record.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task HandleEmbeddingCompleted(EmbeddingCompletedEvent embeddingCompleted, CancellationToken cancellationToken = default)
+    {
+        // TODO: push the completed status to everyone viewing this project over SignalR (see the hubs in
+        // deeplynx.helpers/Hubs) so open pages showing the record update without a refresh.
+
+        if (embeddingCompleted.OrganizationId is not { } organizationId || embeddingCompleted.ProjectId is not { } projectId)
+        {
+            _logger.LogWarning(
+                "Embedding completed event for job {JobId} record {RecordId} is missing OrganizationId/ProjectId; ignoring",
+                embeddingCompleted.JobId, embeddingCompleted.RecordId);
+            return;
+        }
+
+        var record = await _context.Records
+            .Where(r => r.Id == embeddingCompleted.RecordId
+                        && r.OrganizationId == organizationId
+                        && r.ProjectId == projectId)
+            .Select(r => new { r.Embedded })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (record is null)
+        {
+            _logger.LogWarning(
+                "Embedding completed event for job {JobId} has no record {RecordId} in org {OrganizationId} / project {ProjectId}; ignoring",
+                embeddingCompleted.JobId, embeddingCompleted.RecordId, organizationId, projectId);
+            return;
+        }
+
+        if (record.Embedded) return;
+
+        await _context.Records
+            .Where(r => r.Id == embeddingCompleted.RecordId
+                        && r.OrganizationId == organizationId
+                        && r.ProjectId == projectId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Embedded, true), cancellationToken);
+    }
+
+    /// <summary>
     ///     Fetches the persistent upload pipeline status for a record from Insight
     ///     after validating that the record belongs to the requested organization/project
     ///     and that the current user is authorized to read it.
