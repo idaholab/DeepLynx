@@ -110,10 +110,16 @@ function mapSelectedIds(items: MinimalSelectionItem[]): string[] {
   return items.filter((item) => item.id != null).map((item) => String(item.id));
 }
 
-function parseNestedProperties(obj: JSON): PropertyRow[] {
+function parseNestedProperties(
+  obj: JSON,
+  organizationId: number | null,
+  projectId: number,
+): PropertyRow[] {
   if (!obj || typeof obj !== "object") {
     return [];
   }
+
+  const originId = (obj as unknown as Record<string, unknown>).originId;
 
   return Object.entries(obj).map(([key, value]) => {
     const label = key
@@ -129,12 +135,35 @@ function parseNestedProperties(obj: JSON): PropertyRow[] {
         label,
         value: "",
         isNested: true,
-        nestedRows: parseNestedProperties(value),
+        nestedRows: parseNestedProperties(value, organizationId, projectId),
       };
     } else {
       const displayValue = Array.isArray(value)
         ? JSON.stringify(value)
         : String(value);
+
+      if (
+        key.toLowerCase() === "source_page" &&
+        (typeof originId === "number" || typeof originId === "string") &&
+        originId !== ""
+      ) {
+        return {
+          label,
+          value: (
+            <Link
+              href={paths.record({
+                orgId: organizationId ?? "",
+                projectId,
+                recordId: originId,
+              })}
+              className="text-blue-600 underline hover:text-blue-800"
+            >
+              {displayValue}
+            </Link>
+          ),
+          isNested: false,
+        };
+      }
 
       return {
         label,
@@ -741,8 +770,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         ? JSON.parse(record.properties)
         : record.properties;
 
-    return parseNestedProperties(parsedProperties);
-  }, [record?.properties]);
+    return parseNestedProperties(parsedProperties, organizationId, projectId);
+  }, [record?.properties, organizationId, projectId]);
 
   const relatedRecordsColumns: CardColumn<RelatedRecordViewModel>[] = [
     {

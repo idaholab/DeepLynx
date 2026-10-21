@@ -1504,6 +1504,30 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task PromoteRecords_RetainsSourcePage_AlongsideOriginId()
+    {
+        var (classId, recId) = await SeedRecordForOriginIdAsync(
+            completeExtractionId,
+            sourceRecordId: 42L,
+            attributes: """{"source_page":"5"}""");
+
+        await _business.PromoteExtraction(uid, oid, pid, completeExtractionId,
+            new PromoteExtractionRequestDto { ClassIds = [classId], RecordIds = [recId] });
+
+        _latticeCtx.ChangeTracker.Clear();
+        var promoted = _latticeCtx.ExtractionRecords.Find(recId);
+        Assert.NotNull(promoted!.PromotedId);
+
+        Context.ChangeTracker.Clear();
+        var dlRecord = await Context.Records.FindAsync(promoted.PromotedId!.Value);
+        Assert.NotNull(dlRecord);
+
+        var props = System.Text.Json.Nodes.JsonNode.Parse(dlRecord!.Properties)!.AsObject();
+        Assert.Equal(42L, props["originId"]!.GetValue<long>());
+        Assert.Equal("5", props["source_page"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task PromoteRecords_CreatesOriginIdOnly_WhenAttributesIsNull()
     {
         var (classId, recId) = await SeedRecordForOriginIdAsync(
