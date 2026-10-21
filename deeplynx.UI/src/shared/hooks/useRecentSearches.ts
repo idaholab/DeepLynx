@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-const MAX_RECENT_SEARCHES = 10;
+const MAX_RECENT_SEARCHES = 3;
 const storageKey = (orgId: string | number) => `recentSearches:${orgId}`;
 
 function read(orgId: string | number): string[] {
@@ -41,12 +41,7 @@ export function useRecentSearches(orgId?: string | number) {
   const addRecentSearch = useCallback(
     (term: string) => {
       const trimmed = term.trim();
-      if (
-        !trimmed ||
-        orgId === undefined ||
-        orgId === null ||
-        orgId === ""
-      ) {
+      if (!trimmed || orgId === undefined || orgId === null || orgId === "") {
         return;
       }
       setRecentSearches((prev) => {

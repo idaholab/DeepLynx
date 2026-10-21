@@ -47,6 +47,7 @@ import Skeleton from "react-loading-skeleton";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import { getAllClassesOrg } from "@/shared/api/classServices";
 import { getSearchSuggestions } from "@/shared/api/queryServices";
+import { useRecentSearches } from "@/shared/hooks/useRecentSearches";
 
 /* ─── Autocomplete settings ──────────────────────────────────────────────── */
 
@@ -214,6 +215,12 @@ export default function DataCatalogClient({
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const suggestionRequestIdRef = useRef(0);
+  const {
+    recentSearches,
+    addRecentSearch,
+    removeRecentSearch,
+    clearRecentSearches,
+  } = useRecentSearches(organization?.organizationId);
 
   // loading determines if the records are loading
   const [loading, setLoading] = useState(false);
@@ -567,14 +574,15 @@ export default function DataCatalogClient({
   const handleSearch = useCallback(
     async (value: string) => {
       const trimmed = value.trim();
+      if (!trimmed) return;
+
+      addRecentSearch(trimmed);
+
       if (
-        !trimmed ||
         activeFilters.some(
           (filter) => filter.term.toLowerCase() === trimmed.toLowerCase(),
         )
-      ) {
-        return;
-      }
+      ) return;
 
       const newFilter = { id: nextFilterId, term: trimmed };
       const nextFilters = [...activeFilters, newFilter];
@@ -584,7 +592,7 @@ export default function DataCatalogClient({
       setSearchTerm("");
       setCurrentPage(1);
     },
-    [activeFilters, nextFilterId],
+    [activeFilters, addRecentSearch, nextFilterId],
   );
 
   useEffect(() => {
@@ -751,6 +759,15 @@ export default function DataCatalogClient({
       handleSearch(suggestion).catch((error) => {
         console.error("Failed to run suggested search", error);
       });
+    },
+    [handleSearch],
+  );
+
+  const handleRecentSearchSelect = useCallback(
+    (term: string) => {
+      handleSearch(term).catch((error) =>
+        console.error("Failed to run recent search:", error),
+      );
     },
     [handleSearch],
   );
@@ -1074,6 +1091,10 @@ export default function DataCatalogClient({
               suggestions={suggestions}
               onSuggestionSelect={handleSuggestionSelect}
               isLoadingSuggestions={isLoadingSuggestions}
+              recentSearches={recentSearches}
+              onRecentSearchSelect={handleRecentSearchSelect}
+              onRecentSearchRemove={removeRecentSearch}
+              onRecentSearchesClear={clearRecentSearches}
               className="w-full lg:max-w-xl"
             />
           </div>
