@@ -599,4 +599,6 @@ export type ProvenanceHistoryResponseDto = {
 
 export type SearchSuggestionsResponseDto = {
   suggestions: string[];
+  // TEMP: remove after latency diagnosis
+  timings?: Record<string, number>;
 };
