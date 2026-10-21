@@ -523,6 +523,11 @@ export interface TriggerLatticeExtractionResponseDTO {
   extraction_id: number;
 }
 
+export interface QueryRecordCountResponseDto {
+  totalCount: number;
+  isExact: boolean;
+}
+
 export interface SavedSearchesResponseDto {
   id: number;
   name: string;

@@ -4,6 +4,7 @@
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import {
     QueryRecordViewResponseDto,
+    QueryRecordCountResponseDto,
     PaginatedResponse,
 } from "@/shared/types/responseDTOs";
 import api from "@/core/api/api";
@@ -97,6 +98,31 @@ export async function queryBuilder(
         console.error("Error building query:", error);
         throw error;
     }
+}
+
+/**
+ * Exact total for a records query. The paginated call returns a capped count
+ * (`totalCountIsApproximate`); this fetches the real number afterwards.
+ * `isExact` is false when the query can't be counted cheaply (for example text search).
+ */
+export async function queryBuilderCount(
+    organizationId: number,
+    queryObj: CustomQueryRequestDto[],
+    projectIds: number[],
+    textSearch?: string | null,
+): Promise<QueryRecordCountResponseDto> {
+    const requestBody = prepareCustomQueryRequest(queryObj);
+    const projectIdsQuery = projectIds.map((id) => `projectIds=${id}`).join("&");
+    const textSearchParam = textSearch
+        ? `&textSearch=${encodeURIComponent(textSearch)}`
+        : "";
+
+    const res = await api.post<QueryRecordCountResponseDto>(
+        `/organizations/${organizationId}/query/records/advanced/count?${projectIdsQuery}${textSearchParam}`,
+        requestBody,
+        { headers: { "Content-Type": "application/json" } },
+    );
+    return res.data;
 }
 
 

@@ -20,7 +20,7 @@ import SearchBar from "@/shared/components/SearchBar";
 import { RecordTableRow } from "@/shared/types/types";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { queryBuilder } from "@/shared/api/queryServices";
+import { queryBuilder, queryBuilderCount } from "@/shared/api/queryServices";
 import { getAllTagsOrg } from "@/shared/api/tagServices";
 import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
 import ProjectDropdown from "@/shared/components/ProjectDropdown";
@@ -381,6 +381,27 @@ export default function DataCatalogClient({
         setTotalCount(result.totalCount);
         setTotalCountIsApproximate(result.totalCountIsApproximate ?? false);
         setServerTotalPages(Math.max(1, result.totalPages));
+
+        if (result.totalCountIsApproximate) {
+          // Not awaited: the page is already shown. Dropped if the user changed page or filters meanwhile.
+          void queryBuilderCount(
+            Number(organization.organizationId),
+            queryFilters,
+            idsNum,
+            submittedSearchText || null,
+          )
+            .then((count) => {
+              if (requestId !== requestIdRef.current || !count.isExact) return;
+              setTotalCount(count.totalCount);
+              setTotalCountIsApproximate(false);
+              setServerTotalPages(
+                Math.max(1, Math.ceil(count.totalCount / result.pageSize)),
+              );
+            })
+            .catch((error) => {
+              console.error("Failed to fetch exact record count:", error);
+            });
+        }
       } catch (error) {
         if (requestId !== requestIdRef.current) return;
 
