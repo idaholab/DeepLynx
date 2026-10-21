@@ -1,0 +1,20 @@
+[
+  { "query": "Centrifugel Pump Model 400",   "expectedIds": [1],  "topN": 1, "category": "substitution" },
+  { "query": "Pumpping Station Alpha",       "expectedIds": [6],  "topN": 1, "category": "insertion" },
+  { "query": "Vibraton sensor",              "expectedIds": [15], "topN": 1, "category": "deletion" },
+  { "query": "lubricaton maintenance",       "expectedIds": [11], "topN": 2, "category": "deletion" },
+  { "query": "Coolling tower",               "expectedIds": [16, 17], "topN": 2, "category": "insertion" },
+  { "query": "Hydrualic Lift Table",         "expectedIds": [21], "topN": 1, "category": "transposition" },
+  { "query": "Pupm Seal Kit Inventory",      "expectedIds": [14], "topN": 1, "category": "transposition" },
+  { "query": "Thermal Imaging Camrea",       "expectedIds": [25], "topN": 1, "category": "transposition" },
+  { "query": "backup genrator",              "expectedIds": [12], "topN": 1, "category": "multi-term" },
+  { "query": "safty inspection checklist",   "expectedIds": [28], "topN": 1, "category": "multi-term" },
+  { "query": "Pressure Releif Valve",        "expectedIds": [4],  "topN": 1, "category": "multi-term" },
+  { "query": "Operator Trainnig Manual",     "expectedIds": [27], "topN": 1, "category": "multi-term" },
+  { "query": "Equipmnet",                    "expectedIds": [1, 2, 3, 4, 5, 11, 12, 18, 21, 24, 30], "topN": 12, "category": "class-name" },
+  { "query": "Facilty",                      "expectedIds": [6, 7, 8, 16, 17], "topN": 8, "category": "class-name" },
+  { "query": "Seimens",                      "expectedIds": [5, 9, 18, 24], "topN": 4, "category": "properties-text" },
+  { "query": "mechancal",                    "expectedIds": [1, 2, 10, 14], "topN": 7, "category": "tag" },
+  { "query": "pmp",                          "expectedIds": [1, 2, 6, 7], "topN": 12, "category": "short-term" },
+  { "query": "Centrifgal Pmp Modle 400",     "expectedIds": [1],  "topN": 3, "category": "multi-edit" }
+]
