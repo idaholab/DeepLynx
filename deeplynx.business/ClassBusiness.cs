@@ -422,6 +422,8 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
 
+        await PublishClassEventMessage("update", currentUserId, returnedClass);
+
         return new ClassResponseDto
         {
             Id = returnedClass.Id,
