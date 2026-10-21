@@ -490,6 +490,9 @@ public class ClassBusiness : IClassBusiness
             }
         );
 
+        // delete embedding for this class
+        await PublishClassDeleteEventMessage(currentUserId, returnedClass);
+
         return true;
     }
 
@@ -567,6 +570,9 @@ public class ClassBusiness : IClassBusiness
                 DataSourceId = null,
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
+
+        // Delete class embeddings on archive
+        await PublishClassDeleteEventMessage(currentUserId, returnedClass);
 
         return true;
     }
@@ -647,6 +653,9 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             }
         );
+        
+        // Embed class when unarchived
+        await PublishClassEventMessage("create", currentUserId, returnedClass);
 
         return true;
     }
@@ -825,6 +834,9 @@ public class ClassBusiness : IClassBusiness
         };
     }
 
+    /// <summary>
+    ///     Publishes one <see cref="EmbedClassMessage"/> 
+    /// </summary>
     private Task PublishClassEventMessage(string operation, long currentUserId, Class c)
     {
         return PublishClassEventMessages(operation, currentUserId, c.OrganizationId, c.ProjectId,
@@ -833,10 +845,7 @@ public class ClassBusiness : IClassBusiness
 
     /// <summary>
     ///     Publishes one <see cref="EmbedClassMessage"/> per class. The default VLM and embedding model configs are
-    ///     resolved once for the whole batch, since every class shares the same organization, project and user.
-    ///     Skips publishing (with a warning) when a default config or required token is unavailable.
-    ///     Failures are logged rather than propagated so they never fail the class operation, and a failure
-    ///     publishing one class does not stop the rest.
+    ///     resolved once for the whole batch
     /// </summary>
     /// <param name="operation">"create" or "update".</param>
     /// <param name="currentUserId">ID of the User executing the operation. Used to resolve model tokens.</param>

@@ -1193,6 +1193,61 @@ public class ClassBusinessTests : IntegrationTestBase
         Assert.True(archivedClass.LastUpdatedAt >= beforeArchive);
     }
 
+    [Fact]
+    public async Task ArchiveClass_PublishesDeleteMessage_AndNoEmbedMessage()
+    {
+        // Arrange - no model configs set up; removing an embedding must not depend on them
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long?>(), It.IsAny<string>()))
+            .ThrowsAsync(new KeyNotFoundException("no default"));
+
+        // Act
+        var archived = await _classBusiness.ArchiveClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(archived);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<DeleteClassEmbeddingMessage>(e =>
+                e.ClassId == cid1 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(),
+            It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ArchiveClass_NotFound_DoesNotPublish()
+    {
+        // Act - class2 is already archived
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.ArchiveClass(uid, oid, pid, cid2));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ArchiveClass_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var archived = await _classBusiness.ArchiveClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(archived);
+    }
+
     #endregion
 
     #region DeleteClass Tests
@@ -1293,6 +1348,57 @@ public class ClassBusinessTests : IntegrationTestBase
         Assert.Empty(remainingRecords);
     }
 
+    [Fact]
+    public async Task DeleteClass_PublishesDeleteMessage_WithoutResolvingModelConfig()
+    {
+        // Arrange - no model configs set up; a delete must not depend on them
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long?>(), It.IsAny<string>()))
+            .ThrowsAsync(new KeyNotFoundException("no default"));
+
+        // Act
+        var deleted = await _classBusiness.DeleteClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(deleted);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<DeleteClassEmbeddingMessage>(e =>
+                e.ClassId == cid1 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(),
+            It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteClass_NotFound_DoesNotPublishDeleteMessage()
+    {
+        // Act - class3 was already deleted
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.DeleteClass(uid, oid, pid, cid3));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteClass_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var deleted = await _classBusiness.DeleteClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(deleted);
+    }
+
     #endregion
 
     #region UnarchiveClass Tests
@@ -1338,6 +1444,60 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Act & Assert - class4 belongs to pid2
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.UnarchiveClass(uid, oid, pid, cid4));
+    }
+
+    [Fact]
+    public async Task UnarchiveClass_PublishesEmbedMessageWithDefaultModelConfigs()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+
+        // Act
+        var result = await _classBusiness.UnarchiveClass(uid, oid, pid, cid2);
+
+        // Assert
+        Assert.True(result);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<EmbedClassMessage>(e =>
+                e.Operation == "create" &&
+                e.ClassId == cid2 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid &&
+                e.VlmServerUrl == "http://vlm" &&
+                e.EmbeddingServerUrl == "http://embed"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnarchiveClass_NotArchived_DoesNotPublish()
+    {
+        // Act - class1 is not archived
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.UnarchiveClass(uid, oid, pid, cid1));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnarchiveClass_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var result = await _classBusiness.UnarchiveClass(uid, oid, pid, cid2);
+
+        // Assert
+        Assert.True(result);
     }
 
     #endregion
