@@ -51,6 +51,10 @@ public class NexusWebApplicationFactory : WebApplicationFactory<Program>
         // [Auth]/[SysAdmin]/[OrgAdmin]/[ProjectAdmin] check in AuthMiddleware passes
         // automatically, so tests don't need to seed roles or permission grants.
         Environment.SetEnvironmentVariable("DISABLE_BACKEND_AUTHENTICATION", "true");
+
+        // TestSuiteFixture loads .env, which may enable search sync. Program.cs then contacts
+        // OpenSearch during startup and swallows the failure if it is unreachable, leaving no host.
+        Environment.SetEnvironmentVariable("ENABLE_SEARCH_SYNC", "false");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
