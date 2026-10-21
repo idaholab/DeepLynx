@@ -67,7 +67,7 @@ public class SearchRelevanceTests : IAsyncLifetime
 
     private SearchBusiness CreateSearchBusiness(SearchFuzzyOptions? fuzzy)
     {
-        var permissionService = new Mock<IProjectRolePermissionService>();
+        _permissionService = new Mock<IProjectRolePermissionService>();
         var sensitivityLabelService = new SensitivityLabelService(_fixture.Context);
         _adminService = new Mock<IAdminService>();
 
@@ -76,7 +76,7 @@ public class SearchRelevanceTests : IAsyncLifetime
             _fixture.Context,
             _permissionService.Object,
             sensitivityLabelService,
-            adminService.Object,
+            _adminService.Object,
             _fixture.Client,
             logger: null,
             fuzzy: fuzzy);
