@@ -6,6 +6,7 @@ using deeplynx.helpers.BigData;
 using deeplynx.helpers.Cache;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,8 @@ public class ClassBusinessTests : IntegrationTestBase
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private Mock<IRoleBusiness> _roleBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _bulkCopyUpsertExecutor = null!;
+    private Mock<IMessagePublisher> _mockMessageBus = null!;
+    private Mock<IAiModelConfigBusiness> _mockAiModelConfigBusiness = null!;
 
     public long cid1; // class IDs
     public long cid2;
@@ -82,9 +85,12 @@ public class ClassBusinessTests : IntegrationTestBase
         _roleBusiness = new Mock<IRoleBusiness>();
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
 
+        _mockMessageBus = new Mock<IMessagePublisher>();
+        _mockAiModelConfigBusiness = new Mock<IAiModelConfigBusiness>();
         _classBusiness = new ClassBusiness(
             Context, _recordBusiness.Object,
-            _relationshipBusiness.Object, _eventBusiness, _permissionService, _adminService);
+            _relationshipBusiness.Object, _eventBusiness, _permissionService, _adminService,
+            _mockMessageBus.Object, _mockAiModelConfigBusiness.Object);
 
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 
@@ -490,6 +496,143 @@ public class ClassBusinessTests : IntegrationTestBase
 
         var eventList = await Context.Events.ToListAsync();
         Assert.Empty(eventList);
+    }
+
+    private void SetupDefaultModelConfigs(bool requiresToken = false, string? token = "tok")
+    {
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "vlm"))
+            .ReturnsAsync(new AiModelConfigResponseDto.WithToken
+            {
+                ServerUrl = "http://vlm", ModelName = "vlm-model", RequiresToken = requiresToken, Token = token
+            });
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "embedding"))
+            .ReturnsAsync(new AiModelConfigResponseDto.WithToken
+            {
+                ServerUrl = "http://embed", ModelName = "embed-model", RequiresToken = requiresToken, Token = token
+            });
+    }
+
+    [Fact]
+    public async Task CreateClass_PublishesEmbedMessageWithDefaultModelConfigs()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        var dto = new CreateClassRequestDto { Name = "Event Class", Description = "Event Description" };
+
+        // Act
+        var result = await _classBusiness.CreateClass(uid, oid, pid, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<EmbedClassMessage>(e =>
+                e.Operation == "create" &&
+                e.ClassId == result.Id &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid &&
+                e.Name == "Event Class" &&
+                e.VlmServerUrl == "http://vlm" &&
+                e.VlmToken == "tok" &&
+                e.EmbeddingServerUrl == "http://embed" &&
+                e.EmbeddingModelToken == "tok"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task BulkCreateClasses_PublishesOneMessagePerClass_ResolvingConfigsOnce()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        var bulkDto = new List<CreateClassRequestDto>
+        {
+            new() { Name = "Bulk Event 1" },
+            new() { Name = "Bulk Event 2" },
+            new() { Name = "Bulk Event 3" }
+        };
+
+        // Act
+        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
+
+        // Assert
+        Assert.Equal(3, result.Count);
+        foreach (var c in result)
+        {
+            _mockMessageBus.Verify(m => m.PublishAsync(
+                It.Is<EmbedClassMessage>(e =>
+                    e.Operation == "create" &&
+                    e.ClassId == c.Id &&
+                    e.OrganizationId == oid &&
+                    e.ProjectId == pid &&
+                    e.UserId == uid &&
+                    e.Name == c.Name &&
+                    e.VlmServerUrl == "http://vlm" &&
+                    e.EmbeddingServerUrl == "http://embed"),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(3));
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "vlm"),
+            Times.Once);
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "embedding"),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task BulkCreateClasses_RequiredTokenMissing_PublishesNothing()
+    {
+        // Arrange
+        SetupDefaultModelConfigs(requiresToken: true, token: null);
+        var bulkDto = new List<CreateClassRequestDto> { new() { Name = "No Token 1" }, new() { Name = "No Token 2" } };
+
+        // Act
+        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task BulkCreateClasses_NoDefaultModelConfig_PublishesNothingAndDoesNotThrow()
+    {
+        // Arrange
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long?>(), It.IsAny<string>()))
+            .ThrowsAsync(new KeyNotFoundException("no default"));
+        var bulkDto = new List<CreateClassRequestDto> { new() { Name = "No Config 1" }, new() { Name = "No Config 2" } };
+
+        // Act
+        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task BulkCreateClasses_OnePublishFails_StillPublishesTheRest()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        _mockMessageBus
+            .SetupSequence(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"))
+            .Returns(Task.CompletedTask);
+        var bulkDto = new List<CreateClassRequestDto> { new() { Name = "Partial 1" }, new() { Name = "Partial 2" } };
+
+        // Act
+        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]

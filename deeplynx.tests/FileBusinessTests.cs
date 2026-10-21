@@ -125,7 +125,8 @@ public class FileBusinessTests : IntegrationTestBase
         _relationshipBusiness.Object,
         _eventBusiness,
         _mockPermissionService.Object,
-        _mockAdminService.Object);
+        _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object, new Mock<IAiModelConfigBusiness>().Object);
 
         var protectProvider = new EphemeralDataProtectionProvider();
         _downloadProtector = protectProvider
