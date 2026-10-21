@@ -6,7 +6,4 @@ namespace deeplynx.models;
 public class SearchSuggestionsResponseDto
 {
     public List<string> Suggestions { get; set; } = [];
-
-    // TEMP: remove after latency diagnosis
-    public Dictionary<string, long>? Timings { get; set; }
 }

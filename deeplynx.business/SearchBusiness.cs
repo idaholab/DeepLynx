@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
@@ -165,8 +164,6 @@ public class SearchBusiness : ISearchBusiness
         bool isProjectAdmin = false,
         CancellationToken cancellationToken = default)
     {
-        // TEMP: remove after latency diagnosis
-        var serverStopwatch = Stopwatch.StartNew();
         var userQuery = search.UserQuery?.Trim();
         if (string.IsNullOrWhiteSpace(userQuery) || userQuery.Length < SuggestionMinimumCharacters)
         {
@@ -178,12 +175,8 @@ public class SearchBusiness : ISearchBusiness
             throw new InvalidOperationException("Search sync is not enabled (ENABLE_SEARCH_SYNC is not 'true').");
         }
 
-        // TEMP: remove after latency diagnosis
-        var projectsStopwatch = Stopwatch.StartNew();
         var accessibleProjectIds = await ResolveAccessibleProjectIdsAsync(
             currentUserId, organizationId, isSysAdmin, isOrgAdmin, cancellationToken);
-        projectsStopwatch.Stop();
-        var projectsMs = projectsStopwatch.ElapsedMilliseconds;
         var scopedProjectIds = search.ProjectIds is { Length: > 0 }
             ? accessibleProjectIds.Intersect(search.ProjectIds).ToList()
             : accessibleProjectIds;
@@ -193,28 +186,15 @@ public class SearchBusiness : ISearchBusiness
             return new SearchSuggestionsResponseDto();
         }
 
-        // TEMP: remove after latency diagnosis
-        var adminCheckMs = 0L;
-        var bypassLabelFilter = isSysAdmin || isOrgAdmin;
-        if (!bypassLabelFilter && isProjectAdmin)
-        {
-            var adminCheckStopwatch = Stopwatch.StartNew();
-            bypassLabelFilter = await _adminService.ProjectAdminCheck(
-                currentUserId, organizationId, scopedProjectIds);
-            adminCheckStopwatch.Stop();
-            adminCheckMs = adminCheckStopwatch.ElapsedMilliseconds;
-        }
+        var bypassLabelFilter = isSysAdmin || isOrgAdmin ||
+            (isProjectAdmin && await _adminService.ProjectAdminCheck(
+                currentUserId, organizationId, scopedProjectIds));
 
-        // TEMP: remove after latency diagnosis
-        var labelsMs = 0L;
         List<long> authorizedLabelIds = [];
         if (!bypassLabelFilter)
         {
-            var labelsStopwatch = Stopwatch.StartNew();
             var authorized = await TryGetAuthorizedLabelIdsAsync(
                 currentUserId, organizationId, scopedProjectIds, cancellationToken);
-            labelsStopwatch.Stop();
-            labelsMs = labelsStopwatch.ElapsedMilliseconds;
             if (authorized is null)
             {
                 return new SearchSuggestionsResponseDto();
@@ -259,47 +239,17 @@ public class SearchBusiness : ISearchBusiness
             }
         };
 
-        // TEMP: remove after latency diagnosis
-        var openSearchStopwatch = Stopwatch.StartNew();
         var response = await _client!.SearchAsync<StringResponse>(
             _settings.IndexAlias,
             PostData.String(JsonSerializer.Serialize(body)),
             ctx: cancellationToken);
-        openSearchStopwatch.Stop();
-        var openSearchRoundTripMs = openSearchStopwatch.ElapsedMilliseconds;
 
         if (!response.Success)
         {
             throw new InvalidOperationException($"Search suggestions request failed: {response.Body ?? string.Empty}");
         }
 
-        // TEMP: remove after latency diagnosis
-        var openSearchTookMs = 0L;
-        using (var responseDocument = JsonDocument.Parse(response.Body!))
-        {
-            if (responseDocument.RootElement.TryGetProperty("took", out var tookElement) &&
-                tookElement.ValueKind == JsonValueKind.Number)
-            {
-                openSearchTookMs = tookElement.GetInt64();
-            }
-        }
-
-        var suggestions = ParseSuggestionsResponse(response.Body!);
-        // TEMP: remove after latency diagnosis
-        serverStopwatch.Stop();
-        suggestions.Timings = new Dictionary<string, long>
-        {
-            ["projectsMs"] = projectsMs,
-            ["adminCheckMs"] = adminCheckMs,
-            ["labelsMs"] = labelsMs,
-            ["openSearchRoundTripMs"] = openSearchRoundTripMs,
-            ["openSearchTookMs"] = openSearchTookMs,
-            ["serverTotalMs"] = serverStopwatch.ElapsedMilliseconds,
-            ["scopedProjectCount"] = scopedProjectIds.Count,
-            ["authorizedLabelCount"] = authorizedLabelIds.Count
-        };
-
-        return suggestions;
+        return ParseSuggestionsResponse(response.Body!);
     }
 
     /// <summary>

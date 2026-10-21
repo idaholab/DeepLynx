@@ -112,19 +112,9 @@ export async function getSearchSuggestions(
     params.append("userQuery", userQuery);
     projectIds.forEach((id) => params.append("projectIds", String(id)));
 
-    // TEMP: remove after latency diagnosis
-    const t0 = performance.now();
     const res = await api.get<SearchSuggestionsResponseDto>(
         `/organizations/${organizationId}/search/suggestions?${params.toString()}`,
     );
-
-    // TEMP: remove after latency diagnosis
-    console.log("[suggest-timing]", {
-        query: userQuery,
-        clientRoundTripMs: Math.round(performance.now() - t0),
-        ...res.data.timings,
-    });
-
     return res.data.suggestions;
 }
 
