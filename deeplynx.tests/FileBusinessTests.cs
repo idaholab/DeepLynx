@@ -57,8 +57,6 @@ public class FileBusinessTests : IntegrationTestBase
     private ObjectStorageConfigDto _osConfig = null!;
     private ITimeLimitedDataProtector _downloadProtector = null!;
     private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
-    private Mock<IMessagePublisher> _messageBus = null!;
-
     public long did; // datasource ID
     public long oid; // organization ID
     public long osid; // object storage ID
@@ -140,8 +138,6 @@ public class FileBusinessTests : IntegrationTestBase
             .Setup(x => x.CreateFileBusiness("filesystem"))
             .Returns(realFileFilesystemBusiness);
         
-        _messageBus = new Mock<IMessagePublisher>();
-
         _fileBusiness = new FileBusiness(
             Context,
             _fileBusinessFactory.Object,
@@ -153,9 +149,7 @@ public class FileBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider,
-            _messageBus.Object
-        );
+            protectProvider        );
     }
 
     protected override async Task SeedTestDataAsync()

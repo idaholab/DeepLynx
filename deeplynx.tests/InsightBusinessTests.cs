@@ -2,6 +2,7 @@ using System.Net;
 using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -19,6 +20,7 @@ public class InsightBusinessTests : IntegrationTestBase
     private Mock<IProvenanceBusiness> _mockProvenanceBusiness = null!;
     private Mock<ISensitivityLabelService> _mockSensitivityLabelService = null!;
     private Mock<ILogger<InsightBusiness>> _mockLogger = null!;
+    private Mock<IMessagePublisher> _mockMessageBus = null!;
 
     public long uid, oid, pid, dsid;
     public long recordId1, recordId2;
@@ -40,6 +42,7 @@ public class InsightBusinessTests : IntegrationTestBase
         _mockProvenanceBusiness = new Mock<IProvenanceBusiness>();
         _mockSensitivityLabelService = new Mock<ISensitivityLabelService>();
         _mockLogger = new Mock<ILogger<InsightBusiness>>();
+        _mockMessageBus = new Mock<IMessagePublisher>();
 
         _insightBusiness = new InsightBusiness(
             Context,
@@ -47,7 +50,8 @@ public class InsightBusinessTests : IntegrationTestBase
             _mockAiModelConfigBusiness.Object,
             _mockProvenanceBusiness.Object,
             _mockLogger.Object,
-            _mockSensitivityLabelService.Object);
+            _mockSensitivityLabelService.Object,
+            _mockMessageBus.Object);
     }
 
     protected override async Task SeedTestDataAsync()
@@ -86,7 +90,9 @@ public class InsightBusinessTests : IntegrationTestBase
             IsArchived = false,
             LastUpdatedAt = UnspecifiedNow(),
             LastUpdatedBy = uid,
-            Uri = "/usr/src/app/org_1/rec1.pdf"
+            Uri = "/usr/src/app/org_1/rec1.pdf",
+            FileType = "pdf",
+            FileSize = 1234
         };
         var rec2 = new datalayer.Models.Record
         {
@@ -408,6 +414,66 @@ public class InsightBusinessTests : IntegrationTestBase
         Assert.Contains("\"overwrite\":false", body.ToLowerInvariant());
     }
 
+    [Fact]
+    public async Task QueueInsightUpload_PublishesInsightUploadRequest_OnlyForAuthorizedRecords()
+    {
+        SetupDefaultConfigsForUpload(out _, out _);
+        SetupHttpSuccess();
+        _mockSensitivityLabelService
+            .Setup(s => s.FilterAuthorizedRecordIds(uid, oid, pid, It.IsAny<List<long>>(), Context))
+            .ReturnsAsync(new HashSet<long> { recordId1 });
+
+        var payload = new InsightUploadApiRequestDto
+        {
+            FileInfo =
+            [
+                new() { FileId = recordId1, FileUri = "org_1/rec1.pdf" },
+                new() { FileId = recordId2, FileUri = "org_1/rec2.pdf" }
+            ]
+        };
+
+        await _insightBusiness.QueueInsightUpload(uid, oid, pid, vlmConfigId, embeddingConfigId, payload);
+
+        _mockMessageBus.Verify(
+            m => m.PublishAsync(
+                It.Is<InsightUploadRequestDto>(r =>
+                    r.FileInfo.Count == 1 &&
+                    r.FileInfo[0].FileId == recordId1 &&
+                    r.FileInfo[0].FileUri == "/data/org_1/rec1.pdf" &&
+                    !r.Overwrite),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task QueueInsightUpload_DoesNotThrow_AndLogsError_WhenPublishFails()
+    {
+        SetupDefaultConfigsForUpload(out _, out _);
+        SetupHttpSuccess();
+        _mockSensitivityLabelService
+            .Setup(s => s.FilterAuthorizedRecordIds(uid, oid, pid, It.IsAny<List<long>>(), Context))
+            .ReturnsAsync(new HashSet<long> { recordId1 });
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<InsightUploadRequestDto>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        var payload = new InsightUploadApiRequestDto
+        {
+            FileInfo = [new() { FileId = recordId1, FileUri = "org_1/rec1.pdf" }]
+        };
+
+        await _insightBusiness.QueueInsightUpload(uid, oid, pid, vlmConfigId, embeddingConfigId, payload);
+
+        _mockLogger.Verify(
+            l => l.Log(
+                LogLevel.Error,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Failed to publish insight upload request")),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
+
     #endregion
 
     // =========================================================================
@@ -510,6 +576,28 @@ public class InsightBusinessTests : IntegrationTestBase
         sw.Stop();
 
         Assert.True(sw.ElapsedMilliseconds < 1000, "TriggerEmbedding should return immediately without awaiting background work.");
+    }
+
+    [Fact]
+    public async Task TriggerEmbedding_PublishesInsightUploadRequest()
+    {
+        SetupHttpSuccess();
+        _mockProvenanceBusiness
+            .Setup(p => p.CreateProvenanceRecord(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long?>()))
+            .ReturnsAsync(true);
+
+        var vlmCfg = MakeConfig(vlmConfigId, "vlm");
+        var embCfg = MakeConfig(embeddingConfigId, "embedding");
+
+        _insightBusiness.TriggerEmbedding(pid, recordId1, "org_1/rec1.pdf", uid, vlmCfg, embCfg);
+
+        await Task.Delay(200);
+
+        _mockMessageBus.Verify(
+            m => m.PublishAsync(
+                It.Is<InsightUploadRequestDto>(r => r.FileInfo.Count == 1 && r.FileInfo[0].FileId == recordId1),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     #endregion
