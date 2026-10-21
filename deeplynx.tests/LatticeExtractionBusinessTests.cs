@@ -1521,8 +1521,9 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
         var dlRecord = await Context.Records.FindAsync(promoted!.PromotedId!.Value);
 
         var props = System.Text.Json.Nodes.JsonNode.Parse(dlRecord!.Properties)!.AsObject();
-        Assert.Single(props);
+        Assert.Equal(2, props.Count);
         Assert.Equal(99L, props["originId"]!.GetValue<long>());
+        Assert.Equal(completeExtractionId, props["extractionId"]!.GetValue<long>());
     }
 
     [Fact]
@@ -1615,7 +1616,7 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task PromoteRecords_EmptyJsonProperties_WhenBothSourceRecordIdAndAttributesNull()
+    public async Task PromoteRecords_OnlyExtractionId_WhenBothSourceRecordIdAndAttributesNull()
     {
         var (classId, recId) = await SeedRecordForOriginIdAsync(
             completeExtractionId,
@@ -1631,7 +1632,136 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
         Context.ChangeTracker.Clear();
         var dlRecord = await Context.Records.FindAsync(promoted!.PromotedId!.Value);
 
-        Assert.Equal("{}", dlRecord!.Properties);
+        var props = System.Text.Json.Nodes.JsonNode.Parse(dlRecord!.Properties)!.AsObject();
+        Assert.Single(props);
+        Assert.Equal(completeExtractionId, props["extractionId"]!.GetValue<long>());
+    }
+
+    [Fact]
+    public async Task PromoteExtraction_CreatesExtractedFromEdge_ForNewlyCreatedRecord()
+    {
+        var extraction = await Context.Extractions.FindAsync(completeExtractionId);
+        extraction!.SourceRecordId = recordId;
+        await Context.SaveChangesAsync();
+
+        var (classId, recId) = await SeedRecordForOriginIdAsync(
+            completeExtractionId,
+            sourceRecordId: recordId,
+            attributes: null);
+
+        var edgesBefore = Context.Edges.Count();
+
+        await _business.PromoteExtraction(uid, oid, pid, completeExtractionId,
+            new PromoteExtractionRequestDto { ClassIds = [classId], RecordIds = [recId] });
+
+        _latticeCtx.ChangeTracker.Clear();
+        var promoted = _latticeCtx.ExtractionRecords.Find(recId);
+
+        Context.ChangeTracker.Clear();
+        Assert.Equal(edgesBefore + 1, Context.Edges.Count());
+
+        var relationship = Context.Relationships.Single(r => r.ProjectId == pid && r.Name == "Extracted From");
+
+        var edge = Context.Edges.Single(e =>
+            e.OriginId == recordId && e.DestinationId == promoted!.PromotedId!.Value);
+        Assert.Equal(relationship.Id, edge.RelationshipId);
+        Assert.Equal(completeExtractionId, edge.ExtractionId);
+    }
+
+    [Fact]
+    public async Task PromoteExtraction_DoesNotCreateExtractedFromEdge_ForMatchedExistingRecord()
+    {
+        var extraction = await Context.Extractions.FindAsync(completeExtractionId);
+        extraction!.SourceRecordId = recordId;
+        await Context.SaveChangesAsync();
+
+        var sc = new ExtractionClass
+        {
+            ExtractionId = completeExtractionId,
+            Name = "Military Organization",
+            OrganizationId = oid,
+            ProjectId = pid,
+            ValidationStatus = ExtractionValidationStatus.Valid,
+            OntologyClassId = cid1
+        };
+        _latticeCtx.ExtractionClasses.Add(sc);
+        await _latticeCtx.SaveChangesAsync();
+
+        var sr = new ExtractionRecord
+        {
+            ExtractionId = completeExtractionId,
+            ExtractionClassId = sc.Id,
+            Name = "Test Record",
+            OrganizationId = oid,
+            ProjectId = pid,
+            DataSourceId = dsid,
+            ValidationStatus = ExtractionValidationStatus.Valid,
+            DeeplynxRecordId = recordId,
+            Frequency = 1,
+            LlmScore = 0.9
+        };
+        _latticeCtx.ExtractionRecords.Add(sr);
+        await _latticeCtx.SaveChangesAsync();
+
+        var edgesBefore = Context.Edges.Count();
+
+        await _business.PromoteExtraction(uid, oid, pid, completeExtractionId,
+            new PromoteExtractionRequestDto { ClassIds = [sc.Id], RecordIds = [sr.Id] });
+
+        Context.ChangeTracker.Clear();
+        Assert.Equal(edgesBefore, Context.Edges.Count());
+        Assert.False(Context.Relationships.Any(r => r.ProjectId == pid && r.Name == "Extracted From"));
+    }
+
+    [Fact]
+    public async Task PromoteExtraction_DoesNotCreateExtractedFromEdge_WhenSourceRecordIdIsNull()
+    {
+        var (classId, recId) = await SeedRecordForOriginIdAsync(
+            completeExtractionId,
+            sourceRecordId: null,
+            attributes: null);
+
+        var edgesBefore = Context.Edges.Count();
+
+        await _business.PromoteExtraction(uid, oid, pid, completeExtractionId,
+            new PromoteExtractionRequestDto { ClassIds = [classId], RecordIds = [recId] });
+
+        Context.ChangeTracker.Clear();
+        Assert.Equal(edgesBefore, Context.Edges.Count());
+        Assert.False(Context.Relationships.Any(r => r.ProjectId == pid && r.Name == "Extracted From"));
+    }
+
+    [Fact]
+    public async Task PromoteExtraction_DoesNotDuplicateExtractedFromEdgeOrRelationship_OnSecondPromotionRound()
+    {
+        var extraction = await Context.Extractions.FindAsync(completeExtractionId);
+        extraction!.SourceRecordId = recordId;
+        await Context.SaveChangesAsync();
+
+        // Seed two staged records up front so the extraction remains PartiallyPromoted
+        // after only the first is promoted, allowing a second promotion round.
+        var (classId1, recId1) = await SeedRecordForOriginIdAsync(
+            completeExtractionId, sourceRecordId: recordId, attributes: null);
+        var (classId2, recId2) = await SeedRecordForOriginIdAsync(
+            completeExtractionId, sourceRecordId: recordId, attributes: null);
+
+        await _business.PromoteExtraction(uid, oid, pid, completeExtractionId,
+            new PromoteExtractionRequestDto { ClassIds = [classId1], RecordIds = [recId1] });
+
+        Context.ChangeTracker.Clear();
+        var relationshipsAfterFirstRound = Context.Relationships.Count(r => r.ProjectId == pid && r.Name == "Extracted From");
+        Assert.Equal(1, relationshipsAfterFirstRound);
+        var edgesAfterFirstRound = Context.Edges.Count();
+
+        var extractionAfterFirstRound = await Context.Extractions.FindAsync(completeExtractionId);
+        Assert.Equal(ExtractionStatus.PartiallyPromoted, extractionAfterFirstRound!.Status);
+
+        await _business.PromoteExtraction(uid, oid, pid, completeExtractionId,
+            new PromoteExtractionRequestDto { ClassIds = [classId2], RecordIds = [recId2] });
+
+        Context.ChangeTracker.Clear();
+        Assert.Equal(1, Context.Relationships.Count(r => r.ProjectId == pid && r.Name == "Extracted From"));
+        Assert.Equal(edgesAfterFirstRound + 1, Context.Edges.Count());
     }
 
     #endregion
