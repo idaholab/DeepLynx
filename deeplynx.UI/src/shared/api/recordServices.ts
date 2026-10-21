@@ -3,6 +3,7 @@
 
 import {
   CreateRecordRequestDto,
+  OrganizationRecordSearchRequestDto,
   RecordSearchRequestDto,
   UpdateRecordRequestDto,
 } from "@/shared/types/requestDTOs";
@@ -11,6 +12,7 @@ import {
   PaginatedResponse,
   RecordResponseDto,
   RelatedRecordsResponseDto,
+  SearchRecordSearchResponseDto,
 } from "@/shared/types/responseDTOs";
 import { GraphResponse, RecordTagLinkDto } from "@/shared/types/types";
 import api from "@/core/api/api";
@@ -105,6 +107,44 @@ export async function searchRecords(
     return res.data;
   } catch (error) {
     console.error("Error searching records:", error);
+    throw error;
+  }
+}
+
+/**
+ * Search records across an organization's accessible projects via OpenSearch.
+ * @param organizationId - The ID of the organization
+ * @param dto - The search parameters; project scope is intersected with the caller's access server-side
+ * @param options - Pagination details (1-based pageNumber)
+ * @returns Promise with the paginated search results and optional facet counts
+ */
+export async function searchOrganizationRecords(
+  organizationId: number,
+  dto: OrganizationRecordSearchRequestDto,
+  options: SearchRecordsOptions = {},
+): Promise<SearchRecordSearchResponseDto> {
+  const { pageNumber = 1, pageSize = 25 } = options;
+
+  try {
+    const params = new URLSearchParams();
+    if (dto.userQuery?.trim()) params.append("userQuery", dto.userQuery.trim());
+    dto.projectIds?.forEach((id) => params.append("projectIds", String(id)));
+    dto.classIds?.forEach((id) => params.append("classIds", String(id)));
+    dto.tagIds?.forEach((id) => params.append("tagIds", String(id)));
+    if (dto.fileType) params.append("fileType", dto.fileType);
+    if (dto.includeArchived !== undefined) params.append("includeArchived", String(dto.includeArchived));
+    if (dto.includeFacets !== undefined) params.append("includeFacets", String(dto.includeFacets));
+    if (dto.sortField) params.append("sortField", dto.sortField);
+    if (dto.sortDescending !== undefined) params.append("sortDescending", String(dto.sortDescending));
+    params.append("pageNumber", String(pageNumber));
+    params.append("pageSize", String(pageSize));
+
+    const res = await api.get<SearchRecordSearchResponseDto>(
+      `/organizations/${organizationId}/search/records?${params.toString()}`,
+    );
+    return res.data;
+  } catch (error) {
+    console.error("Error searching organization records:", error);
     throw error;
   }
 }

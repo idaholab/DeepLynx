@@ -1,4 +1,5 @@
 import { TagResponseDto } from "@/shared/types/responseDTOs";
+import { getSnippetCuts, splitHighlightSegments } from "./highlightSegments";
 
 /**
  * Escapes special RegExp metacharacters in a string so it can be safely
@@ -60,6 +61,46 @@ export function getHighlightedContent(
       ) : (
         part
       ),
+    ),
+  };
+}
+
+/**
+ * Renders a server-highlighted string (match markers from OpenSearch) as text and styled
+ * <mark> elements. Returns null when there is no server highlight so callers can fall back
+ * to getHighlightedContent. Text is only ever rendered as React text nodes, never as HTML.
+ *
+ * Pass `fullText` for snippet fields (description): when the highlighted text is only part of
+ * it, ellipses are added at the cut edges.
+ */
+export function getServerHighlightedContent(
+  highlighted: string | null | undefined,
+  fullText?: string | null,
+): { content: React.ReactNode; matched: boolean } | null {
+  if (!highlighted) return null;
+
+  const segments = splitHighlightSegments(highlighted);
+  const cuts = getSnippetCuts(segments, fullText);
+  const body = segments.map((segment, index) =>
+      segment.matched ? (
+        <mark
+          key={`${segment.text}-${index}`}
+          className="rounded bg-warning px-1 text-warning-content"
+        >
+          {segment.text}
+        </mark>
+      ) : (
+        segment.text
+      ),
+    );
+  return {
+    matched: segments.some((segment) => segment.matched),
+    content: (
+      <>
+        {cuts.leading ? "\u2026" : null}
+        {body}
+        {cuts.trailing ? "\u2026" : null}
+      </>
     ),
   };
 }
