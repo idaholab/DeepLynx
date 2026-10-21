@@ -7,7 +7,7 @@ namespace deeplynx.models;
 ///     Message emitted when a relationship is created or updated. Carries the default AI model
 ///     configuration so consumers (e.g. Insight) can embed the relationship.
 /// </summary>
-public class RelationshipEventMessage : AiModelConfigDto
+public class EmbedRelationshipMessage : AiModelConfigDto
 {
     /// <summary>The operation that triggered the event: "create" or "update".</summary>
     [Required] [JsonPropertyName("operation")] public string Operation { get; set; } = null!;
