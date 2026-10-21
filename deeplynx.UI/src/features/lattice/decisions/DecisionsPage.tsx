@@ -1236,7 +1236,6 @@ export default function LatticeDecisionsPage() {
     extractionPageSize,
     setExtractionPage,
     t.translations.LATTICE_FAILED_LOAD_EXTRACTIONS,
-    router,
   ]);
 
   useEffect(() => {

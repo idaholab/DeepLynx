@@ -6,7 +6,7 @@
 // call sites outside loaders — e.g. src/app/(home)/page.tsx and next-auth/react's
 // internal actions.js — where Next allowed a throw-based redirect/notFound with no
 // router context available. A hard navigation is the closest safe equivalent here.
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import {
   useLocation,
   useNavigate,
@@ -45,7 +45,10 @@ export function useRouter() {
     window.location.reload();
   }, []);
 
-  return { push, replace, back, forward, prefetch, refresh };
+  return useMemo(
+    () => ({ push, replace, back, forward, prefetch, refresh }),
+    [push, replace, back, forward, prefetch, refresh],
+  );
 }
 
 export function usePathname(): string {

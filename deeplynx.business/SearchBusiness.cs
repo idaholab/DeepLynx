@@ -98,8 +98,15 @@ public class SearchBusiness : ISearchBusiness
         List<long> authorizedLabelIds = [];
         if (!bypassLabelFilter)
         {
-            authorizedLabelIds = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
-                currentUserId, organizationId, scopedProjectIds.ToArray(), "read record");
+            var authorized = await TryGetAuthorizedLabelIdsAsync(
+                currentUserId, organizationId, scopedProjectIds, cancellationToken);
+            if (authorized is null)
+            {
+                // Return zero results rather than unfiltered results
+                return new SearchRecordSearchResponseDto { Results = EmptyPage(paginated) };
+            }
+
+            authorizedLabelIds = authorized;
         }
 
         var pageSize = paginated.PageSize < 0 ? MaxFromPlusSize : paginated.PageSize;
@@ -144,6 +151,31 @@ public class SearchBusiness : ISearchBusiness
             Results = ParseResponse(response.Body!, paginated.PageNumber, pageSize),
             Facets = search.IncludeFacets ? ParseFacets(response.Body!) : null
         };
+    }
+
+    /// <summary>
+    /// Resolves the user's authorized sensitivity labels. Returns null if the lookup fails,
+    /// so the caller can fail closed instead of returning unfiltered results.
+    /// </summary>
+    private async Task<List<long>?> TryGetAuthorizedLabelIdsAsync(
+        long currentUserId, long organizationId, List<long> scopedProjectIds, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
+                currentUserId, organizationId, scopedProjectIds.ToArray(), "read record", cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Throw on DB-level failure
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                ex, "Sensitivity label authorization lookup failed for user {UserId}.", currentUserId);
+            return null;
+        }
     }
 
     private async Task<List<long>> ResolveAccessibleProjectIdsAsync(
@@ -333,6 +365,7 @@ public class SearchBusiness : ISearchBusiness
                 @bool = new
                 {
                     must = new object[] { BuildFreeTextMustClause(userQuery, fuzzy) },
+
                     should = new object[]
                     {
                         new
@@ -354,6 +387,23 @@ public class SearchBusiness : ISearchBusiness
 
         return new { @bool = new { filter = filters } };
     }
+
+    /// <summary>
+    /// The free-text match clause shared between the hits query and every facet aggregation's
+    /// own re-filter, so a document counted as a hit is always counted in facet buckets too.
+    /// </summary>
+    private static object BuildUserQueryMatch(string userQuery) => new
+    {
+        multi_match = new
+        {
+            query = userQuery,
+            type = "best_fields",
+            tie_breaker = TieBreaker,
+            @operator = "or",
+            minimum_should_match = MinimumShouldMatch,
+            fields = MatchFields
+        }
+    };
 
     /// <summary>
     /// Resolves <see cref="SearchRecordRequestDto.SortField"/> to an OpenSearch sort clause.

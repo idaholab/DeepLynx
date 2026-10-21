@@ -31,8 +31,7 @@ public class FileBusiness : IFileControllerBusiness
     private readonly ILogger<FileBusiness> _logger;
     private readonly IEventBusiness _eventBusiness;
     private readonly ITimeLimitedDataProtector _downloadProtector;
-    private readonly IMessagePublisher _messageBus;
-    
+
     // NOTE: Chunked upload methods currently only support filesystem storage.
     // When Azure/S3 chunked uploads are needed, refactor these methods to 
     // delegate to storage-specific implementations (IFileBusiness interface).
@@ -47,8 +46,7 @@ public class FileBusiness : IFileControllerBusiness
         IObjectStorageBusiness objectStorageBusiness,
         ILogger<FileBusiness> logger,
         IEventBusiness eventBusiness,
-        IDataProtectionProvider dataProtectionProvider,
-        IMessagePublisher messageBus)
+        IDataProtectionProvider dataProtectionProvider)
     {
         _context = context;
         _factory = factory;
@@ -63,7 +61,6 @@ public class FileBusiness : IFileControllerBusiness
         _downloadProtector = dataProtectionProvider
             .CreateProtector(RecordUrlHelper.DownloadProtector)
             .ToTimeLimitedDataProtector();
-        _messageBus = messageBus;
 
         var chunkSizeStr = Environment.GetEnvironmentVariable("RECOMMENDED_CHUNK_SIZE")
                            ?? throw new InvalidOperationException(
@@ -204,30 +201,6 @@ public class FileBusiness : IFileControllerBusiness
 
         await InvalidateProjectStorageSizeCache(projectId);
         await InvalidateFileCountCaches(organizationId, projectId);
-        
-        // emit uploadFile event
-        try
-        {
-            await _messageBus.PublishAsync(new FileUploadEvent
-            {
-                OrganizationId = organizationId,
-                ProjectId = projectId,
-                RecordId = createdRecord.Id,
-                DataSourceId = createdRecord.DataSourceId,
-                ObjectStorageId = objectStorage.Id,
-                FileName = file.FileName,
-                FileType = fileType,
-                FileSize = fileSize,
-                Uri = createdRecord.Uri,
-                EmbeddingRequested = embed,
-                UploadedBy = currentUserId,
-                OccurredAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            });
-        }
-        catch (Exception error)
-        {
-            _logger.LogError($"{error}: Failed to invoke file upload event for record: {createdRecord.Id}");
-        }
 
         return createdRecord;
     }
@@ -292,7 +265,7 @@ public class FileBusiness : IFileControllerBusiness
             ? JsonNode.Parse(properties)!.AsObject()
             : new JsonObject();
         updatedProperties["fileType"] = Path.GetExtension(file.FileName).TrimStart('.').ToLower();
-        
+
         var metadataProperties = metadata?.Properties ?? new JsonObject();
         foreach (var kvp in metadataProperties.ToList())
         {
@@ -333,6 +306,7 @@ public class FileBusiness : IFileControllerBusiness
         var updatedRecord = await _recordBusiness.UpdateRecord(currentUserId, organizationId, projectId, recordId,
             updateRecordRequest);
 
+        // embedding happens automatically on updated to prevent stale embeddings
         if (record.Embedded)
         {
             var vlmConfig =
@@ -416,7 +390,8 @@ public class FileBusiness : IFileControllerBusiness
         var objectStorage = await _objectStorageBusiness.GetDecryptedObjectStorage(record.ObjectStorageId.Value);
         var fileBusiness = _factory.CreateFileBusiness(objectStorage.Type);
 
-        var dto = new RecordResponseDto{
+        var dto = new RecordResponseDto
+        {
             Uri = record.Uri,
             Name = record.Name,
         };
@@ -637,7 +612,7 @@ public class FileBusiness : IFileControllerBusiness
 
         var uri = await fileBusiness.CompleteUpload(organizationId, projectId, realDataSourceId,
             objectStorage.Config, request, guid);
-        
+
         //TODO: (https://nstinl.atlassian-us-gov-mod.net/browse/DL-3230) Add the file content hash calculation back
         // when we have a background job runner that will reliably do this for large files (50gb+)
 
@@ -733,7 +708,7 @@ public class FileBusiness : IFileControllerBusiness
 
         var uri = await fileBusiness.CompleteUpload(organizationId, projectId, record.DataSourceId,
             objectStorage.Config, request, guid);
-        
+
         //TODO: (https://nstinl.atlassian-us-gov-mod.net/browse/DL-3230) Add the file content hash calculation back
         // when we have a background job runner that will reliably do this for large files (50gb+)
 
@@ -788,6 +763,7 @@ public class FileBusiness : IFileControllerBusiness
         var updatedRecord = await _recordBusiness.UpdateRecord(currentUserId, organizationId, projectId, recordId,
             updateRecordRequest);
 
+        // embedding happens automatically on updated to prevent stale embeddings
         if (record.Embedded)
         {
             var vlmConfig =

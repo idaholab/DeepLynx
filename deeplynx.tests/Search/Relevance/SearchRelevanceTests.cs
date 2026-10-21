@@ -7,6 +7,7 @@ using deeplynx.helpers;
 using deeplynx.helpers.Search;
 using deeplynx.interfaces;
 using deeplynx.models;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using OpenSearch.Net;
 using Xunit.Abstractions;
@@ -40,8 +41,12 @@ public class SearchRelevanceTests : IAsyncLifetime
     private List<RelevanceQuery> _queries = null!;
     private List<RelevanceQuery> _misspelledQueries = null!;
     private SearchBusiness _searchBusiness = null!;
+    private Mock<IProjectRolePermissionService> _permissionService = null!;
+    private Mock<IAdminService> _adminService = null!;
     private long _organizationId;
     private long _projectId;
+    private Dictionary<string, long> _classIdByName = null!;
+    private Dictionary<string, long> _tagIdByName = null!;
 
     public SearchRelevanceTests(OpenSearchRelevanceFixture fixture, ITestOutputHelper output)
     {
@@ -64,17 +69,18 @@ public class SearchRelevanceTests : IAsyncLifetime
     {
         var permissionService = new Mock<IProjectRolePermissionService>();
         var sensitivityLabelService = new SensitivityLabelService(_fixture.Context);
-        var adminService = new Mock<IAdminService>();
+        _adminService = new Mock<IAdminService>();
 
         return new SearchBusiness(
             _fixture.Settings,
             _fixture.Context,
-            permissionService.Object,
+            _permissionService.Object,
             sensitivityLabelService,
             adminService.Object,
             _fixture.Client,
             logger: null,
             fuzzy: fuzzy);
+
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -131,6 +137,7 @@ public class SearchRelevanceTests : IAsyncLifetime
             classNamesById[className] = cls;
         }
         await _fixture.Context.SaveChangesAsync();
+        _classIdByName = classNamesById.ToDictionary(kv => kv.Key, kv => kv.Value.Id);
 
         var tagsByName = new Dictionary<string, Tag>();
         foreach (var tagName in _corpus.SelectMany(c => c.Tags).Distinct())
@@ -140,11 +147,15 @@ public class SearchRelevanceTests : IAsyncLifetime
             tagsByName[tagName] = tag;
         }
         await _fixture.Context.SaveChangesAsync();
+        _tagIdByName = tagsByName.ToDictionary(kv => kv.Key, kv => kv.Value.Id);
 
         var records = new List<Record>();
         var idMap = new Dictionary<int, long>();
         foreach (var item in _corpus)
         {
+            // Backdate corpus id 20 to filter based on LastUpdatedFrom/To. All others stay at "now".
+            var lastUpdatedAt = item.Id == 20 ? now.AddDays(-90) : now;
+
             var record = new Record
             {
                 OriginalId = item.Id.ToString(),
@@ -155,7 +166,7 @@ public class SearchRelevanceTests : IAsyncLifetime
                 DataSourceId = dataSource.Id,
                 ProjectId = _projectId,
                 OrganizationId = _organizationId,
-                LastUpdatedAt = now,
+                LastUpdatedAt = lastUpdatedAt,
                 IsArchived = false
             };
             foreach (var tagName in item.Tags)
@@ -375,6 +386,294 @@ public class SearchRelevanceTests : IAsyncLifetime
         var recencyOrder = recencyResult.Results.Items.Select(i => i.Id).ToList();
 
         Assert.NotEqual(relevanceOrder, recencyOrder);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_ZeroResultQuery_ReturnsNoHits()
+    {
+        // Nothing in the corpus matches this made-up term; `minimum_should_match = "3<75%"`
+        // must not loosen enough to return unrelated records for a term that matches nothing.
+        var topIds = await SearchTopIdsAsync("xenocryst thermowidget zyzzyx", 10);
+
+        Assert.Empty(topIds);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_StopWordOnlyQuery_DoesNotReturnEntireCorpus()
+    {
+        // A query of only common stop words should not degrade into "match everything".
+        var topIds = await SearchTopIdsAsync("the a of", _corpus.Count);
+
+        Assert.True(topIds.Count < _corpus.Count,
+            $"expected a stop-word-only query to return fewer than the full corpus ({_corpus.Count}), got {topIds.Count}");
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_PropertiesTextOnlyMatch_FindsRecordByPropertyValueAlone()
+    {
+        // "Yokogawa" (id 13's manufacturer) appears only inside properties, so a hit here proves the
+        // properties_text field is actually searched, not just name/description.
+        var expectedRecordId = _corpusIdToRecordId[13];
+
+        var topIds = await SearchTopIdsAsync("Yokogawa", 5);
+
+        Assert.Contains(expectedRecordId, topIds);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_PluralQuery_MatchesSingularNameViaEnglishStemming()
+    {
+        // Corpus id 3 is named "Heat Exchanger Unit 12" (singular "exchanger"); searching the
+        // plural form should still surface it, not just an exact/substring match on `name`.
+        var expectedRecordId = _corpusIdToRecordId[3];
+
+        var topIds = await SearchTopIdsAsync("heat exchangers", 5);
+
+        Assert.Contains(expectedRecordId, topIds);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_ExactPhraseQuery_OutranksSameTermsOutOfOrder()
+    {
+        // "Backup Water Pump Assembly" (id 2) and "Backup Generator Unit" (id 12) both match individual words 
+        // of this query via the best_fields multi_match, but only id 2 matches the query as a contiguous phrase. 
+        // This must put the exact-phrase record ahead of the merely word-overlapping one.
+        var expectedTopRecordId = _corpusIdToRecordId[2];
+
+        var topIds = await SearchTopIdsAsync("Backup Water Pump", 5);
+
+        Assert.NotEmpty(topIds);
+        Assert.Equal(expectedTopRecordId, topIds[0]);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_ClassFilterCombinedWithQuery_NarrowsWithoutBreakingRanking()
+    {
+        // "pumps" alone matches records across multiple classes. Scoping to class "Equipment" must remove
+        // every non-Equipment hit while keeping the remaining Equipment hits relevance-ordered.
+        _permissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(0, "read", "record"))
+            .ReturnsAsync(new List<long> { _projectId });
+
+        var equipmentClassId = _classIdByName["Equipment"];
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId,
+            new SearchRecordRequestDto { UserQuery = "pumps", ClassIds = new[] { equipmentClassId } },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 20 },
+            isSysAdmin: true);
+
+        Assert.NotEmpty(result.Results.Items);
+        Assert.All(result.Results.Items, item => Assert.Equal(equipmentClassId, item.ClassId));
+
+        // Score order must still be descending within the filtered set.
+        var scores = result.Results.Items.Select(i => i.Score ?? 0).ToList();
+        Assert.Equal(scores.OrderDescending(), scores);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_TagFilterCombinedWithQuery_OnlyReturnsTaggedRecords()
+    {
+        // "pumps" matches both tagged and untagged records; scoping to the "spare" tag must
+        // only return records that actually carry it.
+        _permissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(0, "read", "record"))
+            .ReturnsAsync(new List<long> { _projectId });
+
+        var spareTagId = _tagIdByName["spare"];
+        var expectedIds = new[] { 2, 14, 26, 30 }.Select(id => _corpusIdToRecordId[id]).ToHashSet();
+
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId,
+            new SearchRecordRequestDto { UserQuery = "pumps", TagIds = new[] { spareTagId } },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 20 },
+            isSysAdmin: true);
+
+        Assert.NotEmpty(result.Results.Items);
+        Assert.All(result.Results.Items, item => Assert.Contains(expectedIds, id => id == item.Id));
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_DateRangeFilterCombinedWithQuery_ExcludesRecordsOutsideRange()
+    {
+        // Corpus id 20 ("Maintenance Work Order 2055") is seeded 90 days in the past while every other record is 
+        // seeded "now". A LastUpdatedFrom of 7 days ago combined with the "maintenance" query must exclude id 20 
+        // while still matching id 19, which is otherwise an equally good text match seeded at "now".
+        _permissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(0, "read", "record"))
+            .ReturnsAsync(new List<long> { _projectId });
+
+        var excludedRecordId = _corpusIdToRecordId[20];
+        var retainedRecordId = _corpusIdToRecordId[19];
+
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId,
+            new SearchRecordRequestDto { UserQuery = "maintenance", LastUpdatedFrom = DateTime.UtcNow.AddDays(-7) },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 20 },
+            isSysAdmin: true);
+
+        var resultIds = result.Results.Items.Select(i => i.Id).ToList();
+        Assert.DoesNotContain(excludedRecordId, resultIds);
+        Assert.Contains(retainedRecordId, resultIds);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_FacetsRequestedFilterOnly_CountsMatchFilteredHitsAgainstRealOpenSearch()
+    {
+        // Exercises the real aggregation shape against actual OpenSearch.
+        _permissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(0, "read", "record"))
+            .ReturnsAsync(new List<long> { _projectId });
+
+        var equipmentClassId = _classIdByName["Equipment"];
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId,
+            new SearchRecordRequestDto { ClassIds = new[] { equipmentClassId }, IncludeFacets = true },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 20 },
+            isSysAdmin: true);
+
+        Assert.NotNull(result.Facets);
+
+        // archived_facet's own dimension is not excluded from itself by IncludeArchived (it has
+        // no corresponding optional filter key here), so it reports both buckets across the
+        // whole class-filtered set, independent of the hits page.
+        var totalFacetedArchived = result.Facets!.IsArchived.Sum(b => b.Count);
+        Assert.Equal(result.Results.TotalCount, totalFacetedArchived);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_FacetAggregation_TextQueryMatchesHitsExactly()
+    {
+        // "pump" must produce the same total document count on both the hits side and the
+        // archived_facet side (summed across its buckets) for an identical query.
+        _permissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(0, "read", "record"))
+            .ReturnsAsync(new List<long> { _projectId });
+
+        var result = await _searchBusiness.SearchRecords(
+            0, _organizationId,
+            new SearchRecordRequestDto { UserQuery = "pump", IncludeFacets = true },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 20 },
+            isSysAdmin: true);
+
+        Assert.NotNull(result.Facets);
+        Assert.True(result.Results.TotalCount > 0, "expected the hits query to match records");
+
+        var totalFacetedArchived = result.Facets!.IsArchived.Sum(b => b.Count);
+        Assert.Equal(result.Results.TotalCount, totalFacetedArchived);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_NonAdminWithLabelGrant_SeesLabeledRecord_ViaRealOpenSearchLabelFilter()
+    {
+        // This test runs as a non-admin so the label_count and label_ids is proven to work end-to-end.
+        var user = new User { Name = "Relevance Label User", Email = $"relevance_label_{Guid.NewGuid():N}@example.com", IsArchived = false };
+        _fixture.Context.Users.Add(user);
+        await _fixture.Context.SaveChangesAsync();
+
+        var label = new SensitivityLabel
+        {
+            Name = $"Relevance Label {Guid.NewGuid():N}",
+            OrganizationId = _organizationId,
+            ProjectId = _projectId,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            IsArchived = false
+        };
+        _fixture.Context.SensitivityLabels.Add(label);
+        await _fixture.Context.SaveChangesAsync();
+
+        // Label record id 1 ("Centrifugal Pump Model 400"); leave id 2 ("Backup Water Pump
+        // Assembly") unlabeled so an unauthorized grant can be told apart from "no labels exist".
+        var labeledRecordId = _corpusIdToRecordId[1];
+        var unlabeledRecordId = _corpusIdToRecordId[2];
+        var labeledRecord = await _fixture.Context.Records.FindAsync(labeledRecordId);
+        labeledRecord!.Labels.Add(label);
+        await _fixture.Context.SaveChangesAsync();
+
+        await IndexCorpusAsync(new List<long> { labeledRecordId });
+
+        var readAction = await _fixture.Context.SensitivityLabelPermissionActions.FirstAsync(a => a.Name == "read record");
+        _fixture.Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
+        {
+            UserId = user.Id,
+            LabelId = label.Id,
+            LabelPermissionId = readAction.Id,
+            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        });
+        await _fixture.Context.SaveChangesAsync();
+
+        _permissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(user.Id, "read", "record"))
+            .ReturnsAsync(new List<long> { _projectId });
+
+        var result = await _searchBusiness.SearchRecords(
+            user.Id, _organizationId,
+            new SearchRecordRequestDto { UserQuery = "pump" },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 20 });
+
+        var resultIds = result.Results.Items.Select(i => i.Id).ToList();
+        Assert.Contains(labeledRecordId, resultIds);
+        Assert.Contains(unlabeledRecordId, resultIds);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_NonAdminWithoutLabelGrant_CannotSeeLabeledRecord_ViaRealOpenSearchLabelFilter()
+    {
+        // Mirror of the grant test above, with no grant issued: proves the real OpenSearch
+        // terms_set clause actually excludes the labeled record, not just that a grant makes it visible.
+        var user = new User { Name = "Relevance No-Label User", Email = $"relevance_nolabel_{Guid.NewGuid():N}@example.com", IsArchived = false };
+        _fixture.Context.Users.Add(user);
+        await _fixture.Context.SaveChangesAsync();
+
+        var label = new SensitivityLabel
+        {
+            Name = $"Relevance Label {Guid.NewGuid():N}",
+            OrganizationId = _organizationId,
+            ProjectId = _projectId,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            IsArchived = false
+        };
+        _fixture.Context.SensitivityLabels.Add(label);
+        await _fixture.Context.SaveChangesAsync();
+
+        var labeledRecordId = _corpusIdToRecordId[1];
+        var unlabeledRecordId = _corpusIdToRecordId[2];
+        var labeledRecord = await _fixture.Context.Records.FindAsync(labeledRecordId);
+        labeledRecord!.Labels.Add(label);
+        await _fixture.Context.SaveChangesAsync();
+
+        await IndexCorpusAsync(new List<long> { labeledRecordId });
+
+        _permissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(user.Id, "read", "record"))
+            .ReturnsAsync(new List<long> { _projectId });
+
+        var result = await _searchBusiness.SearchRecords(
+            user.Id, _organizationId,
+            new SearchRecordRequestDto { UserQuery = "pump" },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 20 });
+
+        var resultIds = result.Results.Items.Select(i => i.Id).ToList();
+        Assert.DoesNotContain(labeledRecordId, resultIds);
+        Assert.Contains(unlabeledRecordId, resultIds);
+    }
+
+    [Fact]
+    public async Task RelevanceSuite_SecondPage_ContinuesScoreOrderWithStableIdTiebreak()
+    {
+        // "Equipment" matches a dozen records, fetching two pages of 5 and comparing to a single page of 10 
+        // proves paging doesn't disturb the score descending, id ascending ordering at a page boundary.
+        var fullPage = await SearchTopIdsAsync("Equipment", 10);
+
+        var page1 = await _searchBusiness.SearchRecords(
+            0, _organizationId, new SearchRecordRequestDto { UserQuery = "Equipment" },
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 5 }, isSysAdmin: true);
+        var page2 = await _searchBusiness.SearchRecords(
+            0, _organizationId, new SearchRecordRequestDto { UserQuery = "Equipment" },
+            new PaginatedRequestDto { PageNumber = 2, PageSize = 5 }, isSysAdmin: true);
+
+        var paged = page1.Results.Items.Concat(page2.Results.Items).Select(i => i.Id).ToList();
+
+        Assert.Equal(fullPage, paged);
     }
 
     [Fact]
