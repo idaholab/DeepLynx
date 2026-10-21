@@ -83,6 +83,34 @@ record's property values).
 Results sort by `_score desc, id asc` by default whenever `UserQuery` is set;
 an explicit `SortField` of `name`, `id`, or `last_updated_at` overrides this.
 
+### Typo tolerance
+
+Free-text search tolerates minor typos and transpositions (`Hydrualic`, `Seimens`-style swaps,
+a dropped or doubled letter). `BuildFreeTextMustClause` in `SearchBusiness.cs` wraps the exact
+`multi_match` as `bool.should[exact, fuzzyOnly]`, where `fuzzyOnly` is a fuzzy `multi_match`
+that excludes anything the exact clause already matches. Exact matches therefore keep their
+original scores, and fuzzy only adds records that would otherwise be missed, boosted below 1.
+Facet aggregations use the same clause, so facet counts match the hits.
+
+Settings live in `SearchFuzzyOptions.Default` (`deeplynx.business/SearchFuzzyOptions.cs`):
+`AUTO:4,8` fuzziness, `prefix_length` 1, transpositions on, boost 0.5, fields `name`,
+`description` and `class_name`. It is query-time only, so no mapping change or reindex is
+needed to enable or roll it back.
+
+Known limitations, by design:
+
+- `original_id` and `properties_text` are not fuzzed. Serial numbers and codes such as
+  `FT-4001` and `FT-4002` are one edit apart but are different records, so a typo in a
+  property value (for example a manufacturer name) is not corrected.
+- Terms of 3 characters or fewer are never fuzzed, and 4 to 7 character terms allow one edit.
+- Tags are `keyword` fields, so a misspelled tag name does not match.
+
+Add misspelled queries to `deeplynx.tests/Search/Relevance/misspelled-queries.json` in the same
+shape as `queries.json`, plus a `category`. Categories `short-term`, `multi-edit` and
+`properties-text` are reported but not asserted. Locked thresholds (2026-10-19, 30-record
+corpus, 15 asserted single-edit queries): hit@N 100% and MRR 1.00 measured, asserted at 95% and
+0.95. Correctly spelled queries must keep the same top-1 result and MRR with fuzzy on and off.
+
 ### Running the relevance suite
 
 The relevance and performance tests run against a real OpenSearch container
