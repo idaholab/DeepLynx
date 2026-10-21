@@ -459,6 +459,101 @@ public class SearchBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task SearchRecords_WithUserQuery_AddsSentinelHighlightBlock()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pump" });
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var highlight = document.RootElement.GetProperty("highlight");
+        Assert.Equal("\uE000", highlight.GetProperty("pre_tags")[0].GetString());
+        Assert.Equal("\uE001", highlight.GetProperty("post_tags")[0].GetString());
+        Assert.Equal(0, highlight.GetProperty("number_of_fragments").GetInt32());
+        Assert.False(highlight.GetProperty("require_field_match").GetBoolean());
+        Assert.True(highlight.TryGetProperty("max_analyzer_offset", out _));
+        var fields = highlight.GetProperty("fields");
+        Assert.Equal(
+            new[] { "class_name", "description", "name" },
+            fields.EnumerateObject().Select(f => f.Name).OrderBy(n => n).ToList());
+        var description = fields.GetProperty("description");
+        Assert.Equal(1, description.GetProperty("number_of_fragments").GetInt32());
+        Assert.True(description.GetProperty("fragment_size").GetInt32() > 0);
+        Assert.False(fields.GetProperty("name").TryGetProperty("number_of_fragments", out _));
+    }
+
+    [Fact]
+    public async Task SearchRecords_NoUserQuery_OmitsHighlightBlock()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "  " });
+
+        Assert.DoesNotContain("\"highlight\"", body);
+    }
+
+    private string HitJson(string name, string description, string? highlightJson)
+        => $@"{{
+            ""hits"": {{ ""total"": {{ ""value"": 1 }}, ""hits"": [ {{
+                ""_source"": {{
+                    ""id"": 7, ""name"": {System.Text.Json.JsonSerializer.Serialize(name)},
+                    ""description"": {System.Text.Json.JsonSerializer.Serialize(description)},
+                    ""class_name"": ""Equipment"", ""project_id"": {pid}, ""project_name"": ""P"",
+                    ""organization_id"": {organizationId}, ""tags"": [], ""labels"": [],
+                    ""last_updated_at"": ""2026-01-01T00:00:00Z"", ""is_archived"": false
+                }}{(highlightJson is null ? "" : ", \"highlight\": " + highlightJson)}
+            }} ] }}
+        }}";
+
+    private async Task<SearchRecordResponseDto> SearchSingleHitAsync(string json)
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+        SetupSearchResponse(json);
+        var result = await _searchBusiness.SearchRecords(
+            uid, organizationId, new SearchRecordRequestDto { UserQuery = "pump" }, new PaginatedRequestDto());
+        return Assert.Single(result.Results.Items);
+    }
+
+    [Fact]
+    public async Task SearchRecords_HitWithHighlight_MapsFirstFragmentPerField()
+    {
+        var item = await SearchSingleHitAsync(HitJson("Pump", "A pump", @"{ ""name"": [""\uE000Pump\uE001""] }"));
+
+        Assert.NotNull(item.Highlight);
+        Assert.Equal("\uE000Pump\uE001", item.Highlight!.Name);
+        Assert.Null(item.Highlight.Description);
+        Assert.Null(item.Highlight.ClassName);
+        Assert.Equal("Pump", item.Name);
+    }
+
+    [Fact]
+    public async Task SearchRecords_HitWithoutHighlight_LeavesHighlightNull()
+    {
+        var item = await SearchSingleHitAsync(HitJson("Pump", "A pump", null));
+
+        Assert.Null(item.Highlight);
+    }
+
+    [Fact]
+    public async Task SearchRecords_DescriptionSnippetWithoutMatch_IsDropped()
+    {
+        var item = await SearchSingleHitAsync(HitJson(
+            "Pump", "A long description", @"{ ""name"": [""\uE000Pump\uE001""], ""description"": [""A long description""] }"));
+
+        Assert.Null(item.Highlight!.Description);
+    }
+
+    [Fact]
+    public async Task SearchRecords_SourceTextContainingSentinels_CannotForgeHighlight()
+    {
+        var item = await SearchSingleHitAsync(HitJson(
+            "<script>\uE000x\uE001</script>", "A pump",
+            @"{ ""name"": [""<script>\uE000x\uE001</script>""], ""description"": [""A \uE000pump\uE001""] }"));
+
+        Assert.Equal("<script>x</script>", item.Name);
+        Assert.Null(item.Highlight!.Name);
+        Assert.Equal("A \uE000pump\uE001", item.Highlight.Description);
+    }
+
+    [Fact]
     public async Task SearchRecords_FacetAggregations_UseSameFreeTextClauseAsHits()
     {
         var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pomp", IncludeFacets = true });
