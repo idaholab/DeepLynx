@@ -20,8 +20,14 @@ import SearchBar from "@/shared/components/SearchBar";
 import { RecordTableRow } from "@/shared/types/types";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { queryBuilder } from "@/shared/api/queryServices";
+import { searchOrganizationRecords } from "@/shared/api/recordServices";
+import { mapSearchRecordToQueryRecord } from "./mapSearchRecordToQueryRecord";
 import { getAllTagsOrg } from "@/shared/api/tagServices";
-import { QueryRecordViewResponseDto } from "@/shared/types/responseDTOs";
+import {
+  PaginatedResponse,
+  QueryRecordViewResponseDto,
+} from "@/shared/types/responseDTOs";
 import ProjectDropdown from "@/shared/components/ProjectDropdown";
 import { useLanguage } from "@/core/providers/Language";
 import { ArchiveBoxIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
@@ -40,7 +46,7 @@ import {
 import Skeleton from "react-loading-skeleton";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import { getAllClassesOrg } from "@/shared/api/classServices";
-import { getSearchSuggestions, queryBuilder } from "@/shared/api/queryServices";
+import { getSearchSuggestions } from "@/shared/api/queryServices";
 
 /* ─── Autocomplete settings ──────────────────────────────────────────────── */
 
@@ -97,6 +103,53 @@ function buildRecordQueryFilters({
 
   return filters;
 }
+type OpenSearchFilterParams = {
+  statusFilter: RecordStatusFilter;
+  selectedClassFilters: string[];
+  selectedTagFilters: string[];
+  selectedUpdatedByFilters: string[];
+  availableClasses: Array<{ id: number; name: string }>;
+  availableTags: Array<{ id: number; name: string }>;
+};
+
+/**
+ * Translates the facet selections into OpenSearch filters. Returns null when any
+ * selection cannot be expressed there (archived-only, "updated by", or a class/tag
+ * name that has not resolved to ids yet), so the caller falls back to the Postgres query.
+ */
+function buildOpenSearchFilters({
+  statusFilter,
+  selectedClassFilters,
+  selectedTagFilters,
+  selectedUpdatedByFilters,
+  availableClasses,
+  availableTags,
+}: OpenSearchFilterParams) {
+  if (statusFilter === "archived" || selectedUpdatedByFilters.length > 0) {
+    return null;
+  }
+
+  const resolveIds = (names: string[], options: Array<{ id: number; name: string }>) => {
+    const ids: number[] = [];
+    for (const name of names) {
+      const matches = options.filter((option) => option.name === name);
+      if (matches.length === 0) return null;
+      ids.push(...matches.map((option) => option.id));
+    }
+    return ids;
+  };
+
+  const classIds = resolveIds(selectedClassFilters, availableClasses);
+  const tagIds = resolveIds(selectedTagFilters, availableTags);
+  if (!classIds || !tagIds) return null;
+
+  return {
+    classIds,
+    tagIds,
+    includeArchived: statusFilter === "all",
+  };
+}
+
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
 type Props = {
@@ -209,7 +262,13 @@ export default function DataCatalogClient({
   const [isApplyingBulkTags, setIsApplyingBulkTags] = useState(false);
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [availableTags, setAvailableTags] = useState<AvailableTag[]>([]);
-  const [availableClassNames, setAvailableClassNames] = useState<string[]>([]);
+  const [availableClasses, setAvailableClasses] = useState<
+    Array<{ id: number; name: string }>
+  >([]);
+  const availableClassNames = useMemo(
+    () => Array.from(new Set(availableClasses.map((item) => item.name).filter(Boolean))),
+    [availableClasses],
+  );
 
   /**
    * Guard ref that prevents the initial URL search term from being re-submitted
@@ -339,6 +398,13 @@ export default function DataCatalogClient({
 
   const requestIdRef = useRef(0);
 
+  // Read through refs so the metadata loading in doesn't change fetchRecordsPage's
+  // identity and re-trigger the fetch effect.
+  const availableClassesRef = useRef(availableClasses);
+  availableClassesRef.current = availableClasses;
+  const availableTagsRef = useRef(availableTags);
+  availableTagsRef.current = availableTags;
+
   /**
    * Fetches a single page using server-side project, text search, facet filter,
    * and pagination state.
@@ -368,8 +434,45 @@ export default function DataCatalogClient({
       }
 
       try {
-        const result = await queryBuilder(
-          Number(organization.organizationId),
+        const organizationId = Number(organization.organizationId);
+        // Browsing without search text stays on Postgres so the page doesn't depend on the index.
+        const openSearchFilters = submittedSearchText
+          ? buildOpenSearchFilters({
+              statusFilter,
+              selectedClassFilters,
+              selectedTagFilters,
+              selectedUpdatedByFilters,
+              availableClasses: availableClassesRef.current,
+              availableTags: availableTagsRef.current,
+            })
+          : null;
+
+        let result: PaginatedResponse<QueryRecordViewResponseDto> | null = null;
+        if (openSearchFilters) {
+          try {
+            const searchResult = await searchOrganizationRecords(
+              organizationId,
+              {
+                userQuery: submittedSearchText,
+                projectIds: idsNum,
+                ...openSearchFilters,
+              },
+              { pageNumber, pageSize },
+            );
+            result = {
+              ...searchResult.results,
+              items: searchResult.results.items.map(mapSearchRecordToQueryRecord),
+            };
+          } catch (searchError) {
+            console.warn(
+              "OpenSearch record search failed; falling back to the query endpoint:",
+              searchError,
+            );
+          }
+        }
+
+        result ??= await queryBuilder(
+          organizationId,
           queryFilters,
           idsNum,
           submittedSearchText || null,
@@ -595,8 +698,8 @@ export default function DataCatalogClient({
           true,
         );
 
-        setAvailableClassNames(
-          Array.from(new Set(classes.map((item) => item.name).filter(Boolean))),
+        setAvailableClasses(
+          classes.map((item) => ({ id: item.id, name: item.name })),
         );
       } catch (error) {
         console.error("Failed to fetch classes:", error);
