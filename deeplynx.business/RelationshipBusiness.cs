@@ -325,8 +325,6 @@ public class RelationshipBusiness : IRelationshipBusiness
         // external event system embedding messages: one per relationship, model configs resolved once for the batch
         await PublishRelationshipEventMessages("create", currentUserId, organizationId, projectId, results);
 
-        
-
         return results;
     }
 
@@ -785,9 +783,6 @@ public class RelationshipBusiness : IRelationshipBusiness
     /// <summary>
     ///     Publishes one <see cref="EmbedRelationshipMessage"/> per relationship. The default VLM and embedding model
     ///     configs are resolved once
-    ///     Skips publishing (with a warning) when a default config or required token is unavailable.
-    ///     Failures are logged rather than propagated so they never fail the relationship operation, and a failure
-    ///     publishing one relationship does not stop the rest.
     /// </summary>
     /// <param name="operation">"create" or "update".</param>
     /// <param name="currentUserId">ID of the User executing the operation. Used to resolve model tokens.</param>
