@@ -322,6 +322,9 @@ public class RelationshipBusiness : IRelationshipBusiness
         };
         await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, results.Count);
 
+        // external event system embedding messages: one per relationship, model configs resolved once for the batch
+        await PublishRelationshipEventMessages("create", currentUserId, organizationId, projectId, results);
+
         return results;
     }
 
@@ -766,62 +769,95 @@ public class RelationshipBusiness : IRelationshipBusiness
     /// <summary>
     ///     Publishes an <see cref="EmbedRelationshipMessage"/> for a created or updated relationship, using the
     ///     default VLM and embedding model configs for the organization/project.
-    ///     Skips publishing (with a warning) when a default config or required token is unavailable.
-    ///     Failures are logged rather than propagated so they never fail the relationship operation.
     /// </summary>
     /// <param name="operation">"create" or "update".</param>
     /// <param name="currentUserId">ID of the User executing the operation. Used to resolve model tokens.</param>
     /// <param name="relationship">The persisted relationship.</param>
-    private async Task PublishRelationshipEventMessage(string operation, long currentUserId,
+    private Task PublishRelationshipEventMessage(string operation, long currentUserId,
         Relationship relationship)
     {
+        return PublishRelationshipEventMessages(operation, currentUserId, relationship.OrganizationId,
+            relationship.ProjectId, [RelationshipToResponse(relationship)]);
+    }
+
+    /// <summary>
+    ///     Publishes one <see cref="EmbedRelationshipMessage"/> per relationship. The default VLM and embedding model
+    ///     configs are resolved once
+    /// </summary>
+    /// <param name="operation">"create" or "update".</param>
+    /// <param name="currentUserId">ID of the User executing the operation. Used to resolve model tokens.</param>
+    /// <param name="organizationId">The organization the relationships belong to.</param>
+    /// <param name="projectId">The project the relationships belong to.</param>
+    /// <param name="relationships">The persisted relationships.</param>
+    private async Task PublishRelationshipEventMessages(string operation, long currentUserId, long organizationId,
+        long? projectId, IReadOnlyCollection<RelationshipResponseDto> relationships)
+    {
+        if (relationships.Count == 0) return;
+
+        AiModelConfigResponseDto.WithToken vlmConfig;
+        AiModelConfigResponseDto.WithToken embeddingConfig;
         try
         {
-            var vlmConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
-                currentUserId, relationship.OrganizationId, relationship.ProjectId, "vlm");
-            var embeddingConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
-                currentUserId, relationship.OrganizationId, relationship.ProjectId, "embedding");
+            vlmConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
+                currentUserId, organizationId, projectId, "vlm");
+            embeddingConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
+                currentUserId, organizationId, projectId, "embedding");
 
             if ((vlmConfig.RequiresToken && string.IsNullOrWhiteSpace(vlmConfig.Token)) ||
                 (embeddingConfig.RequiresToken && string.IsNullOrWhiteSpace(embeddingConfig.Token)))
             {
                 _logger.LogWarning(
-                    "Skipping relationship {Operation} event for relationship {RelationshipId}: a default model config requires a token that was not found for user {UserId}",
-                    operation, relationship.Id, currentUserId);
+                    "Skipping relationship {Operation} embedding events for {Count} relationship(s): a default model config requires a token that was not found for user {UserId}",
+                    operation, relationships.Count, currentUserId);
                 return;
             }
-
-            await _messageBus.PublishAsync(new EmbedRelationshipMessage
-            {
-                Operation = operation,
-                RelationshipId = relationship.Id,
-                OrganizationId = relationship.OrganizationId,
-                ProjectId = relationship.ProjectId,
-                UserId = currentUserId,
-                Name = relationship.Name,
-                Description = relationship.Description,
-                Properties = relationship.Properties,
-                Uuid = relationship.Uuid,
-                OriginId = relationship.OriginId,
-                DestinationId = relationship.DestinationId,
-                VlmServerUrl = vlmConfig.ServerUrl,
-                VlmName = vlmConfig.ModelName,
-                VlmToken = vlmConfig.Token,
-                EmbeddingServerUrl = embeddingConfig.ServerUrl,
-                EmbeddingModelName = embeddingConfig.ModelName,
-                EmbeddingModelToken = embeddingConfig.Token
-            });
         }
         catch (KeyNotFoundException ex)
         {
             _logger.LogWarning(ex,
-                "Skipping relationship {Operation} event for relationship {RelationshipId}: no default VLM/embedding model config found",
-                operation, relationship.Id);
+                "Skipping relationship {Operation} embedding events for {Count} relationship(s): no default VLM/embedding model config found",
+                operation, relationships.Count);
+            return;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to publish relationship {Operation} event for relationship {RelationshipId}",
-                operation, relationship.Id);
+            _logger.LogError(ex,
+                "Failed to resolve model configs for relationship {Operation} embedding events for {Count} relationship(s)",
+                operation, relationships.Count);
+            return;
+        }
+
+        foreach (var relationship in relationships)
+        {
+            try
+            {
+                await _messageBus.PublishAsync(new EmbedRelationshipMessage
+                {
+                    Operation = operation,
+                    RelationshipId = relationship.Id,
+                    OrganizationId = relationship.OrganizationId,
+                    ProjectId = relationship.ProjectId,
+                    UserId = currentUserId,
+                    Name = relationship.Name,
+                    Description = relationship.Description,
+                    Properties = relationship.Properties,
+                    Uuid = relationship.Uuid,
+                    OriginId = relationship.OriginId,
+                    DestinationId = relationship.DestinationId,
+                    VlmServerUrl = vlmConfig.ServerUrl,
+                    VlmName = vlmConfig.ModelName,
+                    VlmToken = vlmConfig.Token,
+                    EmbeddingServerUrl = embeddingConfig.ServerUrl,
+                    EmbeddingModelName = embeddingConfig.ModelName,
+                    EmbeddingModelToken = embeddingConfig.Token
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Failed to publish relationship {Operation} embedding event for relationship {RelationshipId}",
+                    operation, relationship.Id);
+            }
         }
     }
 
@@ -846,7 +882,7 @@ public class RelationshipBusiness : IRelationshipBusiness
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to publish relationship delete event for relationship {RelationshipId}",
+            _logger.LogError(ex, "Failed to publish delete relationship embedding event for relationship {RelationshipId}",
                 relationship.Id);
         }
     }

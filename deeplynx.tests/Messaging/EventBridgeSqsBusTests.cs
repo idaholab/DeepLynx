@@ -4,8 +4,13 @@ using Amazon.Runtime;
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using deeplynx.helpers.messaging;
+using deeplynx.interfaces;
+using deeplynx.models;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace deeplynx.tests.Messaging;
 
@@ -299,5 +304,186 @@ public class EventBridgeSqsBusTests : IntegrationTestBase, IAsyncLifetime
             }));
 
         Assert.Null(ex);
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    //  EmbeddingCompletedSubscriber — real EventBridgeBus + real subscriber,
+    //  with IInsightBusiness mocked so no database is involved.
+    //  The test rule matches on source "nexus", so every detail-type
+    //  published through the bus lands in the shared SQS queue.
+    // ────────────────────────────────────────────────────────────────
+
+    private static EmbeddingCompletedEvent CreateEmbeddingEvent() => new()
+    {
+        OrganizationId = 11,
+        ProjectId = 22,
+        RecordId = 33,
+        JobId = $"job-{Guid.NewGuid()}"
+    };
+
+    private static (EmbeddingCompletedSubscriber Subscriber, ServiceProvider Provider) CreateEmbeddingSubscriber(
+        EventBridgeBus bus, Mock<IInsightBusiness> business)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped(_ => business.Object);
+
+        var provider = services.BuildServiceProvider();
+        var subscriber = new EmbeddingCompletedSubscriber(
+            bus,
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<EmbeddingCompletedSubscriber>.Instance);
+
+        return (subscriber, provider);
+    }
+
+    [Fact]
+    public async Task EmbeddingSubscriber_DeliversEventToBusinessLayer()
+    {
+        await using var bus = CreateBus();
+        var received = new TaskCompletionSource<EmbeddingCompletedEvent>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var business = new Mock<IInsightBusiness>();
+        business
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<EmbeddingCompletedEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
+            .Returns(Task.CompletedTask);
+
+        var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
+        await using var _ = provider;
+        await subscriber.StartAsync(CancellationToken.None);
+
+        var sent = CreateEmbeddingEvent();
+        await bus.PublishAsync(sent);
+
+        var result = await AwaitOrTimeout(received.Task, seconds: 30);
+        await subscriber.StopAsync(CancellationToken.None);
+
+        Assert.Equal(sent.OrganizationId, result.OrganizationId);
+        Assert.Equal(sent.ProjectId, result.ProjectId);
+        Assert.Equal(sent.RecordId, result.RecordId);
+        Assert.Equal(sent.JobId, result.JobId);
+    }
+
+    [Fact]
+    public async Task EmbeddingSubscriber_IgnoresOtherDetailTypes()
+    {
+        await using var bus = CreateBus();
+        var received = new TaskCompletionSource<EmbeddingCompletedEvent>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var business = new Mock<IInsightBusiness>();
+        business
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<EmbeddingCompletedEvent, CancellationToken>((evt, _) => received.TrySetResult(evt))
+            .Returns(Task.CompletedTask);
+
+        var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
+        await using var _ = provider;
+        await subscriber.StartAsync(CancellationToken.None);
+
+        // Same queue, different detail-type: must be skipped, not delivered and not fatal.
+        await bus.PublishAsync(new TestMessage { Text = "not-an-embedding", SentAt = DateTime.UtcNow });
+        var sent = CreateEmbeddingEvent();
+        await bus.PublishAsync(sent);
+
+        var result = await AwaitOrTimeout(received.Task, seconds: 30);
+        await subscriber.StopAsync(CancellationToken.None);
+
+        Assert.Equal(sent.JobId, result.JobId);
+        business.Verify(
+            b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EmbeddingSubscriber_HandlerThrows_MessageIsRedelivered()
+    {
+        await using var bus = CreateBus();
+        var attempts = 0;
+        var secondAttempt = new TaskCompletionSource<EmbeddingCompletedEvent>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var business = new Mock<IInsightBusiness>();
+        business
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Returns((EmbeddingCompletedEvent evt, CancellationToken _) =>
+            {
+                if (Interlocked.Increment(ref attempts) == 1)
+                    throw new InvalidOperationException("Simulated failure");
+
+                secondAttempt.TrySetResult(evt);
+                return Task.CompletedTask;
+            });
+
+        var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
+        await using var _ = provider;
+        await subscriber.StartAsync(CancellationToken.None);
+
+        var sent = CreateEmbeddingEvent();
+        await bus.PublishAsync(sent);
+
+        // Redelivery waits out the 30s SQS visibility timeout.
+        var redelivered = await AwaitOrTimeout(secondAttempt.Task, seconds: 60);
+        await subscriber.StopAsync(CancellationToken.None);
+
+        Assert.Equal(sent.JobId, redelivered.JobId);
+        Assert.True(attempts >= 2, "Message should reappear on the queue after the handler throws");
+    }
+
+    [Fact]
+    public async Task EmbeddingSubscriber_WithoutSqsConfigured_DoesNotCrashHost()
+    {
+        // No SQS client or queue URL: SubscribeAsync throws, and the subscriber must
+        // swallow that and keep retrying rather than fault ExecuteAsync.
+        var eventBridgeClient = new AmazonEventBridgeClient(new AmazonEventBridgeConfig
+        {
+            ServiceURL = _localStackEndpoint,
+            AuthenticationRegion = "us-east-1"
+        });
+        await using var bus = new EventBridgeBus(eventBridgeClient, BusName, Source);
+
+        var business = new Mock<IInsightBusiness>();
+        var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
+        await using var _ = provider;
+
+        var startEx = await Record.ExceptionAsync(() => subscriber.StartAsync(CancellationToken.None));
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        var stopEx = await Record.ExceptionAsync(() => subscriber.StopAsync(CancellationToken.None));
+
+        Assert.Null(startEx);
+        Assert.Null(stopEx);
+        business.Verify(
+            b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task EmbeddingSubscriber_StopAsync_StopsPolling()
+    {
+        await using var bus = CreateBus();
+        var handled = 0;
+        var firstHandled = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var business = new Mock<IInsightBusiness>();
+        business
+            .Setup(b => b.HandleEmbeddingCompleted(It.IsAny<EmbeddingCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback(() =>
+            {
+                Interlocked.Increment(ref handled);
+                firstHandled.TrySetResult(true);
+            })
+            .Returns(Task.CompletedTask);
+
+        var (subscriber, provider) = CreateEmbeddingSubscriber(bus, business);
+        await using var _ = provider;
+        await subscriber.StartAsync(CancellationToken.None);
+
+        // Confirm the subscription is live before stopping, otherwise the test proves nothing.
+        await bus.PublishAsync(CreateEmbeddingEvent());
+        await AwaitOrTimeout(firstHandled.Task, seconds: 30);
+
+        await subscriber.StopAsync(CancellationToken.None);
+        await bus.PublishAsync(CreateEmbeddingEvent());
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        Assert.Equal(1, handled);
     }
 }
