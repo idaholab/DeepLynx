@@ -14,6 +14,9 @@ namespace deeplynx.business;
 /// </summary>
 public class QueryBusiness : IQueryBusiness
 {
+    /// <summary>Largest total counted exactly by the paginated query; beyond this the total is reported as approximate.</summary>
+    internal const int MaxExactBrowseCount = 10_000;
+
     private readonly DeeplynxContext _context;
     private readonly ISensitivityLabelService _sensitivityLabelService;
     private readonly IProjectRolePermissionService? _projectRolePermissionService;
@@ -298,7 +301,7 @@ public class QueryBusiness : IQueryBusiness
 
             var records = queryRecordResults.Select(r => QueryRecordToResponse(r, isUriAuthorized(r)));
 
-            return await records.ToPaginatedAsync(paginated);
+            return await records.ToCappedPaginatedAsync(paginated, MaxExactBrowseCount);
         }
         catch (PostgresException ex) when (ex.SqlState == "42703")
         {

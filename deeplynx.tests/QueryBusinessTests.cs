@@ -3435,6 +3435,49 @@ public class QueryBusinessTests : IntegrationTestBase
         Assert.Empty(page1.Items.Select(r => r.Id).Intersect(page2.Items.Select(r => r.Id)));
     }
 
+    [Fact]
+    public async Task ToCappedPaginatedAsync_BelowCap_ReturnsExactCount()
+    {
+        var query = Context.Records.Where(r => r.ProjectId == pid).OrderBy(r => r.Id);
+        var exact = await query.CountAsync();
+
+        var result = await query.ToCappedPaginatedAsync(
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 2 }, exact + 5);
+
+        Assert.Equal(exact, result.TotalCount);
+        Assert.False(result.TotalCountIsApproximate);
+        Assert.Equal((int)Math.Ceiling(exact / 2.0), result.TotalPages);
+    }
+
+    [Fact]
+    public async Task ToCappedPaginatedAsync_AboveCap_ReportsApproximateLowerBound()
+    {
+        var query = Context.Records.Where(r => r.ProjectId == pid).OrderBy(r => r.Id);
+        Assert.True(await query.CountAsync() > 3);
+
+        var result = await query.ToCappedPaginatedAsync(
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 2 }, 3);
+
+        Assert.Equal(3, result.TotalCount);
+        Assert.True(result.TotalCountIsApproximate);
+        Assert.Equal(2, result.Items.Count);
+        Assert.True(result.HasNext);
+    }
+
+    [Fact]
+    public async Task ToCappedPaginatedAsync_AboveCap_KeepsPagingPastTheCap()
+    {
+        var query = Context.Records.Where(r => r.ProjectId == pid).OrderBy(r => r.Id);
+
+        var result = await query.ToCappedPaginatedAsync(
+            new PaginatedRequestDto { PageNumber = 2, PageSize = 2 }, 3);
+
+        Assert.True(result.TotalCountIsApproximate);
+        Assert.Equal(2, result.Items.Count);
+        Assert.True(result.HasNext);
+        Assert.True(result.HasPrevious);
+    }
+
     #endregion
 
     #region GetRecordsPaginated Tests

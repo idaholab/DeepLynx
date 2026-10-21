@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatTotalCount } from "@/shared/utils/formatTotalCount";
 import { useLanguage } from "@/core/providers/Language";
 import {
   ChevronDoubleLeftIcon,
@@ -13,6 +14,8 @@ type PaginationControlsProps = {
   currentPage: number;
   pageSize: number;
   totalPages: number;
+  /** When true, totalPages is a lower bound: show "N+" and disable the last-page jump. */
+  totalIsApproximate?: boolean;
   pageSizeOptions?: number[];
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
@@ -24,6 +27,7 @@ export default function PaginationControls({
   currentPage,
   pageSize,
   totalPages,
+  totalIsApproximate = false,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
   onPageChange,
   onPageSizeChange,
@@ -120,7 +124,7 @@ export default function PaginationControls({
             }}
           />
           <span>
-            {t.translations.OF} {boundedTotalPages}
+            {t.translations.OF} {formatTotalCount(boundedTotalPages, totalIsApproximate)}
           </span>
         </div>
 
@@ -139,7 +143,7 @@ export default function PaginationControls({
           aria-label="Last page"
           title="Last page"
           className="btn btn-sm btn-square btn-ghost hover:bg-base-200"
-          disabled={isLastPage}
+          disabled={isLastPage || totalIsApproximate}
           onClick={() => onPageChange(boundedTotalPages)}
         >
           <ChevronDoubleRightIcon className="w-5 h-5 text-base-content/70" />

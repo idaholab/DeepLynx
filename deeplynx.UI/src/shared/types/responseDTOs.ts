@@ -108,6 +108,8 @@ export type PaginatedResponse<T> = {
   pageNumber: number;
   pageSize: number;
   totalCount: number;
+  /** True when totalCount is a lower bound (counting stopped at a cap), not the exact total. */
+  totalCountIsApproximate?: boolean;
   totalPages: number;
   hasPrevious: boolean;
   hasNext: boolean;

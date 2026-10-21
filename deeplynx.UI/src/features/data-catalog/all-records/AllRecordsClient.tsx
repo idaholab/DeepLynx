@@ -30,6 +30,7 @@ import {
   DocumentTextIcon,
 } from "@heroicons/react/24/outline";
 import PaginationControls from "@/shared/components/PaginationControls";
+import { formatTotalCount } from "@/shared/utils/formatTotalCount";
 
 import ActiveFiltersBar from "./components/ActiveFiltersBar";
 import FilterSidebar, { RecordStatusFilter } from "./components/FilterSidebar";
@@ -172,6 +173,7 @@ export default function DataCatalogClient({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalCountIsApproximate, setTotalCountIsApproximate] = useState(false);
   const [serverTotalPages, setServerTotalPages] = useState(1);
 
   // Facet filter state — all local, no API calls.
@@ -356,6 +358,7 @@ export default function DataCatalogClient({
       if (idsNum.length === 0) {
         setTableData([]);
         setTotalCount(0);
+        setTotalCountIsApproximate(false);
         setServerTotalPages(1);
         setLoading(false);
         return;
@@ -376,6 +379,7 @@ export default function DataCatalogClient({
         setTableData(result.items.map(transformRecord));
         setCurrentPage(result.pageNumber);
         setTotalCount(result.totalCount);
+        setTotalCountIsApproximate(result.totalCountIsApproximate ?? false);
         setServerTotalPages(Math.max(1, result.totalPages));
       } catch (error) {
         if (requestId !== requestIdRef.current) return;
@@ -625,7 +629,10 @@ export default function DataCatalogClient({
   const hasPendingBulkTagChanges =
     tagsToAttach.length > 0 || tagsToUnattach.length > 0;
   const pageStart = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const pageEnd = Math.min(currentPage * pageSize, totalCount);
+  const pageEnd = totalCountIsApproximate
+    ? pageStart + tableData.length - 1
+    : Math.min(currentPage * pageSize, totalCount);
+  const totalCountLabel = formatTotalCount(totalCount, totalCountIsApproximate);
 
   // Total number of active facet selections, used to show/hide the "Clear" button.
   const activeFacetCount =
@@ -892,7 +899,7 @@ export default function DataCatalogClient({
         {/* Result count and action badges */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-base-content/70">
-            {pageStart}-{pageEnd} {t.translations.OF} {totalCount}
+            {pageStart}-{pageEnd} {t.translations.OF} {totalCountLabel}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1054,6 +1061,7 @@ export default function DataCatalogClient({
               currentPage={currentPage}
               pageSize={pageSize}
               totalPages={totalPages}
+              totalIsApproximate={totalCountIsApproximate}
               onPageChange={setCurrentPage}
               onPageSizeChange={setPageSize}
             />
