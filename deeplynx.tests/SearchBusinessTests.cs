@@ -683,6 +683,86 @@ public class SearchBusinessTests : IntegrationTestBase
             business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto()));
     }
 
+    [Fact]
+    public async Task SearchRecords_LabelLookupThrows_FailsClosedToEmptyPage()
+    {
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var mockSensitivityLabelService = new Mock<ISensitivityLabelService>();
+        mockSensitivityLabelService
+            .Setup(s => s.GetAuthorizedSensitivityLabels(uid, organizationId, It.IsAny<long[]>(), "read record", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("lookup failed"));
+
+        var business = new SearchBusiness(
+            _settings, Context, _mockPermissionService.Object, mockSensitivityLabelService.Object, _mockAdminService.Object, _mockClient.Object);
+
+        var result = await business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
+
+        Assert.Empty(result.Results.Items);
+        Assert.Equal(0, result.Results.TotalCount);
+        _mockClient.Verify(
+            c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SearchRecords_LabelLookupTimesOutAtDbLevel_FailsClosedToEmptyPage()
+    {
+        // Simulates the DB-level command timeout (Npgsql CommandTimeout, configured on
+        // DeeplynxContext) tripping on a slow query, surfacing as an exception out of the lookup —
+        // not a caller-initiated cancellation.
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        var mockSensitivityLabelService = new Mock<ISensitivityLabelService>();
+        mockSensitivityLabelService
+            .Setup(s => s.GetAuthorizedSensitivityLabels(uid, organizationId, It.IsAny<long[]>(), "read record", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TimeoutException("command timeout"));
+
+        var business = new SearchBusiness(
+            _settings, Context, _mockPermissionService.Object, mockSensitivityLabelService.Object, _mockAdminService.Object, _mockClient.Object);
+
+        var result = await business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto());
+
+        Assert.Empty(result.Results.Items);
+        Assert.Equal(0, result.Results.TotalCount);
+        _mockClient.Verify(
+            c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SearchRecords_CallerCancelsRequest_PropagatesCancellationInsteadOfFailingClosed()
+    {
+        // A client disconnect / caller-initiated cancellation is not a lookup failure — it
+        // should propagate normally (ASP.NET Core turns this into a 499-style client
+        // disconnect), not be swallowed into an empty-page "success".
+        _mockPermissionService
+            .Setup(s => s.GetPermittedProjectIdsAsync(uid, "read", "record"))
+            .ReturnsAsync(new List<long> { pid });
+
+        using var cts = new CancellationTokenSource();
+
+        var mockSensitivityLabelService = new Mock<ISensitivityLabelService>();
+        mockSensitivityLabelService
+            .Setup(s => s.GetAuthorizedSensitivityLabels(uid, organizationId, It.IsAny<long[]>(), "read record", It.IsAny<CancellationToken>()))
+            .Returns<long, long, long[], string, CancellationToken>((_, _, _, _, ct) =>
+            {
+                cts.Cancel();
+                ct.ThrowIfCancellationRequested();
+                return Task.FromResult(new List<long>());
+            });
+
+        var business = new SearchBusiness(
+            _settings, Context, _mockPermissionService.Object, mockSensitivityLabelService.Object, _mockAdminService.Object, _mockClient.Object);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            business.SearchRecords(uid, organizationId, new SearchRecordRequestDto(), new PaginatedRequestDto(), cancellationToken: cts.Token));
+    }
+
     private async Task<string?> CaptureRequestBody(SearchRecordRequestDto search, PaginatedRequestDto? paginated = null)
     {
         _mockPermissionService
