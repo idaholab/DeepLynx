@@ -58,7 +58,7 @@ function getValidationDisplayMetadata(
 ) {
   if (status === "valid") {
     return {
-      label: translations.LATTICE_VALID_LABEL,
+      label: status,
       explanation: null,
       badgeClass: "badge-success",
     };
@@ -66,7 +66,7 @@ function getValidationDisplayMetadata(
 
   if (status === "novel_discovery") {
     return {
-      label: translations.LATTICE_NOVEL_DISCOVERY_LABEL,
+      label: status,
       explanation: null,
       badgeClass: "badge-warning",
     };
@@ -81,14 +81,14 @@ function getValidationDisplayMetadata(
     };
 
     return {
-      label: translations.LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL,
+      label: "schema_addition",
       explanation: explanations[itemType],
-      badgeClass: "badge-info",
+      badgeClass: "bg-[oklch(68%_0.13_224)] text-white border-[oklch(68%_0.13_224)]",
     };
   }
 
   return {
-    label: status.replaceAll("_", " "),
+    label: status,
     explanation: null,
     badgeClass: "badge-outline",
   };
@@ -180,7 +180,7 @@ function DecisionButtons({
   );
 }
 
-function ValidationRecommendation({
+function ValidationBadge({
   itemType,
   status,
 }: {
@@ -197,13 +197,30 @@ function ValidationRecommendation({
     t.translations,
   );
 
+  return <span className={`badge ${display.badgeClass}`}>{display.label}</span>;
+}
+
+function ValidationExplanation({
+  itemType,
+  status,
+}: {
+  itemType: LatticeItemType;
+  status: string | null;
+}) {
+  const { t } = useLanguage();
+
+  if (!status) return null;
+
+  const display = getValidationDisplayMetadata(
+    itemType,
+    status,
+    t.translations,
+  );
+
+  if (!display.explanation) return null;
+
   return (
-    <div className="mt-2 space-y-1">
-      <span className={`badge ${display.badgeClass}`}>{display.label}</span>
-      {display.explanation && (
-        <p className="text-xs text-base-content/65">{display.explanation}</p>
-      )}
-    </div>
+    <p className="mt-2 text-xs text-base-content/65">{display.explanation}</p>
   );
 }
 
@@ -236,12 +253,11 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
               {record.class_name && (
                 <span className="badge badge-outline">{record.class_name}</span>
               )}
+
+              <ValidationBadge itemType="record" status={record.validation_status} />
             </div>
 
-            <ValidationRecommendation
-              itemType="record"
-              status={record.validation_status}
-            />
+            <ValidationExplanation itemType="record" status={record.validation_status} />
 
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
               <span className="rounded-full bg-base-200 px-3 py-1">
@@ -323,12 +339,11 @@ function ClassCard({ cls, isApproved, isRejected, onToggle, locked }:
             <p className="font-semibold break-words">{cls.name}</p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{cls.id}</span>
+
+            <ValidationBadge itemType="class" status={cls.validation_status} />
           </div>
 
-          <ValidationRecommendation
-            itemType="class"
-            status={cls.validation_status}
-          />
+          <ValidationExplanation itemType="class" status={cls.validation_status} />
 
           {cls.ontology_class_id && (
             <p className="mt-2 text-xs text-base-content/60">
@@ -394,12 +409,11 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
             </p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{edge.id}</span>
+
+            <ValidationBadge itemType="edge" status={edge.validation_status} />
           </div>
 
-          <ValidationRecommendation
-            itemType="edge"
-            status={edge.validation_status}
-          />
+          <ValidationExplanation itemType="edge" status={edge.validation_status} />
 
           <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
             <span className="rounded-full bg-base-200 px-3 py-1">
@@ -449,12 +463,11 @@ function RelationshipCard({ rel, isApproved, isRejected, onToggle, locked }: {
             <p className="font-semibold break-words">{rel.name}</p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{rel.id}</span>
+
+            <ValidationBadge itemType="relationship" status={rel.validation_status} />
           </div>
 
-          <ValidationRecommendation
-            itemType="relationship"
-            status={rel.validation_status}
-          />
+          <ValidationExplanation itemType="relationship" status={rel.validation_status} />
 
           {rel.ontology_relationship_id && (
             <p className="mt-2 text-xs text-base-content/60">
@@ -1086,7 +1099,7 @@ function ExtractionDetailPanel({
 
               <button
                 type="button"
-                className={`btn btn-outline btn-info btn-sm ${isAllApproved("invalid_schema") ? "btn-active" : ""}`}
+                className={`btn btn-outline btn-sm border-[oklch(68%_0.13_224)] text-[oklch(68%_0.13_224)] hover:bg-[oklch(68%_0.13_224)] hover:border-[oklch(68%_0.13_224)] hover:text-black ${isAllApproved("invalid_schema") ? "bg-[oklch(68%_0.13_224)] text-black border-[oklch(68%_0.13_224)]" : ""}`}
                 onClick={() => toggleApproveByStatus("invalid_schema")}
                 disabled={isPromoting || invalidSchemaCount === 0}
               >
