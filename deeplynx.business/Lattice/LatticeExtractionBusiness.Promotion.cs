@@ -532,6 +532,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             .Select(g => new Class
             {
                 Name = g.Key,
+                Properties = g.First().Properties,
                 OrganizationId = organizationId,
                 ProjectId = projectId,
                 IsArchived = false,
@@ -736,6 +737,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 return new Relationship
                 {
                     Name = first.Name,
+                    Properties = first.Properties,
                     OriginId = originClassId,
                     DestinationId = destClassId,
                     OrganizationId = organizationId,
@@ -846,6 +848,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     OriginId = originRecordId,
                     DestinationId = destRecordId,
                     RelationshipId = relId,
+                    Properties = se.Properties,
                     DataSourceId = se.DataSourceId,
                     ProjectId = projectId,
                     OrganizationId = organizationId,

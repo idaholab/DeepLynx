@@ -874,7 +874,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 ValidationStatus = c.ValidationStatus,
                 OntologyClassId = c.OntologyClassId,
                 PromotedId = c.PromotedId,
-                Rejected = c.Rejected
+                Rejected = c.Rejected,
+                Properties = c.Properties
             }).ToList(),
             Records = records.Select(r => new StagedRecordDto
             {
@@ -901,7 +902,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 ValidationStatus = r.ValidationStatus,
                 OntologyRelationshipId = r.OntologyRelationshipId,
                 PromotedId = r.PromotedId,
-                Rejected = r.Rejected
+                Rejected = r.Rejected,
+                Properties = r.Properties
             }).ToList(),
             Edges = edges.Select(e => new StagedEdgeDto
             {
@@ -916,7 +918,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 EnsembleScore = e.EnsembleScore,
                 Frequency = e.Frequency,
                 PromotedId = e.PromotedId,
-                Rejected = e.Rejected
+                Rejected = e.Rejected, 
+                Properties = e.Properties
             }).ToList()
         };
     }

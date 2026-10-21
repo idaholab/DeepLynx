@@ -51,4 +51,74 @@ public interface ILatticeExtractionBusiness
         long projectId,
         long recordId,
         string mode);
+
+    // --- Staging edits (rename + properties) ---
+    // All of these are blocked once the targeted item is promoted, rejected, or (for
+    // classes/relationships/records) already matched to something real in deeplynx — at that point the
+    // item isn't a proposal anymore, and the edit belongs on the regular class/relationship/record APIs
+    // instead.
+
+    /// <summary>
+    ///     Renames a staged class. Cascades to every record referencing it for free (records link by id).
+    ///     Throws <see cref="deeplynx.helpers.exceptions.ResourceConflictException"/> if the new name
+    ///     collides with an existing project class, unless <paramref name="confirmMerge"/> is set.
+    /// </summary>
+    Task<ExtractionStagingResponseDto> RenameExtractionClass(
+        long extractionId,
+        long organizationId,
+        long projectId,
+        long classId,
+        string newName,
+        bool confirmMerge);
+
+    /// <summary>
+    ///     Renames a staged relationship. Cascades to every edge referencing it for free (edges link by
+    ///     id). Throws <see cref="deeplynx.helpers.exceptions.ResourceConflictException"/> if the new name
+    ///     collides with an existing project relationship sharing the same origin/destination classes,
+    ///     unless <paramref name="confirmMerge"/> is set.
+    /// </summary>
+    Task<ExtractionStagingResponseDto> RenameExtractionRelationship(
+        long extractionId,
+        long organizationId,
+        long projectId,
+        long relationshipId,
+        string newName,
+        bool confirmMerge);
+
+    /// <summary>
+    ///     Renames a staged record. No conflict check — record names aren't unique in deeplynx.
+    /// </summary>
+    Task<ExtractionStagingResponseDto> RenameExtractionRecord(
+        long extractionId,
+        long projectId,
+        long recordId,
+        string newName);
+
+    /// <summary>Replaces (full overwrite) a staged class's free-form properties.</summary>
+    Task<ExtractionStagingResponseDto> UpdateExtractionClassProperties(
+        long extractionId,
+        long projectId,
+        long classId,
+        string? properties);
+
+    /// <summary>Replaces (full overwrite) a staged relationship's free-form properties.</summary>
+    Task<ExtractionStagingResponseDto> UpdateExtractionRelationshipProperties(
+        long extractionId,
+        long projectId,
+        long relationshipId,
+        string? properties);
+
+    /// <summary>Replaces (full overwrite) a staged record's attributes.</summary>
+    Task<ExtractionStagingResponseDto> UpdateExtractionRecordProperties(
+        long extractionId,
+        long projectId,
+        long recordId,
+        string? properties);
+
+    /// <summary>Replaces (full overwrite) a staged edge's free-form properties.</summary>
+    Task<ExtractionStagingResponseDto> UpdateExtractionEdgeProperties(
+        long extractionId,
+        long projectId,
+        long edgeId,
+        string? properties);
 }
