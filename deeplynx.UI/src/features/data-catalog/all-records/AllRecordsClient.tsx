@@ -156,6 +156,7 @@ export default function DataCatalogClient({
   // searchTerm is the live value of the search input field.
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm ?? "");
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const suggestionRequestIdRef = useRef(0);
 
   // loading determines if the records are loading
@@ -483,11 +484,13 @@ export default function DataCatalogClient({
       trimmed.length < SUGGESTION_MIN_CHARS
     ) {
       setSuggestions([]);
+      setIsLoadingSuggestions(false);
       return;
     }
 
     const requestId = suggestionRequestIdRef.current + 1;
     suggestionRequestIdRef.current = requestId;
+    setIsLoadingSuggestions(true);
 
     const timer = setTimeout(async () => {
       const projectIds = effectiveProjectIds
@@ -495,6 +498,9 @@ export default function DataCatalogClient({
         .filter(Number.isFinite);
       if (projectIds.length === 0) {
         setSuggestions([]);
+        if (requestId === suggestionRequestIdRef.current) {
+          setIsLoadingSuggestions(false);
+        }
         return;
       }
 
@@ -512,10 +518,12 @@ export default function DataCatalogClient({
             new Set(names.filter((name) => name.trim().length > 0)),
           ).slice(0, SUGGESTION_LIMIT),
         );
+        setIsLoadingSuggestions(false);
       } catch (error) {
         if (requestId !== suggestionRequestIdRef.current) return;
         console.error("Failed to fetch search suggestions:", error);
         setSuggestions([]);
+        setIsLoadingSuggestions(false);
       }
     }, SUGGESTION_DEBOUNCE_MS);
 
@@ -949,6 +957,7 @@ export default function DataCatalogClient({
               showResultsMessage={activeFilters.length > 0}
               suggestions={suggestions}
               onSuggestionSelect={handleSuggestionSelect}
+              isLoadingSuggestions={isLoadingSuggestions}
               className="w-full lg:max-w-xl"
             />
           </div>

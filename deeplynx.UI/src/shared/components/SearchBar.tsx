@@ -32,6 +32,8 @@ interface SearchBarProps {
   suggestions?: string[];
   /** Called when the user clicks a suggestion. */
   onSuggestionSelect?: (suggestion: string) => void;
+  /** Whether autocomplete suggestions are currently loading. */
+  isLoadingSuggestions?: boolean;
 }
 
 const SearchBar: React.FC<SearchBarProps> = ({
@@ -60,6 +62,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   aditionalFilters = true,
   suggestions = [],
   onSuggestionSelect,
+  isLoadingSuggestions = false,
 }) => {
   const { t } = useLanguage();
   const { organization } = useOrganizationSession();
@@ -132,6 +135,14 @@ const SearchBar: React.FC<SearchBarProps> = ({
             value={currentValue}
           />
 
+          {isLoadingSuggestions && (
+            <span
+              className={`loading loading-spinner loading-sm absolute top-1/2 -translate-y-1/2 text-primary ${currentValue ? "right-12" : "right-4"}`}
+              role="status"
+              aria-label="Loading suggestions"
+            />
+          )}
+
           {currentValue && (
             <button
               type="button"
@@ -144,7 +155,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
           )}
 
           {showSuggestions && (
-            <div className="aura absolute left-0 right-0 top-full z-20 mt-1 block aura-rainbow">
+            <div className="aura absolute left-0 right-0 top-full z-20 mt-1 block text-primary">
               <ul className="relative max-h-72 overflow-y-auto rounded-box border border-base-content/25 bg-base-100 shadow-lg">
                 {suggestions.map((suggestion) => (
                   <li key={suggestion}>
