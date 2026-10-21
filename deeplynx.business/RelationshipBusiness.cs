@@ -495,9 +495,9 @@ public class RelationshipBusiness : IRelationshipBusiness
             DataSourceId = null,
             Properties = JsonSerializer.Serialize(new { relationship.Name })
         });
-        
-        // Emit message event to re-embed the relationship
-        await PublishRelationshipEventMessage("create", currentUserId, relationship);
+
+        // Emit message event to remove the archived relationship's embedding
+        await PublishRelationshipDeleteMessage(currentUserId, relationship);
 
         return true;
     }
@@ -535,7 +535,8 @@ public class RelationshipBusiness : IRelationshipBusiness
             Properties = JsonSerializer.Serialize(new {relationship.Name}),
         });
 
-
+        // Emit message event to re-embed the unarchived relationship
+        await PublishRelationshipEventMessage("create", currentUserId, relationship);
 
         return true;
     }
@@ -651,6 +652,9 @@ public class RelationshipBusiness : IRelationshipBusiness
             Properties = JsonSerializer.Serialize(new { relationship.Name })
         });
 
+        // Emit message event to remove the relationship's embedding
+        await PublishRelationshipDeleteMessage(currentUserId, relationship);
+
         return true;
     }
 
@@ -760,7 +764,7 @@ public class RelationshipBusiness : IRelationshipBusiness
     }
 
     /// <summary>
-    ///     Publishes a <see cref="RelationshipEventMessage"/> for a created or updated relationship, using the
+    ///     Publishes an <see cref="EmbedRelationshipMessage"/> for a created or updated relationship, using the
     ///     default VLM and embedding model configs for the organization/project.
     ///     Skips publishing (with a warning) when a default config or required token is unavailable.
     ///     Failures are logged rather than propagated so they never fail the relationship operation.
@@ -787,7 +791,7 @@ public class RelationshipBusiness : IRelationshipBusiness
                 return;
             }
 
-            await _messageBus.PublishAsync(new RelationshipEventMessage
+            await _messageBus.PublishAsync(new EmbedRelationshipMessage
             {
                 Operation = operation,
                 RelationshipId = relationship.Id,
@@ -818,6 +822,32 @@ public class RelationshipBusiness : IRelationshipBusiness
         {
             _logger.LogError(ex, "Failed to publish relationship {Operation} event for relationship {RelationshipId}",
                 operation, relationship.Id);
+        }
+    }
+
+    /// <summary>
+    ///     Publishes a <see cref="DeleteRelationshipEmbeddingMessage"/> for a deleted relationship so its embedding
+    ///     can be removed. Does not resolve AI model configs, so it is never skipped for missing configs or tokens.
+    ///     Failures are logged rather than propagated so they never fail the relationship operation.
+    /// </summary>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="relationship">The relationship that was deleted.</param>
+    private async Task PublishRelationshipDeleteMessage(long currentUserId, Relationship relationship)
+    {
+        try
+        {
+            await _messageBus.PublishAsync(new DeleteRelationshipEmbeddingMessage
+            {
+                RelationshipId = relationship.Id,
+                OrganizationId = relationship.OrganizationId,
+                ProjectId = relationship.ProjectId,
+                UserId = currentUserId
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to publish relationship delete event for relationship {RelationshipId}",
+                relationship.Id);
         }
     }
 }
