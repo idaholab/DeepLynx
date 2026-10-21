@@ -1937,7 +1937,7 @@ public class RelationshipBusinessTests : IntegrationTestBase
 
         // Assert
         _mockMessageBus.Verify(m => m.PublishAsync(
-            It.Is<RelationshipEventMessage>(e =>
+            It.Is<EmbedRelationshipMessage>(e =>
                 e.Operation == "create" &&
                 e.RelationshipId == result.Id &&
                 e.OrganizationId == oid &&
@@ -1984,7 +1984,7 @@ public class RelationshipBusinessTests : IntegrationTestBase
 
         // Assert
         _mockMessageBus.Verify(m => m.PublishAsync(
-            It.Is<RelationshipEventMessage>(e =>
+            It.Is<EmbedRelationshipMessage>(e =>
                 e.Operation == "update" &&
                 e.RelationshipId == testRelationship.Id &&
                 e.Name == dto.Name &&
@@ -2007,7 +2007,7 @@ public class RelationshipBusinessTests : IntegrationTestBase
 
         // Assert
         Assert.True(result.Id > 0);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipEventMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -2023,7 +2023,7 @@ public class RelationshipBusinessTests : IntegrationTestBase
 
         // Assert
         Assert.True(result.Id > 0);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipEventMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -2033,7 +2033,7 @@ public class RelationshipBusinessTests : IntegrationTestBase
         // Arrange
         SetupDefaultModelConfigs();
         _mockMessageBus
-            .Setup(m => m.PublishAsync(It.IsAny<RelationshipEventMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("bus down"));
         var dto = new CreateRelationshipRequestDto { Name = $"Bus Down {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" };
 
@@ -2042,6 +2042,207 @@ public class RelationshipBusinessTests : IntegrationTestBase
 
         // Assert
         Assert.True(result.Id > 0);
+    }
+
+    [Fact]
+    public async Task DeleteRelationship_PublishesDeleteMessage_WithoutResolvingModelConfig()
+    {
+        // Arrange - no model configs set up; a delete must not depend on them
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long?>(), It.IsAny<string>()))
+            .ThrowsAsync(new KeyNotFoundException("no default"));
+
+        // Act
+        var deleted = await _relationshipBusiness.DeleteRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(deleted);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<DeleteRelationshipEmbeddingMessage>(e =>
+                e.RelationshipId == rid &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(),
+            It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteRelationship_NotFound_DoesNotPublishDeleteMessage()
+    {
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.DeleteRelationship(uid, oid, pid, 999));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteRelationshipEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteRelationship_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<DeleteRelationshipEmbeddingMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var deleted = await _relationshipBusiness.DeleteRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(deleted);
+    }
+
+    [Fact]
+    public async Task ArchiveRelationship_PublishesDeleteMessage_AndNoEmbedMessage()
+    {
+        // Arrange - no model configs set up; removing an embedding must not depend on them
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long?>(), It.IsAny<string>()))
+            .ThrowsAsync(new KeyNotFoundException("no default"));
+
+        // Act
+        var archived = await _relationshipBusiness.ArchiveRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(archived);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<DeleteRelationshipEmbeddingMessage>(e =>
+                e.RelationshipId == rid &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(),
+            It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ArchiveRelationship_NotFound_DoesNotPublish()
+    {
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.ArchiveRelationship(uid, oid, pid, 999));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteRelationshipEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ArchiveRelationship_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<DeleteRelationshipEmbeddingMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var archived = await _relationshipBusiness.ArchiveRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(archived);
+    }
+
+    [Fact]
+    public async Task UnarchiveRelationship_PublishesEmbedMessage_AndNoDeleteMessage()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+
+        // Act
+        var unarchived = await _relationshipBusiness.UnarchiveRelationship(uid, oid, pid, rid2);
+
+        // Assert
+        Assert.True(unarchived);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<EmbedRelationshipMessage>(e =>
+                e.Operation == "create" &&
+                e.RelationshipId == rid2 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid &&
+                e.VlmServerUrl == "http://vlm" &&
+                e.VlmName == "vlm-model" &&
+                e.EmbeddingServerUrl == "http://embed" &&
+                e.EmbeddingModelName == "embed-model"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteRelationshipEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnarchiveRelationship_NoDefaultModelConfig_SkipsPublishAndStillSucceeds()
+    {
+        // Arrange
+        _mockAiModelConfigBusiness
+            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long?>(), It.IsAny<string>()))
+            .ThrowsAsync(new KeyNotFoundException("no default"));
+
+        // Act
+        var unarchived = await _relationshipBusiness.UnarchiveRelationship(uid, oid, pid, rid2);
+
+        // Assert
+        Assert.True(unarchived);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnarchiveRelationship_NotFound_DoesNotPublish()
+    {
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.UnarchiveRelationship(uid, oid, pid, 999));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteRelationshipEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateRelationship_NotFound_DoesNotPublish()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        var dto = new UpdateRelationshipRequestDto { Name = "Does Not Exist" };
+
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.UpdateRelationship(uid, oid, pid, 999, dto));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelationship_DoesNotPublishDeleteMessage()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        var dto = new CreateRelationshipRequestDto
+        {
+            Name = $"No Delete Msg {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}"
+        };
+
+        // Act
+        await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteRelationshipEmbeddingMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     #endregion
