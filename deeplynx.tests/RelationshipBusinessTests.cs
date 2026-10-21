@@ -83,7 +83,8 @@ public class RelationshipBusinessTests : IntegrationTestBase
 
         _classBusiness = new ClassBusiness(
             Context, _mockRecordBusiness.Object,
-            _relationshipBusiness, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
+            _relationshipBusiness, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object, new Mock<IAiModelConfigBusiness>().Object);
 
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,
@@ -1951,6 +1952,90 @@ public class RelationshipBusinessTests : IntegrationTestBase
                 e.EmbeddingModelName == "embed-model" &&
                 e.EmbeddingModelToken == "tok"),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task BulkCreateRelationships_PublishesOneMessagePerRelationship_ResolvingConfigsOnce()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        var dtos = new List<CreateRelationshipRequestDto>
+        {
+            new() { Name = "Bulk Event 1", OriginId = cid, DestinationId = cid2 },
+            new() { Name = "Bulk Event 2", OriginId = cid2, DestinationId = cid },
+            new() { Name = "Bulk Event 3" }
+        };
+
+        // Act
+        var result = await _relationshipBusiness.BulkCreateRelationships(uid, oid, pid, dtos);
+
+        // Assert
+        Assert.Equal(3, result.Count);
+        foreach (var r in result)
+        {
+            _mockMessageBus.Verify(m => m.PublishAsync(
+                It.Is<EmbedRelationshipMessage>(e =>
+                    e.Operation == "create" &&
+                    e.RelationshipId == r.Id &&
+                    e.OrganizationId == oid &&
+                    e.ProjectId == pid &&
+                    e.UserId == uid &&
+                    e.Name == r.Name &&
+                    e.VlmServerUrl == "http://vlm" &&
+                    e.EmbeddingServerUrl == "http://embed"),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(3));
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "vlm"),
+            Times.Once);
+        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "embedding"),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task BulkCreateRelationships_RequiredTokenMissing_PublishesNothing()
+    {
+        // Arrange
+        SetupDefaultModelConfigs(requiresToken: true, token: null);
+        var dtos = new List<CreateRelationshipRequestDto>
+        {
+            new() { Name = "Bulk No Token 1", OriginId = cid, DestinationId = cid2 },
+            new() { Name = "Bulk No Token 2", OriginId = cid2, DestinationId = cid }
+        };
+
+        // Act
+        var result = await _relationshipBusiness.BulkCreateRelationships(uid, oid, pid, dtos);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task BulkCreateRelationships_OnePublishFails_StillPublishesTheRest()
+    {
+        // Arrange
+        SetupDefaultModelConfigs();
+        _mockMessageBus
+            .SetupSequence(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"))
+            .Returns(Task.CompletedTask);
+        var dtos = new List<CreateRelationshipRequestDto>
+        {
+            new() { Name = "Bulk Partial 1", OriginId = cid, DestinationId = cid2 },
+            new() { Name = "Bulk Partial 2", OriginId = cid2, DestinationId = cid }
+        };
+
+        // Act
+        var result = await _relationshipBusiness.BulkCreateRelationships(uid, oid, pid, dtos);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedRelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]
