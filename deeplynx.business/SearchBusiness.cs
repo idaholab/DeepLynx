@@ -44,6 +44,7 @@ public class SearchBusiness : ISearchBusiness
     private readonly ISensitivityLabelService _sensitivityLabelService;
     private readonly IAdminService _adminService;
     private readonly ILogger<SearchBusiness>? _logger;
+    private readonly SearchFuzzyOptions _fuzzy;
 
     public SearchBusiness(
         OpenSearchSettings settings,
@@ -52,8 +53,10 @@ public class SearchBusiness : ISearchBusiness
         ISensitivityLabelService sensitivityLabelService,
         IAdminService adminService,
         IOpenSearchLowLevelClient? client = null,
-        ILogger<SearchBusiness>? logger = null)
+        ILogger<SearchBusiness>? logger = null,
+        SearchFuzzyOptions? fuzzy = null)
     {
+        _fuzzy = fuzzy ?? SearchFuzzyOptions.Default;
         _client = client;
         _settings = settings;
         _context = context;
@@ -118,7 +121,7 @@ public class SearchBusiness : ISearchBusiness
         var mandatoryFilters = BuildMandatoryFilters(organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds);
         var optionalFilters = BuildOptionalFilters(search);
 
-        var query = BuildQuery(mandatoryFilters, optionalFilters, search.UserQuery);
+        var query = BuildQuery(mandatoryFilters, optionalFilters, search.UserQuery, _fuzzy);
         var body = new Dictionary<string, object>
         {
             ["query"] = query,
@@ -132,7 +135,7 @@ public class SearchBusiness : ISearchBusiness
 
         if (search.IncludeFacets)
         {
-            body["aggs"] = BuildFacetAggregations(mandatoryFilters, optionalFilters, search.UserQuery);
+            body["aggs"] = BuildFacetAggregations(mandatoryFilters, optionalFilters, search.UserQuery, _fuzzy);
         }
 
         var response = await _client!.SearchAsync<StringResponse>(
@@ -380,7 +383,76 @@ public class SearchBusiness : ISearchBusiness
         return filters;
     }
 
-    private static object BuildQuery(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters, string? userQuery)
+    /// <summary>
+    /// The free-text `must` clause shared by the hits query and the facet aggregations, so facet
+    /// counts always describe the same set of records as the hits. With fuzzy enabled it is
+    /// `bool.should[exact, fuzzy]` (at least one); records matching both score higher than
+    /// fuzzy-only ones because the fuzzy clause is boosted below 1.
+    /// </summary>
+    private static object BuildFreeTextMustClause(string userQuery, SearchFuzzyOptions fuzzy)
+    {
+        var exact = new
+        {
+            multi_match = new
+            {
+                query = userQuery,
+                type = "best_fields",
+                tie_breaker = TieBreaker,
+                @operator = "or",
+                minimum_should_match = MinimumShouldMatch,
+                fields = MatchFields
+            }
+        };
+
+        if (!fuzzy.Enabled)
+        {
+            return exact;
+        }
+
+        var fuzzyClause = new
+        {
+            multi_match = new
+            {
+                query = userQuery,
+                type = "best_fields",
+                tie_breaker = TieBreaker,
+                @operator = "or",
+                minimum_should_match = MinimumShouldMatch,
+                fields = fuzzy.Fields,
+                fuzziness = fuzzy.Fuzziness,
+                prefix_length = fuzzy.PrefixLength,
+                max_expansions = fuzzy.MaxExpansions,
+                fuzzy_transpositions = fuzzy.Transpositions,
+                boost = fuzzy.Boost
+            }
+        };
+
+        // The fuzzy clause excludes records the exact clause already matches, so exact matches keep
+        // precisely their original scores and fuzzy only adds records that would otherwise be missed.
+        var fuzzyOnly = new
+        {
+            @bool = new
+            {
+                must = new object[] { fuzzyClause },
+                must_not = new object[] { exact }
+            }
+        };
+
+        return new
+        {
+            @bool = new
+            {
+                should = new object[] { exact, fuzzyOnly },
+                minimum_should_match = 1
+            }
+        };
+    }
+
+    private static object BuildQuery(
+        List<object> mandatoryFilters,
+        Dictionary<string, object> optionalFilters,
+        string? userQuery,
+        SearchFuzzyOptions fuzzy)
     {
         var filters = new List<object>(mandatoryFilters);
         filters.AddRange(optionalFilters.Values);
@@ -391,7 +463,8 @@ public class SearchBusiness : ISearchBusiness
             {
                 @bool = new
                 {
-                    must = new object[] { BuildUserQueryMatch(userQuery) },
+                    must = new object[] { BuildFreeTextMustClause(userQuery, fuzzy) },
+
                     should = new object[]
                     {
                         new
@@ -631,7 +704,11 @@ public class SearchBusiness : ISearchBusiness
     /// filters, the free-text query (if any), and every optional filter except its own
     /// dimension — so facet counts match the same relevance/filter set as the hits query.
     /// </summary>
-    private static object BuildFacetAggregations(List<object> mandatoryFilters, Dictionary<string, object> optionalFilters, string? userQuery)
+    private static object BuildFacetAggregations(
+        List<object> mandatoryFilters,
+        Dictionary<string, object> optionalFilters,
+        string? userQuery,
+        SearchFuzzyOptions fuzzy)
     {
         var aggs = new Dictionary<string, object>();
 
@@ -645,7 +722,7 @@ public class SearchBusiness : ISearchBusiness
                 {
                     @bool = new
                     {
-                        must = new object[] { BuildUserQueryMatch(userQuery) },
+                        must = new object[] { BuildFreeTextMustClause(userQuery, fuzzy) },
                         filter = filters
                     }
                 }

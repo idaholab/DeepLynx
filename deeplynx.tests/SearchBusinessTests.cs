@@ -469,8 +469,9 @@ public class SearchBusinessTests : IntegrationTestBase
         var root = document.RootElement;
 
         var boolQuery = root.GetProperty("query").GetProperty("bool");
-        var must = boolQuery.GetProperty("must")[0].GetProperty("multi_match");
+        var must = boolQuery.GetProperty("must")[0].GetProperty("bool").GetProperty("should")[0].GetProperty("multi_match");
         Assert.Equal("pump", must.GetProperty("query").GetString());
+        Assert.False(must.TryGetProperty("fuzziness", out _), "the exact clause must never carry fuzziness");
         Assert.Equal("best_fields", must.GetProperty("type").GetString());
         var matchFields = must.GetProperty("fields").EnumerateArray().Select(f => f.GetString()).ToList();
         Assert.Contains("name^4", matchFields);
@@ -487,6 +488,69 @@ public class SearchBusinessTests : IntegrationTestBase
         var sort = root.GetProperty("sort").EnumerateArray().ToList();
         Assert.Equal("desc", sort[0].GetProperty("_score").GetProperty("order").GetString());
         Assert.Equal("asc", sort[1].GetProperty("id").GetProperty("order").GetString());
+    }
+
+    [Fact]
+    public async Task SearchRecords_WithUserQuery_AddsBoostedFuzzyClauseAlongsideExact()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pomp" });
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var mustBool = document.RootElement.GetProperty("query").GetProperty("bool")
+            .GetProperty("must")[0].GetProperty("bool");
+        Assert.Equal(1, mustBool.GetProperty("minimum_should_match").GetInt32());
+
+        var fuzzyOnly = mustBool.GetProperty("should")[1].GetProperty("bool");
+        Assert.Equal(
+            mustBool.GetProperty("should")[0].GetRawText(),
+            fuzzyOnly.GetProperty("must_not")[0].GetRawText());
+
+        var fuzzy = fuzzyOnly.GetProperty("must")[0].GetProperty("multi_match");
+        Assert.Equal("pomp", fuzzy.GetProperty("query").GetString());
+        Assert.Equal("AUTO:4,8", fuzzy.GetProperty("fuzziness").GetString());
+        Assert.Equal(1, fuzzy.GetProperty("prefix_length").GetInt32());
+        Assert.True(fuzzy.GetProperty("fuzzy_transpositions").GetBoolean());
+        Assert.True(fuzzy.GetProperty("boost").GetDouble() < 1);
+
+        var fuzzyFields = fuzzy.GetProperty("fields").EnumerateArray().Select(f => f.GetString()).ToList();
+        Assert.DoesNotContain(fuzzyFields, f => f!.StartsWith("original_id") || f.StartsWith("properties_text"));
+    }
+
+    [Fact]
+    public async Task SearchRecords_FuzzyDisabled_EmitsNoFuzzinessAnywhere()
+    {
+        _searchBusiness = new SearchBusiness(
+            _settings, Context, _mockPermissionService.Object, _sensitivityLabelService,
+            _mockAdminService.Object, _mockClient.Object, logger: null, fuzzy: SearchFuzzyOptions.Disabled);
+
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pomp", IncludeFacets = true });
+
+        Assert.DoesNotContain("fuzziness", body);
+    }
+
+    [Fact]
+    public async Task SearchRecords_NoUserQuery_EmitsNoFuzzyClause()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { IncludeFacets = true });
+
+        Assert.DoesNotContain("fuzziness", body);
+    }
+
+    [Fact]
+    public async Task SearchRecords_FacetAggregations_UseSameFreeTextClauseAsHits()
+    {
+        var body = await CaptureSearchBodyAsync(new SearchRecordRequestDto { UserQuery = "pomp", IncludeFacets = true });
+
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var root = document.RootElement;
+        var hitsMust = root.GetProperty("query").GetProperty("bool").GetProperty("must")[0].GetRawText();
+
+        foreach (var agg in root.GetProperty("aggs").EnumerateObject())
+        {
+            var facetMust = agg.Value.GetProperty("aggs").GetProperty("filtered").GetProperty("filter")
+                .GetProperty("bool").GetProperty("must")[0].GetRawText();
+            Assert.Equal(hitsMust, facetMust);
+        }
     }
 
     [Fact]
