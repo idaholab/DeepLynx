@@ -571,7 +571,8 @@ export default function DataCatalogClient({
     const projectIds = effectiveProjectIds.map(Number).filter(Number.isFinite);
 
     // Independent requests: run them in parallel and show each list as soon as it arrives.
-    getAllClassesOrg(organizationId, projectIds, true)
+    // Only names are shown here, so skip the properties JSON.
+    getAllClassesOrg(organizationId, projectIds, true, 1, -1, false)
       .then(({ items: classes }) => {
         if (cancelled) return;
         setAvailableClassNames(

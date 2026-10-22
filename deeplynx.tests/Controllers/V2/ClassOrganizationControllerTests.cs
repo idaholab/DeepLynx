@@ -519,7 +519,7 @@ public class  ClassOrganizationControllerTests : IDisposable
     {
         var method = GetControllerMethod(
             nameof(ClassOrganizationController.GetAllClasses),
-            "organizationId", "projects", "hideArchived", "paginatedRequestDto");
+            "organizationId", "projects", "hideArchived", "paginatedRequestDto", "includeProperties");
 
         AssertHasHttpAttribute(method, "HttpGetAttribute");
         AssertHasAuthAttribute(method, "read", "class");

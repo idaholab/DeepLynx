@@ -62,6 +62,7 @@ public class ClassBusiness : IClassBusiness
     /// <param name="hideArchived">Flag indicating whether to hide archived classes from the result</param>
     /// <param name="isSysAdmin">Flag indicating whether you are a system admin</param>
     /// <param name="isOrgAdmin">Flag indicating whether you are an organization admin</param>
+    /// <param name="includeProperties">When false, the (potentially large) properties JSON is not read or returned</param>
     /// <returns>A paginated list of classes, or all classes if no pagination is specified</returns>
     public async Task<PaginatedResponse<ClassResponseDto>> GetAllClassesPaginated(
         long currentUserId,
@@ -70,7 +71,8 @@ public class ClassBusiness : IClassBusiness
         PaginatedRequestDto paginatedRequestDto,
         bool hideArchived = true,
         bool isSysAdmin = false,
-        bool isOrgAdmin = false)
+        bool isOrgAdmin = false,
+        bool includeProperties = true)
     {
         var userProjectAdminStatus = new Dictionary<long, bool>();
 
@@ -140,6 +142,26 @@ public class ClassBusiness : IClassBusiness
             query = query.Where(c => !c.IsArchived);
 
         var orderedQuery = query.OrderBy(c => c.Id);
+
+        if (!includeProperties)
+        {
+            // Projected in SQL so the properties column is never read from the database.
+            return await orderedQuery
+                .Select(c => new ClassResponseDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Uuid = c.Uuid,
+                    Properties = null,
+                    ProjectId = c.ProjectId,
+                    OrganizationId = c.OrganizationId,
+                    LastUpdatedAt = c.LastUpdatedAt,
+                    LastUpdatedBy = c.LastUpdatedBy,
+                    IsArchived = c.IsArchived
+                })
+                .ToPaginatedAsync(paginatedRequestDto);
+        }
 
         return await orderedQuery.Select(c => ClassToResponse(c)).ToPaginatedAsync(paginatedRequestDto);
     }

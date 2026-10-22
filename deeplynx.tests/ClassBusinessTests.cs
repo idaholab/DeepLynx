@@ -711,6 +711,26 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task GetAllClassesPaginated_IncludePropertiesFalse_OmitsPropertiesAndKeepsEverythingElse()
+    {
+        var withProps = await Context.Classes.FindAsync(cid1);
+        withProps!.Properties = "{\"color\": \"red\"}";
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var full = await _classBusiness.GetAllClassesPaginated(uid, oid, [pid], DefaultPagination(), true, true);
+        var slim = await _classBusiness.GetAllClassesPaginated(
+            uid, oid, [pid], DefaultPagination(), true, true, includeProperties: false);
+
+        Assert.Contains(full.Items, c => c.Properties != null);
+        Assert.All(slim.Items, c => Assert.Null(c.Properties));
+        Assert.Equal(full.TotalCount, slim.TotalCount);
+        Assert.Equal(full.Items.Select(c => c.Id), slim.Items.Select(c => c.Id));
+        Assert.Equal(full.Items.Select(c => c.Name), slim.Items.Select(c => c.Name));
+        Assert.Equal(full.Items.Select(c => c.Uuid), slim.Items.Select(c => c.Uuid));
+    }
+
+    [Fact]
     public async Task GetAllClassesPaginated_Paginates_Correctly()
     {
         // Arrange - pid has class1, class3, class5 unarchived (3 total)

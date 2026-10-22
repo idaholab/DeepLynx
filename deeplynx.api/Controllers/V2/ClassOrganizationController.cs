@@ -46,6 +46,7 @@ public class ClassOrganizationController : ControllerBase
     /// <param name="projects">(Optional)An array of project IDs within the organization to filter by</param>
     /// <param name="hideArchived">Flag indicating whether to hide archived classes from the result (Default true)</param>
     /// <param name="paginatedRequestDto"> Pagination parameters</param>
+    /// <param name="includeProperties">Set false to omit each class's properties JSON (faster when only names are needed; default true)</param>
     /// <returns>Paginated list of class response DTOs</returns>
     [HttpGet(Name = "api_get_all_classes_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
@@ -54,14 +55,16 @@ public class ClassOrganizationController : ControllerBase
         long organizationId,
         [FromQuery] long[]? projects,
         [FromQuery] bool hideArchived = true,
-        [FromQuery] PaginatedRequestDto? paginatedRequestDto = null)
+        [FromQuery] PaginatedRequestDto? paginatedRequestDto = null,
+        [FromQuery] bool includeProperties = true)
     {
         paginatedRequestDto ??= new PaginatedRequestDto();
         var currentUserId = UserContextStorage.UserId;
         var isSysAdmin = UserContextStorage.IsSysAdmin;
         var isOrgAdmin = UserContextStorage.IsOrgAdmin;
         var classes = await _classBusiness.GetAllClassesPaginated(
-            currentUserId, organizationId, projects, paginatedRequestDto, hideArchived, isSysAdmin, isOrgAdmin);
+            currentUserId, organizationId, projects, paginatedRequestDto, hideArchived, isSysAdmin, isOrgAdmin,
+            includeProperties);
         return Ok(classes);
     }
 

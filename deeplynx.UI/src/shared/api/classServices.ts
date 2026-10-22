@@ -183,6 +183,7 @@ export const archiveClass = async (
  * @param hideArchived - Flag to hide archived classes (default: true)
  * @param pageNumber - Page number to fetch (default: 1)
  * @param pageSize - Page size; -1 fetches all classes (default: -1)
+ * @param includeProperties - Set false to omit each class's properties JSON when only names are needed (default: true)
  * @returns Promise with paginated ClassResponseDto
  */
 export const getAllClassesOrg = async (
@@ -190,13 +191,14 @@ export const getAllClassesOrg = async (
     projectIds?: number[],
     hideArchived: boolean = true,
     pageNumber: number = 1,
-    pageSize: number = -1
+    pageSize: number = -1,
+    includeProperties: boolean = true
 ): Promise<PaginatedResponse<ClassResponseDto>> => {
     try {
         const projectIdsQuery = projectIds?.map(id => `projects=${id}`).join('&') ?? '';
         const separator = projectIdsQuery ? '&' : '';
         const res = await api.get(
-            `/organizations/${organizationId}/classes?${projectIdsQuery}${separator}hideArchived=${hideArchived}&pageNumber=${pageNumber}&pageSize=${pageSize}`
+            `/organizations/${organizationId}/classes?${projectIdsQuery}${separator}hideArchived=${hideArchived}&pageNumber=${pageNumber}&pageSize=${pageSize}${includeProperties ? "" : "&includeProperties=false"}`
         );
         return res.data;
     } catch (error) {
