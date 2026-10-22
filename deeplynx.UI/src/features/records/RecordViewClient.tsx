@@ -238,6 +238,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
   const [latticeMode, setLatticeMode] = useState<"strict" | "discovery">(
     "discovery",
   );
+  const [isThresholdEnabled, setIsThresholdEnabled] = useState(false);
+  const [confidenceThreshold, setConfidenceThreshold] = useState(50);
   const [ontologyStatus, setOntologyStatus] =
     useState<EmbeddingStatusResponseDTO | null>(null);
   const [isLoadingOntologyStatus, setIsLoadingOntologyStatus] = useState(false);
@@ -834,6 +836,9 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         {
           data_source_id: record.dataSourceId,
           mode: latticeMode,
+          confidence_threshold: isThresholdEnabled
+            ? confidenceThreshold / 100
+            : undefined,
         },
       );
 
@@ -856,6 +861,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     record?.dataSourceId,
     isRecordInsightEmbedded,
     latticeMode,
+    isThresholdEnabled,
+    confidenceThreshold,
     router,
   ]);
 
@@ -1703,6 +1710,43 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
                           </p>
                         </button>
                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="checkbox checkbox-sm"
+                          checked={isThresholdEnabled}
+                          disabled={isTriggeringLatticeExtraction}
+                          onChange={(e) => setIsThresholdEnabled(e.target.checked)}
+                        />
+                        {t.translations.LATTICE_CONFIDENCE_THRESHOLD_HEADER}
+                      </label>
+                      {isThresholdEnabled && (
+                        <div className="pl-1">
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={confidenceThreshold}
+                              disabled={isTriggeringLatticeExtraction}
+                              onChange={(e) =>
+                                setConfidenceThreshold(Number(e.target.value))
+                              }
+                              className="range range-sm flex-1"
+                            />
+                            <span className="text-sm font-medium w-12 text-right">
+                              {confidenceThreshold}%
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-base-content/60 leading-relaxed">
+                            {t.translations.LATTICE_CONFIDENCE_THRESHOLD_TOOLTIP}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">

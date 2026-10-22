@@ -1009,6 +1009,9 @@ export const translations = {
         "No extractions yet. Trigger one from a record page.",
       LATTICE_STATUS_HEADER: "Status",
       LATTICE_MODE_HEADER: "Mode",
+      LATTICE_CONFIDENCE_THRESHOLD_HEADER: "Minimum confidence threshold",
+      LATTICE_CONFIDENCE_THRESHOLD_TOOLTIP:
+        "Extracted items with a Score below this value will be excluded from the results.",
       LATTICE_SELECT_EXTRACTION_PROMPT:
         "Select an extraction from the list to review it.",
       LATTICE_APPROVE_ALL: "Approve All",
@@ -3504,6 +3507,9 @@ export const translations = {
         "Aún no hay extracciones. Inicia una desde una página de registro.",
       LATTICE_STATUS_HEADER: "Estado",
       LATTICE_MODE_HEADER: "Modo",
+      LATTICE_CONFIDENCE_THRESHOLD_HEADER: "Umbral mínimo de confianza",
+      LATTICE_CONFIDENCE_THRESHOLD_TOOLTIP:
+        "Los elementos extraídos con una Puntuación inferior a este valor se excluirán de los resultados.",
       LATTICE_SELECT_EXTRACTION_PROMPT:
         "Selecciona una extracción de la lista para revisarla.",
       LATTICE_APPROVE_ALL: "Aprobar todo",

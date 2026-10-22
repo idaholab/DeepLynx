@@ -351,6 +351,7 @@ export type TriggerLatticeExtractionMode = "discovery" | "strict";
 export interface TriggerLatticeExtractionRequestDTO {
   data_source_id: number;
   mode: TriggerLatticeExtractionMode;
+  confidence_threshold?: number;
 }
 
 export interface SearchConditionDto {
