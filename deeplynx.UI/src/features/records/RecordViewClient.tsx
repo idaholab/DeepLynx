@@ -110,10 +110,17 @@ function mapSelectedIds(items: MinimalSelectionItem[]): string[] {
   return items.filter((item) => item.id != null).map((item) => String(item.id));
 }
 
-function parseNestedProperties(obj: JSON): PropertyRow[] {
+function parseNestedProperties(
+  obj: JSON,
+  organizationId: number | null,
+  projectId: number,
+  viewRecordLabel: string,
+): PropertyRow[] {
   if (!obj || typeof obj !== "object") {
     return [];
   }
+
+  const originId = (obj as unknown as Record<string, unknown>).originId;
 
   return Object.entries(obj).map(([key, value]) => {
     const label = key
@@ -129,12 +136,38 @@ function parseNestedProperties(obj: JSON): PropertyRow[] {
         label,
         value: "",
         isNested: true,
-        nestedRows: parseNestedProperties(value),
+        nestedRows: parseNestedProperties(value, organizationId, projectId, viewRecordLabel),
       };
     } else {
       const displayValue = Array.isArray(value)
         ? JSON.stringify(value)
         : String(value);
+
+      if (
+        key.toLowerCase() === "source_page" &&
+        (typeof originId === "number" || typeof originId === "string") &&
+        originId !== ""
+      ) {
+        return {
+          label,
+          value: (
+            <span className="inline-flex items-center gap-2">
+              <span>{displayValue}</span>
+              <Link
+                href={paths.record({
+                  orgId: organizationId ?? "",
+                  projectId,
+                  recordId: originId,
+                })}
+                className="text-blue-600 underline hover:text-blue-800 text-sm whitespace-nowrap"
+              >
+                {viewRecordLabel}
+              </Link>
+            </span>
+          ),
+          isNested: false,
+        };
+      }
 
       return {
         label,
@@ -743,8 +776,13 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         ? JSON.parse(record.properties)
         : record.properties;
 
-    return parseNestedProperties(parsedProperties);
-  }, [record?.properties]);
+    return parseNestedProperties(
+      parsedProperties,
+      organizationId,
+      projectId,
+      t.translations.VIEW_RECORD,
+    );
+  }, [record?.properties, organizationId, projectId, t.translations.VIEW_RECORD]);
 
   const relatedRecordsColumns: CardColumn<RelatedRecordViewModel>[] = [
     {
