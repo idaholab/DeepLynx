@@ -334,6 +334,8 @@ export default function DataCatalogClient({
   );
 
   const requestIdRef = useRef(0);
+  /** Exact total for the last filter set that finished counting, so paging doesn't show "1,000+" again. */
+  const exactCountRef = useRef<{ key: string; count: number } | null>(null);
 
   /**
    * Fetches a single page using server-side project, text search, facet filter,
@@ -383,24 +385,41 @@ export default function DataCatalogClient({
         setServerTotalPages(Math.max(1, result.totalPages));
 
         if (result.totalCountIsApproximate) {
-          // Not awaited: the page is already shown. Dropped if the user changed page or filters meanwhile.
-          void queryBuilderCount(
+          const countKey = JSON.stringify([
             Number(organization.organizationId),
             queryFilters,
             idsNum,
             submittedSearchText || null,
-          )
-            .then((count) => {
-              if (requestId !== requestIdRef.current || !count.isExact) return;
-              setTotalCount(count.totalCount);
-              setTotalCountIsApproximate(false);
-              setServerTotalPages(
-                Math.max(1, Math.ceil(count.totalCount / result.pageSize)),
-              );
-            })
-            .catch((error) => {
-              console.error("Failed to fetch exact record count:", error);
-            });
+          ]);
+          const applyExactCount = (exact: number) => {
+            setTotalCount(exact);
+            setTotalCountIsApproximate(false);
+            setServerTotalPages(
+              Math.max(1, Math.ceil(exact / result.pageSize)),
+            );
+          };
+
+          const cached = exactCountRef.current;
+          if (cached?.key === countKey) {
+            applyExactCount(cached.count);
+          } else {
+            // Not awaited: the page is already shown. Dropped if the user changed page or filters meanwhile.
+            void queryBuilderCount(
+              Number(organization.organizationId),
+              queryFilters,
+              idsNum,
+              submittedSearchText || null,
+            )
+              .then((count) => {
+                if (!count.isExact) return;
+                exactCountRef.current = { key: countKey, count: count.totalCount };
+                if (requestId !== requestIdRef.current) return;
+                applyExactCount(count.totalCount);
+              })
+              .catch((error) => {
+                console.error("Failed to fetch exact record count:", error);
+              });
+          }
         }
       } catch (error) {
         if (requestId !== requestIdRef.current) return;
@@ -547,23 +566,25 @@ export default function DataCatalogClient({
     if (!hasLoaded) return;
     if (!organization?.organizationId) return;
 
-    const fetchMetadataForProjectScope = async () => {
-      const organizationId = Number(organization.organizationId);
-      const projectIds = effectiveProjectIds.map(Number).filter(Number.isFinite);
+    let cancelled = false;
+    const organizationId = Number(organization.organizationId);
+    const projectIds = effectiveProjectIds.map(Number).filter(Number.isFinite);
 
-      try {
-        const { items: classes } = await getAllClassesOrg(organizationId, projectIds, true);
-
+    // Independent requests: run them in parallel and show each list as soon as it arrives.
+    getAllClassesOrg(organizationId, projectIds, true)
+      .then(({ items: classes }) => {
+        if (cancelled) return;
         setAvailableClassNames(
           Array.from(new Set(classes.map((item) => item.name).filter(Boolean))),
         );
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error("Failed to fetch classes:", error);
-      }
+      });
 
-      try {
-        const tags = await getAllTagsOrg(organizationId, projectIds, true);
-
+    getAllTagsOrg(organizationId, projectIds, true)
+      .then((tags) => {
+        if (cancelled) return;
         setAvailableTags(
           tags.items.map((tag) => ({
             id: tag.id,
@@ -571,14 +592,14 @@ export default function DataCatalogClient({
             projectId: tag.projectId ?? null,
           })),
         );
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error("Failed to fetch tags:", error);
-      }
-    };
+      });
 
-    fetchMetadataForProjectScope().catch((error) => {
-      console.error("Failed to fetch available record metadata:", error);
-    });
+    return () => {
+      cancelled = true;
+    };
   }, [hasLoaded, organization?.organizationId, selectedProjectsToken]);
 
   /** Bridge between the SearchBar's onSubmit callback shape and handleSearch. */
@@ -831,6 +852,7 @@ export default function DataCatalogClient({
         ),
       );
 
+      exactCountRef.current = null;
       await fetchRecordsPage();
 
       // Only clear selection and staged changes after every API request succeeds.
