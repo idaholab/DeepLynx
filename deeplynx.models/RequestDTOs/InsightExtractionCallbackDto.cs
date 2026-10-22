@@ -15,6 +15,7 @@ public class InsightExtractedClassDto
     [JsonPropertyName("class_type")] public string ClassType { get; set; } = null!;
     [JsonPropertyName("confidence")] public double Confidence { get; set; }
     [JsonPropertyName("record_id")] public long? RecordId { get; set; }
+    [JsonPropertyName("description")] public string? Description { get; set; }
     [JsonPropertyName("attributes")] public JsonObject? Attributes { get; set; }
 }
 

@@ -13,6 +13,7 @@ export interface StagedRecordDTO {
   id: number;
   name: string;
   class_name: string | null;
+  description: string | null;
   attributes: string | null;
   validation_status: string | null;
   ensemble_score: number;

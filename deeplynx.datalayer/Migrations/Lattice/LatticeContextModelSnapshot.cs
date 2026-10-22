@@ -197,6 +197,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                         .HasColumnType("bigint")
                         .HasColumnName("deeplynx_record_id");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
                     b.Property<double>("EmbeddingPlausibility")
                         .HasColumnType("double precision")
                         .HasColumnName("embedding_plausibility");

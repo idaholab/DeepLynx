@@ -882,6 +882,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 Name = r.Name,
                 ExtractionClassId = r.ExtractionClassId,
                 ClassName = classNameMap.GetValueOrDefault(r.ExtractionClassId),
+                Description = r.Description,
                 Attributes = r.Attributes,
                 ValidationStatus = r.ValidationStatus,
                 EnsembleScore = r.EnsembleScore,

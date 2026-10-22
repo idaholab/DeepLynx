@@ -169,6 +169,10 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
               )}
             </div>
 
+            {record.description && (
+              <p className="mt-1 text-sm text-base-content/70">{record.description}</p>
+            )}
+
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
               <span className="rounded-full bg-base-200 px-3 py-1">
                 {t.translations.LATTICE_SCORE}: {(record.ensemble_score * 100).toFixed(0)}%
