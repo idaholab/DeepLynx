@@ -615,16 +615,20 @@ export default function DataCatalogClient({
 
   /* ─── Derived data ──────────────────────────────────────────────────────── */
 
+  const compareByName = (a: string, b: string) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
   const classFacetOptions = useMemo(
-    () => availableClassNames.map((label) => ({ label })),
+    () =>
+      [...availableClassNames].sort(compareByName).map((label) => ({ label })),
     [availableClassNames],
   );
 
   const tagFacetOptions = useMemo(
     () =>
-      Array.from(new Set(availableTags.map((tag) => tag.name).filter(Boolean))).map(
-        (label) => ({ label }),
-      ),
+      Array.from(new Set(availableTags.map((tag) => tag.name).filter(Boolean)))
+        .sort(compareByName)
+        .map((label) => ({ label })),
     [availableTags],
   );
 
