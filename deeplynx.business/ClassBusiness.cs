@@ -76,7 +76,8 @@ public class ClassBusiness : IClassBusiness
     {
         var userProjectAdminStatus = new Dictionary<long, bool>();
 
-        if (projectIds?.Length > 0)
+        // Sys/org admins read every project, so the per-project admin lookup is only needed for everyone else.
+        if (!isSysAdmin && !isOrgAdmin && projectIds?.Length > 0)
         {
             var adminProjectIds = await _context.ProjectMembers
                 .Where(pm =>

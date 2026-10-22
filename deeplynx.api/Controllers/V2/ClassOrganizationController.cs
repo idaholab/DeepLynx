@@ -63,12 +63,13 @@ public class ClassOrganizationController : ControllerBase
         var isSysAdmin = UserContextStorage.IsSysAdmin;
         var isOrgAdmin = UserContextStorage.IsOrgAdmin;
         var handlerTimer = System.Diagnostics.Stopwatch.StartNew();
-        if (HttpContext.Items["request_timer"] is System.Diagnostics.Stopwatch requestTimer)
+        if (HttpContext?.Items["request_timer"] is System.Diagnostics.Stopwatch requestTimer)
             HttpContext.Items["handler_start_ms"] = requestTimer.ElapsedMilliseconds;
         var classes = await _classBusiness.GetAllClassesPaginated(
             currentUserId, organizationId, projects, paginatedRequestDto, hideArchived, isSysAdmin, isOrgAdmin,
             includeProperties);
-        HttpContext.Items["handler_ms"] = handlerTimer.ElapsedMilliseconds;
+        if (HttpContext != null)
+            HttpContext.Items["handler_ms"] = handlerTimer.ElapsedMilliseconds;
         return Ok(classes);
     }
 
