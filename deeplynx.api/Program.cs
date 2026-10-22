@@ -358,6 +358,27 @@ try
         }
     }
 
+    app.Use(async (httpContext, next) =>
+    {
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        httpContext.Items["request_timer"] = started;
+        httpContext.Response.OnStarting(() =>
+        {
+            var preHandler = httpContext.Items["handler_start_ms"] as long?;
+            var handler = httpContext.Items["handler_ms"] as long?;
+            var parts = new List<string> { $"total;dur={started.ElapsedMilliseconds}" };
+            if (preHandler.HasValue) parts.Add($"before_handler;dur={preHandler.Value}");
+            if (handler.HasValue) parts.Add($"handler;dur={handler.Value}");
+            httpContext.Response.Headers["Server-Timing"] = string.Join(", ", parts);
+            return Task.CompletedTask;
+        });
+        await next();
+        if (started.ElapsedMilliseconds > 1000)
+            Log.Warning("Slow request {Method} {Path} took {ElapsedMs} ms (status {Status})",
+                httpContext.Request.Method, httpContext.Request.Path.Value, started.ElapsedMilliseconds,
+                httpContext.Response.StatusCode);
+    });
+
     app.UseStaticFiles();
     app.UseRouting();
     app.UseExceptionHandler(); // Runs registered IExceptionHandlers; must precede middleware that may throw
