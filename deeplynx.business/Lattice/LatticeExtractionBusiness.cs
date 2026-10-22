@@ -61,17 +61,22 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
     /// <param name="projectId">The ID of the project.</param>
     /// <param name="recordId">The ID of the document record to extract from.</param>
     /// <param name="mode">Extraction mode: "discovery" (infer schema) or "strict" (map to existing ontology).</param>
+    /// <param name="confidenceThreshold">Minimum ensemble score (0.0-1.0) a staged record/edge must meet to be kept.</param>
     /// <returns>The ID of the created Extraction record.</returns>
     public async Task<long> TriggerLatticeExtraction(
         long currentUserId,
         long organizationId,
         long projectId,
         long recordId,
-        string mode)
+        string mode,
+        double? confidenceThreshold = null)
     {
         if (mode != ExtractionMode.Strict && mode != ExtractionMode.Discovery)
             throw new InvalidOperationException(
                 $"Extraction mode must be '{ExtractionMode.Strict}' or '{ExtractionMode.Discovery}'.");
+
+        if (confidenceThreshold.HasValue && (confidenceThreshold.Value < 0.0 || confidenceThreshold.Value > 1.0))
+            throw new InvalidOperationException("Confidence threshold must be between 0.0 and 1.0.");
 
         var record = await _context.Records
                          .Where(r =>
@@ -97,6 +102,14 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             ProjectId = projectId,
             SourceRecordId = recordId
         };
+
+        if (confidenceThreshold.HasValue)
+        {
+            var extractionProperties = GetExtractionProperties(extraction.Properties);
+            extractionProperties["confidence_threshold"] = confidenceThreshold.Value;
+            extraction.Properties = extractionProperties.ToJsonString();
+        }
+
         _context.Extractions.Add(extraction);
         await _context.SaveChangesAsync();
 
@@ -291,6 +304,11 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             var mode = extraction.Mode
                        ?? throw new InvalidOperationException($"Extraction {extractionId} has no mode set.");
 
+            var confidenceThreshold = GetExtractionProperties(extraction.Properties)
+                .TryGetPropertyValue("confidence_threshold", out var thresholdNode)
+                ? thresholdNode?.GetValue<double>()
+                : null;
+
             failureStage = FailureStageValidation;
             var (dedupedRecords, dedupedEdges) = Deduplicate(dto);
 
@@ -310,9 +328,9 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             try
             {
                 var classes = await StageClasses(extraction.Id, allClassTypes, classSimilarities, organizationId, projectId);
-                var records = await StageRecords(extraction.Id, dedupedRecords, classSimilarities, ontologyPatterns, classes, organizationId, projectId, dataSourceId);
+                var records = await StageRecords(extraction.Id, dedupedRecords, classSimilarities, ontologyPatterns, classes, organizationId, projectId, dataSourceId, confidenceThreshold);
                 var relationships = await StageRelationships(extraction.Id, dedupedEdges, classSimilarities, relSimilarities, ontologyPatterns, classes, organizationId, projectId, mode);
-                var edgeCount = await StageEdges(extraction.Id, dedupedEdges, relSimilarities, ontologyPatterns, records, relationships, organizationId, projectId, dataSourceId);
+                var edgeCount = await StageEdges(extraction.Id, dedupedEdges, relSimilarities, ontologyPatterns, records, relationships, organizationId, projectId, dataSourceId, confidenceThreshold);
 
                 await transaction.CommitAsync();
 

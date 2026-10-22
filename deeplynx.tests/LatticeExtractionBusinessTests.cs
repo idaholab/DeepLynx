@@ -776,6 +776,63 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
         Assert.Equal(0, result.EdgeCount);
     }
 
+    [Fact]
+    public async Task ProcessInsightExtractionCallback_FiltersRecordsAndEdges_BelowConfidenceThreshold()
+    {
+        // With no ontology match, embeddingPlausibility=0 and structuralConsistency=0, so
+        // ensembleScore = confidence * 0.4. A class/edge confidence of 0.5 yields an
+        // ensembleScore of 0.2, which should be filtered by a threshold of 0.5.
+        var ex = await Context.Extractions.FindAsync(extractionId);
+        ex!.Properties = "{\"confidence_threshold\":0.5}";
+        await Context.SaveChangesAsync();
+
+        var dto = new InsightExtractionCallbackDto
+        {
+            Classes =
+            [
+                new InsightExtractedClassDto { Class = "Unknown Entity", ClassType = "UnknownXyzType", Confidence = 0.5 }
+            ],
+            Relationships = []
+        };
+
+        var result = await _business.ProcessInsightCallback(oid, pid, dsid, extractionId, dto);
+
+        Assert.Equal(1, result.ClassCount);
+        Assert.Equal(0, result.RecordCount);
+    }
+
+    [Fact]
+    public async Task ProcessInsightExtractionCallback_KeepsRecords_AtOrAboveConfidenceThreshold()
+    {
+        var ex = await Context.Extractions.FindAsync(extractionId);
+        ex!.Properties = "{\"confidence_threshold\":0.36}";
+        await Context.SaveChangesAsync();
+
+        var dto = new InsightExtractionCallbackDto
+        {
+            Classes =
+            [
+                new InsightExtractedClassDto { Class = "Unknown Entity", ClassType = "UnknownXyzType", Confidence = 0.9 }
+            ],
+            Relationships = []
+        };
+
+        var result = await _business.ProcessInsightCallback(oid, pid, dsid, extractionId, dto);
+
+        Assert.Equal(1, result.ClassCount);
+        Assert.Equal(1, result.RecordCount);
+    }
+
+    [Fact]
+    public async Task ProcessInsightExtractionCallback_StagesAllItems_WhenNoConfidenceThresholdSet()
+    {
+        var result = await _business.ProcessInsightCallback(
+            oid, pid, dsid, extractionId, BuildInvalidSchemaDto());
+
+        Assert.Equal(1, result.ClassCount);
+        Assert.Equal(1, result.RecordCount);
+    }
+
     #endregion
 
     // =========================================================================
@@ -1469,6 +1526,17 @@ public class LatticeExtractionBusinessTests : IntegrationTestBase
         _mockInsight.Verify(
             i => i.QueueInsightEmbedStrings(uid, oid, pid, null),
             Times.Once);
+    }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(1.1)]
+    public async Task TriggerLatticeExtraction_Throws_WhenConfidenceThresholdOutOfRange(double threshold)
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _business.TriggerLatticeExtraction(uid, oid, pid, recordId, ExtractionMode.Strict, threshold));
+
+        Assert.Contains("Confidence threshold", ex.Message);
     }
 
     #endregion

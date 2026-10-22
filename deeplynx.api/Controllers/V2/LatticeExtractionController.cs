@@ -354,6 +354,7 @@ public class LatticeExtractionController : ControllerBase
     /// <param name="projectId">The ID of the project.</param>
     /// <param name="recordId">The ID of the document record to extract from.</param>
     /// <param name="mode">Extraction mode: strict or discovery.</param>
+    /// <param name="confidenceThreshold">Optional minimum ensemble score (0.0-1.0). Staged records/edges scoring below this value are excluded.</param>
     /// <returns>202 Accepted with the extraction ID in the response body.</returns>
     [HttpPost("/organizations/{organizationId:long}/projects/{projectId:long}/records/{recordId:long}/trigger",
         Name = "api_trigger_extraction")]
@@ -363,7 +364,8 @@ public class LatticeExtractionController : ControllerBase
         long organizationId,
         long projectId,
         long recordId,
-        [FromQuery] string mode)
+        [FromQuery] string mode,
+        [FromQuery] double? confidenceThreshold = null)
     {
         var currentUserId = UserContextStorage.UserId;
         var extractionId = await _latticeExtractionBusiness.TriggerLatticeExtraction(
@@ -371,7 +373,8 @@ public class LatticeExtractionController : ControllerBase
             organizationId,
             projectId,
             recordId,
-            mode);
+            mode,
+            confidenceThreshold);
         return Accepted(extractionId);
     }
 }

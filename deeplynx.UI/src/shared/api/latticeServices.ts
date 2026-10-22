@@ -15,7 +15,14 @@ export async function triggerLatticeExtraction(
     const res = await api.post(
       `/organizations/${organizationId}/projects/${projectId}/records/${recordId}/trigger`,
       null,
-      { params: { mode: dto.mode } },
+      {
+        params: {
+          mode: dto.mode,
+          ...(dto.confidence_threshold !== undefined
+            ? { confidenceThreshold: dto.confidence_threshold }
+            : {}),
+        },
+      },
     );
 
     return res.data;
