@@ -989,10 +989,10 @@ export const translations = {
       LATTICE_ONTOLOGY_EMBEDDED_LABEL: "embedded",
       LATTICE_PAGE_TITLE: "Lattice",
       LATTICE_PAGE_DESCRIPTION_INTRO:
-        "Extractions you have triggered for this project. Each staged item is compared with the project schema and presented as a recommendation for human review.",
+        "Extractions you have triggered for this project. Each staged item is scored and validated against the project ontology before human review.",
       LATTICE_VALID_LABEL: "Valid",
       LATTICE_VALID_DESCRIPTION:
-        "items matched an existing schema class or relationship.",
+        "items matched an existing ontology class or relationship.",
       LATTICE_NOVEL_DISCOVERY_LABEL: "Novel Discovery",
       LATTICE_NOVEL_DISCOVERY_DESCRIPTION:
         "items involve known classes and relationships but in an unrecognized pattern.",
@@ -1008,7 +1008,7 @@ export const translations = {
       LATTICE_SUGGESTED_EDGE_EXPLANATION:
         "This edge uses a suggested relationship pattern that has no match in the current project schema.",
       LATTICE_APPROVE_PROMOTES_ALL:
-        "Review each recommendation, then approve or reject it. Approved additions are promoted to the knowledge graph and data schema.",
+        "You can approve or reject staged items into the knowledge graph and data schema, regardless of validation status.",
       LATTICE_COMING_SOON: "Coming Soon",
       LATTICE_COMING_SOON_TEXT:
         "Individual item approval and bulk approval for different statuses",
@@ -1020,15 +1020,13 @@ export const translations = {
       LATTICE_SELECT_EXTRACTION_PROMPT:
         "Select an extraction from the list to review it.",
       LATTICE_APPROVE_ALL: "Approve All",
-      LATTICE_APPROVE: "Approve",
       LATTICE_APPROVED: "Approved",
-      LATTICE_REJECT: "Reject",
       LATTICE_REJECT_ALL: "Reject All",
       LATTICE_REJECTED: "Rejected",
       LATTICE_EXTRACTION_RUNNING:
         "Extraction is in progress. This page will update automatically.",
       LATTICE_EXTRACTION_REVIEW:
-        "Review the staged recommendations below. Approve or reject each item, then click Save to apply your decisions. Suggested schema additions are recommendations, not extraction errors. Existing schema items are shown for reference and do not require a decision. An extraction is complete once all pending items have been reviewed.",
+        "Review the staged items below. Approve or reject each item, then click Save to apply your decisions. You can also use Approve by Status to quickly approve groups of items. Existing schema items are shown for reference and do not require a decision. An extraction is complete once all remaining staged items have been reviewed.",
       LATTICE_EXTRACTION_FAILED_MSG:
         "This extraction failed to complete. This can happen when the LLM response has an unexpected structure — please try triggering a new extraction.",
       LATTICE_EXTRACTION_REJECTED_MSG: "This extraction was rejected.",
@@ -3494,10 +3492,10 @@ export const translations = {
       LATTICE_ONTOLOGY_EMBEDDED_LABEL: "incrustados",
       LATTICE_PAGE_TITLE: "Lattice",
       LATTICE_PAGE_DESCRIPTION_INTRO:
-        "Extracciones que has iniciado para este proyecto. Cada elemento preparado se compara con el esquema del proyecto y se presenta como una recomendación para revisión humana.",
+        "Extracciones que has iniciado para este proyecto. Cada elemento preparado se puntúa y valida con la ontología del proyecto antes de la revisión humana.",
       LATTICE_VALID_LABEL: "Válido",
       LATTICE_VALID_DESCRIPTION:
-        "los elementos coincidieron con una clase o relación existente en el esquema.",
+        "los elementos coincidieron con una clase u relación de ontología existente.",
       LATTICE_NOVEL_DISCOVERY_LABEL: "Descubrimiento Novedoso",
       LATTICE_NOVEL_DISCOVERY_DESCRIPTION:
         "los elementos involucran clases y relaciones conocidas pero en un patrón no reconocido.",
@@ -3513,7 +3511,7 @@ export const translations = {
       LATTICE_SUGGESTED_EDGE_EXPLANATION:
         "Esta arista usa un patrón de relación sugerido que no tiene coincidencia en el esquema actual del proyecto.",
       LATTICE_APPROVE_PROMOTES_ALL:
-        "Revisa cada recomendación y luego apruébala o recházala. Las adiciones aprobadas se promueven al grafo de conocimiento y al esquema de datos.",
+        "Aprobar una extracción promueve todos los elementos preparados al grafo de conocimiento y esquema de datos, independientemente del estado de validación.",
       LATTICE_COMING_SOON: "Próximamente",
       LATTICE_COMING_SOON_TEXT:
         "Aprobación de elementos individuales y aprobación masiva para diferentes estados",
@@ -3525,15 +3523,13 @@ export const translations = {
       LATTICE_SELECT_EXTRACTION_PROMPT:
         "Selecciona una extracción de la lista para revisarla.",
       LATTICE_APPROVE_ALL: "Aprobar todo",
-      LATTICE_APPROVE: "Aprobar",
       LATTICE_APPROVED: "Aprobado",
-      LATTICE_REJECT: "Rechazar",
       LATTICE_REJECT_ALL: "Rechazar todo",
       LATTICE_REJECTED: "Rechazado",
       LATTICE_EXTRACTION_RUNNING:
         "La extracción está en progreso. Esta página se actualizará automáticamente.",
       LATTICE_EXTRACTION_REVIEW:
-        "Revisa las recomendaciones preparadas a continuación. Aprueba o rechaza cada elemento y luego haz clic en Guardar para aplicar tus decisiones. Las adiciones sugeridas al esquema son recomendaciones, no errores de extracción. Los elementos que ya existen en el esquema se muestran como referencia y no requieren una decisión. Una extracción se completa cuando se han revisado todos los elementos pendientes.",
+        "Revise los elementos preparados a continuación. Apruebe o rechace cada elemento y, después, haga clic en Guardar para aplicar sus decisiones. También puede usar Aprobar por estado para aprobar rápidamente grupos de elementos. Los elementos que ya existen en el esquema se muestran solo como referencia y no requieren una decisión. Una extracción se considera completa cuando se han revisado todos los elementos pendientes.",
       LATTICE_EXTRACTION_FAILED_MSG:
         "Esta extracción no pudo completarse. Esto puede ocurrir cuando la respuesta del LLM tiene una estructura inesperada — intenta activar una nueva extracción.",
       LATTICE_EXTRACTION_REJECTED_MSG: "Esta extracción fue rechazada.",

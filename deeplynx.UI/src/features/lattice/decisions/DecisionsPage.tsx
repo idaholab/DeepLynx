@@ -154,8 +154,6 @@ function DecisionButtons({
   isRejected: boolean;
   onToggle: (action: "approve" | "reject") => void;
 }) {
-  const { t } = useLanguage();
-
   return (
     <div className="join flex-shrink-0" onClick={(e) => e.stopPropagation()}>
       <button
@@ -165,7 +163,7 @@ function DecisionButtons({
         onClick={() => onToggle("approve")}
       >
         <CheckCircleIcon className="size-4" />
-        {t.translations.LATTICE_APPROVE}
+        Approve
       </button>
       <button
         type="button"
@@ -174,7 +172,7 @@ function DecisionButtons({
         onClick={() => onToggle("reject")}
       >
         <XCircleIcon className="size-4" />
-        {t.translations.LATTICE_REJECT}
+        Reject
       </button>
     </div>
   );
