@@ -94,8 +94,7 @@ public class MetadataBusinessTests : IntegrationTestBase
             _provenanceBusiness.Object,
             _mockRecordLogger.Object, _objectStorageBusiness, _fileBusinessFactory.Object);
         _relationshipBusiness = new RelationshipBusiness(Context, _edgeBusiness, _eventBusiness,
-            NullLogger<RelationshipBusiness>.Instance, new Mock<IMessagePublisher>().Object,
-            new Mock<IAiModelConfigBusiness>().Object);
+            NullLogger<RelationshipBusiness>.Instance, new Mock<IMessagePublisher>().Object);
 
         // Now classBusiness gets valid dependencies
         _classBusiness = new ClassBusiness(Context,
