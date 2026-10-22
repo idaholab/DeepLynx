@@ -4,6 +4,7 @@ using deeplynx.helpers;
 using deeplynx.helpers.BigData;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -81,7 +82,8 @@ public class InvitationBusinessTests : IntegrationTestBase
             Context, _recordBusiness.Object,
             _relationshipBusiness.Object, _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 

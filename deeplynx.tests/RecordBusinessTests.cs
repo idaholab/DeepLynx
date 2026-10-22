@@ -117,7 +117,8 @@ public class RecordBusinessTests : IntegrationTestBase
             _relationshipBusiness.Object,
             _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
         var realFileFilesystemBusiness =
