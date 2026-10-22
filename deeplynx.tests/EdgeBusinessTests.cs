@@ -80,7 +80,7 @@ public class EdgeBusinessTests : IntegrationTestBase
         _classBusiness = new ClassBusiness(
             Context, _mockRecordBusiness.Object,
             _mockRelationshipBusiness.Object, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object,
-            new Mock<IMessagePublisher>().Object, new Mock<IAiModelConfigBusiness>().Object);
+            new Mock<IMessagePublisher>().Object);
 
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 

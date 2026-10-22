@@ -84,7 +84,7 @@ public class RelationshipBusinessTests : IntegrationTestBase
         _classBusiness = new ClassBusiness(
             Context, _mockRecordBusiness.Object,
             _relationshipBusiness, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object,
-            _mockMessageBus.Object, _mockAiModelConfigBusiness.Object);
+            _mockMessageBus.Object);
 
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,

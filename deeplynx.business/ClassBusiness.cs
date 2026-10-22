@@ -20,7 +20,6 @@ public class ClassBusiness : IClassBusiness
     private readonly IProjectRolePermissionService _projectRolePermissionService;
     private readonly IAdminService _adminService;
     private readonly IMessagePublisher _messageBus;
-    private readonly IAiModelConfigBusiness _aiModelConfigBusiness;
 
     private readonly IRelationshipBusiness _relationshipBusiness;
     private readonly ILogger<ClassBusiness>? _logger;
@@ -34,8 +33,7 @@ public class ClassBusiness : IClassBusiness
     /// <param name="eventBusiness">Used for logging events during create, update, and delete Operations.</param>
     /// <param name="projectRolePermissionService">Used to get permissions allowed for a user</param>
     /// <param name="adminService">Used to check level the user is</param>
-    /// <param name="messageBus">Used to publish embedding events</param>
-    /// <param name="aiModelConfigBusiness">Used to resolve the default AI model configs for emitted events</param>
+    /// <param name="messageBus">Used to publish class events</param>
     /// <param name="logger">Used for uniformity in logging</param>
 
     public ClassBusiness(
@@ -46,7 +44,6 @@ public class ClassBusiness : IClassBusiness
         IProjectRolePermissionService projectRolePermissionService,
         IAdminService adminService,
         IMessagePublisher messageBus,
-        IAiModelConfigBusiness aiModelConfigBusiness,
         ILogger<ClassBusiness>? logger = null
     )
     {
@@ -57,7 +54,6 @@ public class ClassBusiness : IClassBusiness
         _projectRolePermissionService = projectRolePermissionService;
         _adminService = adminService;
         _messageBus = messageBus;
-        _aiModelConfigBusiness = aiModelConfigBusiness;
         _logger = logger;
     }
 
@@ -252,8 +248,8 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { newClass.Name })
             });
 
-        // external event system embedding message
-        await PublishClassEventMessage("create", currentUserId, newClass);
+        // external event system message
+        await PublishClassMessage("create", currentUserId, newClass);
 
         return new ClassResponseDto
         {
@@ -362,8 +358,8 @@ public class ClassBusiness : IClassBusiness
         };
         await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, result.Count);
 
-        // external event system embedding messages: one per class, model configs resolved once for the batch
-        await PublishClassEventMessages("create", currentUserId, organizationId, projectId, result);
+        // external event system messages: one per class
+        await PublishClassMessages("create", currentUserId, result);
 
         return result;
     }
@@ -422,7 +418,7 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
 
-        await PublishClassEventMessage("update", currentUserId, returnedClass);
+        await PublishClassMessage("update", currentUserId, returnedClass);
 
         return new ClassResponseDto
         {
@@ -492,8 +488,8 @@ public class ClassBusiness : IClassBusiness
             }
         );
 
-        // delete embedding for this class
-        await PublishClassDeleteEventMessage(currentUserId, returnedClass);
+        // remove this class downstream
+        await PublishClassMessage("delete", currentUserId, returnedClass);
 
         return true;
     }
@@ -573,8 +569,8 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
 
-        // Delete class embeddings on archive
-        await PublishClassDeleteEventMessage(currentUserId, returnedClass);
+        // Remove the class downstream on archive
+        await PublishClassMessage("delete", currentUserId, returnedClass);
 
         return true;
     }
@@ -656,8 +652,8 @@ public class ClassBusiness : IClassBusiness
             }
         );
         
-        // Embed class when unarchived
-        await PublishClassEventMessage("create", currentUserId, returnedClass);
+        // Store the class downstream again when unarchived
+        await PublishClassMessage("create", currentUserId, returnedClass);
 
         return true;
     }
@@ -837,66 +833,31 @@ public class ClassBusiness : IClassBusiness
     }
 
     /// <summary>
-    ///     Publishes one <see cref="EmbedClassMessage"/> 
+    ///     Publishes a <see cref="ClassMessage"/> for a created, updated, or deleted class.
     /// </summary>
-    private Task PublishClassEventMessage(string operation, long currentUserId, Class c)
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="c">The class the operation was performed on.</param>
+    private Task PublishClassMessage(string operation, long currentUserId, Class c)
     {
-        return PublishClassEventMessages(operation, currentUserId, c.OrganizationId, c.ProjectId,
-            [ClassToResponse(c)]);
+        return PublishClassMessages(operation, currentUserId, [ClassToResponse(c)]);
     }
 
     /// <summary>
-    ///     Publishes one <see cref="EmbedClassMessage"/> per class. The default VLM and embedding model configs are
-    ///     resolved once for the whole batch
+    ///     Publishes one <see cref="ClassMessage"/> per class. Failures are logged rather than
+    ///     propagated so they never fail the class operation.
     /// </summary>
-    /// <param name="operation">"create" or "update".</param>
-    /// <param name="currentUserId">ID of the User executing the operation. Used to resolve model tokens.</param>
-    /// <param name="organizationId">The organization the classes belong to.</param>
-    /// <param name="projectId">The project the classes belong to.</param>
-    /// <param name="classes">The persisted classes.</param>
-    private async Task PublishClassEventMessages(string operation, long currentUserId, long organizationId,
-        long? projectId, IReadOnlyCollection<ClassResponseDto> classes)
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="classes">The classes the operation was performed on.</param>
+    private async Task PublishClassMessages(string operation, long currentUserId,
+        IReadOnlyCollection<ClassResponseDto> classes)
     {
-        if (classes.Count == 0) return;
-
-        AiModelConfigResponseDto.WithToken vlmConfig;
-        AiModelConfigResponseDto.WithToken embeddingConfig;
-        try
-        {
-            vlmConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
-                currentUserId, organizationId, projectId, "vlm");
-            embeddingConfig = await _aiModelConfigBusiness.GetDefaultAiModelConfigWithToken(
-                currentUserId, organizationId, projectId, "embedding");
-
-            if ((vlmConfig.RequiresToken && string.IsNullOrWhiteSpace(vlmConfig.Token)) ||
-                (embeddingConfig.RequiresToken && string.IsNullOrWhiteSpace(embeddingConfig.Token)))
-            {
-                _logger?.LogWarning(
-                    "Skipping class {Operation} embedding events for {Count} class(es): a default model config requires a token that was not found for user {UserId}",
-                    operation, classes.Count, currentUserId);
-                return;
-            }
-        }
-        catch (KeyNotFoundException ex)
-        {
-            _logger?.LogWarning(ex,
-                "Skipping class {Operation} embedding events for {Count} class(es): no default VLM/embedding model config found",
-                operation, classes.Count);
-            return;
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogError(ex,
-                "Failed to resolve model configs for class {Operation} embedding events for {Count} class(es)",
-                operation, classes.Count);
-            return;
-        }
-
         foreach (var c in classes)
         {
             try
             {
-                await _messageBus.PublishAsync(new EmbedClassMessage
+                await _messageBus.PublishAsync(new ClassMessage
                 {
                     Operation = operation,
                     ClassId = c.Id,
@@ -906,37 +867,14 @@ public class ClassBusiness : IClassBusiness
                     Name = c.Name,
                     Description = c.Description,
                     Properties = c.Properties,
-                    Uuid = c.Uuid,
-                    VlmServerUrl = vlmConfig.ServerUrl,
-                    VlmName = vlmConfig.ModelName,
-                    VlmToken = vlmConfig.Token,
-                    EmbeddingServerUrl = embeddingConfig.ServerUrl,
-                    EmbeddingModelName = embeddingConfig.ModelName,
-                    EmbeddingModelToken = embeddingConfig.Token
+                    Uuid = c.Uuid
                 });
             }
             catch (Exception ex)
             {
-                _logger?.LogError(ex, "Failed to publish class {Operation} embedding event for class {ClassId}",
+                _logger?.LogError(ex, "Failed to publish class {Operation} event for class {ClassId}",
                     operation, c.Id);
             }
-        }
-    }
-
-    private async Task PublishClassDeleteEventMessage(long currentUserId, Class c)
-    {
-        try
-        {
-            await _messageBus.PublishAsync(new DeleteClassEmbeddingMessage
-            {
-                ClassId = c.Id,
-                OrganizationId = c.OrganizationId,
-                ProjectId = c.ProjectId,
-                UserId = currentUserId
-            });
-        } catch (Exception ex)
-        {
-            _logger?.LogError(ex, "Failed to publish delete class embedding event for class {ClassId}", c.Id);
         }
     }
 }

@@ -128,7 +128,7 @@ public class ProjectBusinessTests : IntegrationTestBase
         _classBusiness = new ClassBusiness(
             Context, _recordBusiness,
             _mockRelationshipBusiness.Object, _eventBusiness, _permissionService, _adminService,
-            new Mock<IMessagePublisher>().Object, new Mock<IAiModelConfigBusiness>().Object);
+            new Mock<IMessagePublisher>().Object);
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
         _fileAzureBusiness = new FileAzureBusiness(Context, _encryptionHelper, protectProvider);
 

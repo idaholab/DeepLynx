@@ -39,7 +39,6 @@ public class ClassBusinessTests : IntegrationTestBase
     private Mock<IRoleBusiness> _roleBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _bulkCopyUpsertExecutor = null!;
     private Mock<IMessagePublisher> _mockMessageBus = null!;
-    private Mock<IAiModelConfigBusiness> _mockAiModelConfigBusiness = null!;
 
     public long cid1; // class IDs
     public long cid2;
@@ -86,11 +85,10 @@ public class ClassBusinessTests : IntegrationTestBase
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
 
         _mockMessageBus = new Mock<IMessagePublisher>();
-        _mockAiModelConfigBusiness = new Mock<IAiModelConfigBusiness>();
         _classBusiness = new ClassBusiness(
             Context, _recordBusiness.Object,
             _relationshipBusiness.Object, _eventBusiness, _permissionService, _adminService,
-            _mockMessageBus.Object, _mockAiModelConfigBusiness.Object);
+            _mockMessageBus.Object);
 
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 
@@ -498,27 +496,10 @@ public class ClassBusinessTests : IntegrationTestBase
         Assert.Empty(eventList);
     }
 
-    private void SetupDefaultModelConfigs(bool requiresToken = false, string? token = "tok")
-    {
-        _mockAiModelConfigBusiness
-            .Setup(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "vlm"))
-            .ReturnsAsync(new AiModelConfigResponseDto.WithToken
-            {
-                ServerUrl = "http://vlm", ModelName = "vlm-model", RequiresToken = requiresToken, Token = token
-            });
-        _mockAiModelConfigBusiness
-            .Setup(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "embedding"))
-            .ReturnsAsync(new AiModelConfigResponseDto.WithToken
-            {
-                ServerUrl = "http://embed", ModelName = "embed-model", RequiresToken = requiresToken, Token = token
-            });
-    }
-
     [Fact]
-    public async Task CreateClass_PublishesEmbedMessageWithDefaultModelConfigs()
+    public async Task CreateClass_PublishesCreateMessage()
     {
         // Arrange
-        SetupDefaultModelConfigs();
         var dto = new CreateClassRequestDto { Name = "Event Class", Description = "Event Description" };
 
         // Act
@@ -526,25 +507,21 @@ public class ClassBusinessTests : IntegrationTestBase
 
         // Assert
         _mockMessageBus.Verify(m => m.PublishAsync(
-            It.Is<EmbedClassMessage>(e =>
+            It.Is<ClassMessage>(e =>
                 e.Operation == "create" &&
                 e.ClassId == result.Id &&
                 e.OrganizationId == oid &&
                 e.ProjectId == pid &&
                 e.UserId == uid &&
                 e.Name == "Event Class" &&
-                e.VlmServerUrl == "http://vlm" &&
-                e.VlmToken == "tok" &&
-                e.EmbeddingServerUrl == "http://embed" &&
-                e.EmbeddingModelToken == "tok"),
+                e.Description == "Event Description"),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task BulkCreateClasses_PublishesOneMessagePerClass_ResolvingConfigsOnce()
+    public async Task BulkCreateClasses_PublishesOneMessagePerClass()
     {
         // Arrange
-        SetupDefaultModelConfigs();
         var bulkDto = new List<CreateClassRequestDto>
         {
             new() { Name = "Bulk Event 1" },
@@ -560,68 +537,26 @@ public class ClassBusinessTests : IntegrationTestBase
         foreach (var c in result)
         {
             _mockMessageBus.Verify(m => m.PublishAsync(
-                It.Is<EmbedClassMessage>(e =>
+                It.Is<ClassMessage>(e =>
                     e.Operation == "create" &&
                     e.ClassId == c.Id &&
                     e.OrganizationId == oid &&
                     e.ProjectId == pid &&
                     e.UserId == uid &&
-                    e.Name == c.Name &&
-                    e.VlmServerUrl == "http://vlm" &&
-                    e.EmbeddingServerUrl == "http://embed"),
+                    e.Name == c.Name),
                 It.IsAny<CancellationToken>()), Times.Once);
         }
 
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
             It.IsAny<CancellationToken>()), Times.Exactly(3));
-        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "vlm"),
-            Times.Once);
-        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(uid, oid, pid, "embedding"),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task BulkCreateClasses_RequiredTokenMissing_PublishesNothing()
-    {
-        // Arrange
-        SetupDefaultModelConfigs(requiresToken: true, token: null);
-        var bulkDto = new List<CreateClassRequestDto> { new() { Name = "No Token 1" }, new() { Name = "No Token 2" } };
-
-        // Act
-        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
-
-        // Assert
-        Assert.Equal(2, result.Count);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task BulkCreateClasses_NoDefaultModelConfig_PublishesNothingAndDoesNotThrow()
-    {
-        // Arrange
-        _mockAiModelConfigBusiness
-            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
-                It.IsAny<long?>(), It.IsAny<string>()))
-            .ThrowsAsync(new KeyNotFoundException("no default"));
-        var bulkDto = new List<CreateClassRequestDto> { new() { Name = "No Config 1" }, new() { Name = "No Config 2" } };
-
-        // Act
-        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
-
-        // Assert
-        Assert.Equal(2, result.Count);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
-            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
     public async Task BulkCreateClasses_OnePublishFails_StillPublishesTheRest()
     {
         // Arrange
-        SetupDefaultModelConfigs();
         _mockMessageBus
-            .SetupSequence(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(), It.IsAny<CancellationToken>()))
+            .SetupSequence(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("bus down"))
             .Returns(Task.CompletedTask);
         var bulkDto = new List<CreateClassRequestDto> { new() { Name = "Partial 1" }, new() { Name = "Partial 2" } };
@@ -631,7 +566,7 @@ public class ClassBusinessTests : IntegrationTestBase
 
         // Assert
         Assert.Equal(2, result.Count);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
             It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
@@ -1194,30 +1129,23 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task ArchiveClass_PublishesDeleteMessage_AndNoEmbedMessage()
+    public async Task ArchiveClass_PublishesDeleteMessage_AndNoOtherMessage()
     {
-        // Arrange - no model configs set up; removing an embedding must not depend on them
-        _mockAiModelConfigBusiness
-            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
-                It.IsAny<long?>(), It.IsAny<string>()))
-            .ThrowsAsync(new KeyNotFoundException("no default"));
-
         // Act
         var archived = await _classBusiness.ArchiveClass(uid, oid, pid, cid1);
 
         // Assert
         Assert.True(archived);
         _mockMessageBus.Verify(m => m.PublishAsync(
-            It.Is<DeleteClassEmbeddingMessage>(e =>
+            It.Is<ClassMessage>(e =>
+                e.Operation == "delete" &&
                 e.ClassId == cid1 &&
                 e.OrganizationId == oid &&
                 e.ProjectId == pid &&
                 e.UserId == uid),
             It.IsAny<CancellationToken>()), Times.Once);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(),
-            It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<string>()), Times.Never);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -1227,9 +1155,7 @@ public class ClassBusinessTests : IntegrationTestBase
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.ArchiveClass(uid, oid, pid, cid2));
 
         // Assert
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -1238,7 +1164,7 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Arrange
         _mockMessageBus
-            .Setup(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("bus down"));
 
         // Act
@@ -1349,28 +1275,21 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task DeleteClass_PublishesDeleteMessage_WithoutResolvingModelConfig()
+    public async Task DeleteClass_PublishesDeleteMessage()
     {
-        // Arrange - no model configs set up; a delete must not depend on them
-        _mockAiModelConfigBusiness
-            .Setup(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(), It.IsAny<long>(),
-                It.IsAny<long?>(), It.IsAny<string>()))
-            .ThrowsAsync(new KeyNotFoundException("no default"));
-
         // Act
         var deleted = await _classBusiness.DeleteClass(uid, oid, pid, cid1);
 
         // Assert
         Assert.True(deleted);
         _mockMessageBus.Verify(m => m.PublishAsync(
-            It.Is<DeleteClassEmbeddingMessage>(e =>
+            It.Is<ClassMessage>(e =>
+                e.Operation == "delete" &&
                 e.ClassId == cid1 &&
                 e.OrganizationId == oid &&
                 e.ProjectId == pid &&
                 e.UserId == uid),
             It.IsAny<CancellationToken>()), Times.Once);
-        _mockAiModelConfigBusiness.Verify(m => m.GetDefaultAiModelConfigWithToken(It.IsAny<long>(),
-            It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
@@ -1380,7 +1299,7 @@ public class ClassBusinessTests : IntegrationTestBase
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.DeleteClass(uid, oid, pid, cid3));
 
         // Assert
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -1389,7 +1308,7 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Arrange
         _mockMessageBus
-            .Setup(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("bus down"));
 
         // Act
@@ -1447,27 +1366,23 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task UnarchiveClass_PublishesEmbedMessageWithDefaultModelConfigs()
+    public async Task UnarchiveClass_PublishesCreateMessage()
     {
-        // Arrange
-        SetupDefaultModelConfigs();
-
         // Act
         var result = await _classBusiness.UnarchiveClass(uid, oid, pid, cid2);
 
         // Assert
         Assert.True(result);
         _mockMessageBus.Verify(m => m.PublishAsync(
-            It.Is<EmbedClassMessage>(e =>
+            It.Is<ClassMessage>(e =>
                 e.Operation == "create" &&
                 e.ClassId == cid2 &&
                 e.OrganizationId == oid &&
                 e.ProjectId == pid &&
-                e.UserId == uid &&
-                e.VlmServerUrl == "http://vlm" &&
-                e.EmbeddingServerUrl == "http://embed"),
+                e.UserId == uid),
             It.IsAny<CancellationToken>()), Times.Once);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<ClassMessage>(e => e.Operation == "delete"),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -1478,9 +1393,7 @@ public class ClassBusinessTests : IntegrationTestBase
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.UnarchiveClass(uid, oid, pid, cid1));
 
         // Assert
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<DeleteClassEmbeddingMessage>(),
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -1488,9 +1401,8 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task UnarchiveClass_PublisherThrows_StillReturnsTrue()
     {
         // Arrange
-        SetupDefaultModelConfigs();
         _mockMessageBus
-            .Setup(m => m.PublishAsync(It.IsAny<EmbedClassMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("bus down"));
 
         // Act

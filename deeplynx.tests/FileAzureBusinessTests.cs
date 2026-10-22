@@ -234,7 +234,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
             _eventBusiness,
             _mockPermissionService.Object,
             _mockAdminService.Object,
-            new Mock<IMessagePublisher>().Object, new Mock<IAiModelConfigBusiness>().Object);
+            new Mock<IMessagePublisher>().Object);
 
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
 
