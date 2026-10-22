@@ -903,19 +903,20 @@ public class QueryBusiness : IQueryBusiness
         var auth = await ResolveQueryAuthorization(currentUserId, organizationId, projectIds, isSysAdmin, isOrgAdmin);
         if (auth == null) return new QueryRecordCountResponseDto { TotalCount = 0, IsExact = true };
 
+        var resolved = await ResolveRecordsTableConditions(conditions);
         var parameters = auth.NewBaseParameters();
-        parameters.AddRange(conditions.Select(c => new NpgsqlParameter(c.ParameterName, c.Value)));
+        parameters.AddRange(resolved.Select(c => c.NewParameter()));
 
         var count = await _context.Database
             .SqlQueryRaw<long>(
-                "SELECT count(*) AS \"Value\" " + BuildRecordsTableFrom(conditions, auth.BuildAuthorizationFilter("r")),
+                "SELECT count(*) AS \"Value\" " + BuildRecordsTableFrom(resolved, auth.BuildAuthorizationFilter("r")),
                 parameters.ToArray())
             .SingleAsync();
 
         return new QueryRecordCountResponseDto { TotalCount = count, IsExact = true };
     }
 
-    private static string BuildRecordsTableFrom(List<RecordsTableCondition> conditions, string authorizationFilter)
+    private static string BuildRecordsTableFrom(List<ResolvedRecordsTableCondition> conditions, string authorizationFilter)
     {
         var sql = $@"
             FROM deeplynx.records r
@@ -946,7 +947,42 @@ public class QueryBusiness : IQueryBusiness
                 qr.is_archived as IsArchived
             FROM deeplynx.query_records qr";
 
-    private sealed record RecordsTableCondition(string Sql, string ParameterName, string Value);
+    /// <summary>
+    ///     A browse filter on the <c>records</c> table. When <see cref="IdLookupSql"/> is set, the name in
+    ///     <see cref="Value"/> is first resolved to ids and <see cref="Sql"/> filters with <c>= ANY(ids)</c>.
+    ///     Filtering by id lets Postgres use <c>idx_records_class_id</c> / <c>record_tags</c>; a name subquery
+    ///     makes it walk the primary key and check every row, which is slow on large tables.
+    /// </summary>
+    private sealed record RecordsTableCondition(string Sql, string ParameterName, string Value, string? IdLookupSql = null);
+
+    private sealed record ResolvedRecordsTableCondition(string Sql, NpgsqlParameter Parameter)
+    {
+        public NpgsqlParameter NewParameter() => new(Parameter.ParameterName, Parameter.NpgsqlDbType) { Value = Parameter.Value };
+    }
+
+    private async Task<List<ResolvedRecordsTableCondition>> ResolveRecordsTableConditions(
+        List<RecordsTableCondition> conditions)
+    {
+        var resolved = new List<ResolvedRecordsTableCondition>();
+        foreach (var condition in conditions)
+        {
+            if (condition.IdLookupSql == null)
+            {
+                resolved.Add(new ResolvedRecordsTableCondition(
+                    condition.Sql, new NpgsqlParameter(condition.ParameterName, condition.Value)));
+                continue;
+            }
+
+            var ids = await _context.Database
+                .SqlQueryRaw<long>(condition.IdLookupSql, new NpgsqlParameter("lookup", condition.Value))
+                .ToArrayAsync();
+            resolved.Add(new ResolvedRecordsTableCondition(
+                condition.Sql,
+                new NpgsqlParameter(condition.ParameterName, NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = ids }));
+        }
+
+        return resolved;
+    }
 
     /// <summary>
     ///     Translates a plain browse request into conditions on the <c>records</c> table, so the page ids and the
@@ -968,19 +1004,26 @@ public class QueryBusiness : IQueryBusiness
                 return null;
 
             var paramName = $"fast{i}";
+            string? lookupSql = null;
             var sql = query.Filter.ToLowerInvariant() switch
             {
                 "class_name" =>
-                    $"r.class_id IN (SELECT c.id FROM deeplynx.classes c WHERE c.name = @{paramName})",
+                    $"r.class_id = ANY(@{paramName})",
                 "tags" =>
-                    $"EXISTS (SELECT 1 FROM deeplynx.record_tags rt JOIN deeplynx.tags t ON t.id = rt.tag_id WHERE rt.record_id = r.id AND t.name = @{paramName})",
+                    $"EXISTS (SELECT 1 FROM deeplynx.record_tags rt WHERE rt.record_id = r.id AND rt.tag_id = ANY(@{paramName}))",
                 "last_updated_by" => $"r.last_updated_by::text = @{paramName}",
                 "is_archived" => $"r.is_archived::text = @{paramName}",
                 _ => null
             };
+            lookupSql = query.Filter.ToLowerInvariant() switch
+            {
+                "class_name" => "SELECT c.id AS \"Value\" FROM deeplynx.classes c WHERE c.name = @lookup",
+                "tags" => "SELECT t.id AS \"Value\" FROM deeplynx.tags t WHERE t.name = @lookup",
+                _ => null
+            };
             if (sql == null) return null;
 
-            conditions.Add(new RecordsTableCondition(sql, paramName, query.Value));
+            conditions.Add(new RecordsTableCondition(sql, paramName, query.Value, lookupSql));
         }
 
         return conditions;
@@ -993,14 +1036,16 @@ public class QueryBusiness : IQueryBusiness
         PaginatedRequestDto paginated,
         Func<QueryRecord, bool> isUriAuthorized)
     {
+        var resolvedConditions = await ResolveRecordsTableConditions(conditions);
+
         // Same semantics as the view query: filters are ANDed together (the connector is ignored).
-        var where = BuildRecordsTableFrom(conditions, authorizationFilter);
+        var where = BuildRecordsTableFrom(resolvedConditions, authorizationFilter);
 
         // Parameter objects can't be shared between commands, so build a fresh set per query.
         NpgsqlParameter[] NewParameters()
         {
             var parameters = newBaseParameters();
-            parameters.AddRange(conditions.Select(c => new NpgsqlParameter(c.ParameterName, c.Value)));
+            parameters.AddRange(resolvedConditions.Select(c => c.NewParameter()));
             return parameters.ToArray();
         }
 
