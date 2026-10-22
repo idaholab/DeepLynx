@@ -300,8 +300,10 @@ function EditableName({
  */
 function AddPropertyForm({
   onSave,
+  onDone,
 }: {
   onSave: (next: Record<string, unknown>) => Promise<void>;
+  onDone?: () => void;
 }) {
   const { t } = useLanguage();
   const [rows, setRows] = useState<{ key: string; value: string }[]>([{ key: "", value: "" }]);
@@ -333,6 +335,7 @@ function AddPropertyForm({
     try {
       await onSave(properties);
       setRows([{ key: "", value: "" }]);
+      onDone?.();
     } catch {
       // Errors are surfaced via toast inside onSave; nothing further to do here.
     } finally {
@@ -409,12 +412,19 @@ function AttributesPanel({
   const entries = attrs
     ? Object.entries(attrs).filter(([key]) => key.toLowerCase() !== "tags")
     : [];
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  // Adding a property always merges into whatever's already there (an empty object when there's
+  // nothing yet) — the API only supports full-replace, so this is the one place that builds the
+  // merged payload for both the empty-state and populated-state "add" paths.
+  const handleAddProperties = (newProps: Record<string, unknown>) =>
+    onSave({ ...(attrs ?? {}), ...newProps });
 
   if (!attrs || entries.length === 0) {
     return (
       <div className="px-1 py-2">
         <p className="text-sm italic text-base-content/50 px-2">{emptyMessage}</p>
-        {canEdit && <AddPropertyForm onSave={onSave} />}
+        {canEdit && <AddPropertyForm onSave={handleAddProperties} />}
       </div>
     );
   }
@@ -455,6 +465,21 @@ function AttributesPanel({
               </span>
             ))}
           </div>
+        </div>
+      )}
+       {canEdit && (
+        <div className="mt-4 border-t border-base-300 pt-4">
+          {showAddForm ? (
+            <AddPropertyForm onSave={handleAddProperties} onDone={() => setShowAddForm(false)} />
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline btn-xs"
+              onClick={() => setShowAddForm(true)}
+            >
+              + {t.translations.LATTICE_ADD_PROPERTY}
+            </button>
+          )}
         </div>
       )}
     </div>
