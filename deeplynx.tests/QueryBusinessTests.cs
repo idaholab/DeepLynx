@@ -4258,6 +4258,85 @@ public class QueryBusinessTests : IntegrationTestBase
         Assert.True(await Context.Records.AnyAsync());
     }
 
+    private static CustomQueryDtos.CustomQueryRequestDto OrEq(string filter, string value) =>
+        new() { Connector = "OR", Filter = filter, Operator = "=", Value = value };
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_RepeatedTagsWithOr_ReturnsRecordsWithAnyTag()
+    {
+        var (_, _, _, recA, recCat, _) = await SeedTagRecordsAsync();
+
+        var result = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("tags", "qbptag"), OrEq("tags", "qbptagcat")], organizationId, [pid],
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+
+        Assert.Equal(new long?[] { recA.Id, recCat.Id }.OrderBy(i => i), result.Items.Select(r => r.Id).OrderBy(i => i));
+        Assert.Equal(2, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_RepeatedClassesWithOr_ReturnsRecordsInEitherClass()
+    {
+        AllowReadInPid();
+        var name1 = (await Context.Classes.FindAsync(cid))!.Name;
+        var name2 = (await Context.Classes.FindAsync(cid2))!.Name;
+        var page = new PaginatedRequestDto { PageNumber = 1, PageSize = 50 };
+
+        var one = await _queryBusiness.QueryBuilderPaginated(uid, [Eq("class_name", name1)], organizationId, [pid], page);
+        var two = await _queryBusiness.QueryBuilderPaginated(uid, [Eq("class_name", name2)], organizationId, [pid], page);
+        var both = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", name1), OrEq("class_name", name2)], organizationId, [pid], page);
+
+        Assert.Equal(
+            one.Items.Concat(two.Items).Select(r => r.Id).OrderBy(i => i),
+            both.Items.Select(r => r.Id).OrderBy(i => i));
+        Assert.Equal(one.TotalCount + two.TotalCount, both.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_DifferentFilterGroups_AreAnded()
+    {
+        var (_, _, _, recA, _, _) = await SeedTagRecordsAsync();
+        var className = (await Context.Classes.FindAsync(cid))!.Name;
+
+        // recA has no class, so tag AND class matches nothing; tag alone matches it.
+        var anded = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("tags", "qbptag"), Eq("class_name", className)], organizationId, [pid],
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+        var tagOnly = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("tags", "qbptag")], organizationId, [pid], new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+
+        Assert.Empty(anded.Items);
+        Assert.Equal(recA.Id, Assert.Single(tagOnly.Items).Id);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_RepeatedClassesWithOr_CountsEither()
+    {
+        AllowReadInPid();
+        var name1 = (await Context.Classes.FindAsync(cid))!.Name;
+        var name2 = (await Context.Classes.FindAsync(cid2))!.Name;
+
+        var one = await _queryBusiness.QueryBuilderCount(uid, [Eq("class_name", name1)], organizationId, [pid]);
+        var two = await _queryBusiness.QueryBuilderCount(uid, [Eq("class_name", name2)], organizationId, [pid]);
+        var both = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_name", name1), OrEq("class_name", name2)], organizationId, [pid]);
+
+        Assert.True(both.IsExact);
+        Assert.Equal(one.TotalCount + two.TotalCount, both.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_OrAcrossDifferentFilters_IsNotExact()
+    {
+        AllowReadInPid();
+
+        var count = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_name", "x"), OrEq("tags", "y")], organizationId, [pid]);
+
+        Assert.False(count.IsExact);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

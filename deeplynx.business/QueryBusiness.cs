@@ -953,7 +953,7 @@ public class QueryBusiness : IQueryBusiness
     ///     Filtering by id lets Postgres use <c>idx_records_class_id</c> / <c>record_tags</c>; a name subquery
     ///     makes it walk the primary key and check every row, which is slow on large tables.
     /// </summary>
-    private sealed record RecordsTableCondition(string Sql, string ParameterName, string Value, string? IdLookupSql = null);
+    private sealed record RecordsTableCondition(string Sql, string ParameterName, List<string> Values, string? IdLookupSql = null);
 
     private sealed record ResolvedRecordsTableCondition(string Sql, NpgsqlParameter Parameter)
     {
@@ -969,12 +969,12 @@ public class QueryBusiness : IQueryBusiness
             if (condition.IdLookupSql == null)
             {
                 resolved.Add(new ResolvedRecordsTableCondition(
-                    condition.Sql, new NpgsqlParameter(condition.ParameterName, condition.Value)));
+                    condition.Sql, new NpgsqlParameter(condition.ParameterName, condition.Values.ToArray())));
                 continue;
             }
 
             var ids = await _context.Database
-                .SqlQueryRaw<long>(condition.IdLookupSql, new NpgsqlParameter("lookup", condition.Value))
+                .SqlQueryRaw<long>(condition.IdLookupSql, new NpgsqlParameter("lookup", condition.Values.ToArray()))
                 .ToArrayAsync();
             resolved.Add(new ResolvedRecordsTableCondition(
                 condition.Sql,
@@ -988,14 +988,16 @@ public class QueryBusiness : IQueryBusiness
     ///     Translates a plain browse request into conditions on the <c>records</c> table, so the page ids and the
     ///     count can use the table's indexes instead of aggregating the <c>query_records</c> view first.
     ///     Returns null (use the general view query) for text search, "all" page size, or any filter that is not
-    ///     an <c>=</c> on class_name, tags, last_updated_by or is_archived.
+    ///     an <c>=</c> on class_name, tags, last_updated_by or is_archived (repeated values joined by OR are any-of).
     /// </summary>
     private static List<RecordsTableCondition>? TryBuildRecordsTableConditions(
         CustomQueryDtos.CustomQueryRequestDto[]? request, string? textSearch, PaginatedRequestDto paginated)
     {
         if (!string.IsNullOrWhiteSpace(textSearch) || paginated.PageSize <= 0) return null;
 
-        var conditions = new List<RecordsTableCondition>();
+        // Consecutive entries for the same filter with an OR connector form one group (any value matches);
+        // groups are ANDed, matching how the All Records page builds its multi-select filters.
+        var groups = new List<(string Filter, List<string> Values)>();
         for (var i = 0; i < (request?.Length ?? 0); i++)
         {
             var query = request![i];
@@ -1003,27 +1005,43 @@ public class QueryBusiness : IQueryBusiness
                 string.IsNullOrWhiteSpace(query.Filter))
                 return null;
 
-            var paramName = $"fast{i}";
-            string? lookupSql = null;
-            var sql = query.Filter.ToLowerInvariant() switch
+            var filter = query.Filter.ToLowerInvariant();
+            if (string.Equals(query.Connector, "OR", StringComparison.OrdinalIgnoreCase))
             {
-                "class_name" =>
-                    $"r.class_id = ANY(@{paramName})",
+                // An OR across different filters isn't something this path expresses; use the general query.
+                if (groups.Count == 0 || groups[^1].Filter != filter) return null;
+                groups[^1].Values.Add(query.Value);
+            }
+            else
+            {
+                groups.Add((filter, [query.Value]));
+            }
+        }
+
+        var conditions = new List<RecordsTableCondition>();
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var (filter, values) = groups[i];
+            var paramName = $"fast{i}";
+            var sql = filter switch
+            {
+                "class_name" => $"r.class_id = ANY(@{paramName})",
                 "tags" =>
                     $"EXISTS (SELECT 1 FROM deeplynx.record_tags rt WHERE rt.record_id = r.id AND rt.tag_id = ANY(@{paramName}))",
-                "last_updated_by" => $"r.last_updated_by::text = @{paramName}",
-                "is_archived" => $"r.is_archived::text = @{paramName}",
-                _ => null
-            };
-            lookupSql = query.Filter.ToLowerInvariant() switch
-            {
-                "class_name" => "SELECT c.id AS \"Value\" FROM deeplynx.classes c WHERE c.name = @lookup",
-                "tags" => "SELECT t.id AS \"Value\" FROM deeplynx.tags t WHERE t.name = @lookup",
+                "last_updated_by" => $"r.last_updated_by::text = ANY(@{paramName})",
+                "is_archived" => $"r.is_archived::text = ANY(@{paramName})",
                 _ => null
             };
             if (sql == null) return null;
 
-            conditions.Add(new RecordsTableCondition(sql, paramName, query.Value, lookupSql));
+            var lookupSql = filter switch
+            {
+                "class_name" => "SELECT c.id AS \"Value\" FROM deeplynx.classes c WHERE c.name = ANY(@lookup)",
+                "tags" => "SELECT t.id AS \"Value\" FROM deeplynx.tags t WHERE t.name = ANY(@lookup)",
+                _ => null
+            };
+
+            conditions.Add(new RecordsTableCondition(sql, paramName, values, lookupSql));
         }
 
         return conditions;
