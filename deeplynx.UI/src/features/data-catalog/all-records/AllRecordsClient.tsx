@@ -44,7 +44,7 @@ import {
 } from "@/shared/api/recordServices";
 import Skeleton from "react-loading-skeleton";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
-import { getAllClassesOrg } from "@/shared/api/classServices";
+import { getClassNamesOrg } from "@/shared/api/classServices";
 
 type BuildRecordQueryFiltersParams = {
   statusFilter: RecordStatusFilter;
@@ -571,13 +571,11 @@ export default function DataCatalogClient({
     const projectIds = effectiveProjectIds.map(Number).filter(Number.isFinite);
 
     // Independent requests: run them in parallel and show each list as soon as it arrives.
-    // Only names are shown here, so skip the properties JSON.
-    getAllClassesOrg(organizationId, projectIds, true, 1, -1, false)
-      .then(({ items: classes }) => {
+    // Only names are shown here, so ask for just the distinct names.
+    getClassNamesOrg(organizationId, projectIds, true)
+      .then((names) => {
         if (cancelled) return;
-        setAvailableClassNames(
-          Array.from(new Set(classes.map((item) => item.name).filter(Boolean))),
-        );
+        setAvailableClassNames(names.filter(Boolean));
       })
       .catch((error) => {
         console.error("Failed to fetch classes:", error);

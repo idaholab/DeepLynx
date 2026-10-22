@@ -208,6 +208,31 @@ export const getAllClassesOrg = async (
 };
 
 /**
+ * Get the distinct class names visible in an organization, without any other class data
+ * @param organizationId - The ID of the organization
+ * @param projectIds - Optional array of project IDs to filter by
+ * @param hideArchived - Flag to hide archived classes (default: true)
+ * @returns Promise with the class names in alphabetical order
+ */
+export const getClassNamesOrg = async (
+    organizationId: number,
+    projectIds?: number[],
+    hideArchived: boolean = true
+): Promise<string[]> => {
+    try {
+        const projectIdsQuery = projectIds?.map(id => `projects=${id}`).join('&') ?? '';
+        const separator = projectIdsQuery ? '&' : '';
+        const res = await api.get(
+            `/organizations/${organizationId}/classes/names?${projectIdsQuery}${separator}hideArchived=${hideArchived}`
+        );
+        return res.data;
+    } catch (error) {
+        console.error("Error getting class names for organization:", error);
+        throw error;
+    }
+};
+
+/**
  * Get a specific class at organization level
  * @param organizationId - The ID of the organization
  * @param classId - The ID of the class

@@ -731,6 +731,52 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task GetClassNames_ReturnsDistinctSortedNames_IncludingOrgLevelClasses()
+    {
+        // pid holds Class 1 and 5 (Class 2 is archived, Class 3 is deleted by the fixture);
+        // an org-level class repeats the name "Class 5"
+        var names = await _classBusiness.GetClassNames(uid, oid, [pid], true, true);
+
+        Assert.Equal(["Class 1", "Class 5"], names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_HideArchivedFalse_IncludesArchivedClasses()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, [pid], false, true);
+
+        Assert.Contains("Class 2", names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_MatchesNamesFromPaginatedList()
+    {
+        long[] projects = [pid, pid2];
+
+        var names = await _classBusiness.GetClassNames(uid, oid, projects, true, true);
+        var list = await _classBusiness.GetAllClassesPaginated(
+            uid, oid, projects, DefaultPagination(pageSize: -1), true, true, includeProperties: false);
+
+        Assert.Equal(list.Items.Select(c => c.Name).Distinct().OrderBy(n => n), names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_NoProjects_ReturnsOnlyOrgLevelClassNames()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, null, true, true);
+
+        Assert.Equal(["Class 5"], names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_NoAuthorizedProjects_ReturnsEmpty()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, [999], true, false, false);
+
+        Assert.Empty(names);
+    }
+
+    [Fact]
     public async Task GetAllClassesPaginated_Paginates_Correctly()
     {
         // Arrange - pid has class1, class3, class5 unarchived (3 total)
