@@ -1056,7 +1056,7 @@ export const translations = {
       LATTICE_MERGE_CONFLICT_CONFIRM: "Merge anyway",
       LATTICE_LOCKED_EDIT_TOOLTIP:
         "This item can't be edited — it's already promoted, rejected, or matched to an existing item.",
-      LATTICE_NO_PROPERTIES: "No properties.",
+      LATTICE_NO_PROPERTIES: "No generated properties.",
       LAST_UPDATED_LABEL: "Last updated:",
       LEFT: "left",
       LIMIT: "Limit",
@@ -2437,6 +2437,10 @@ export const translations = {
       DATA_INTERVAL_END: "Data Interval End",
       NOTE: "Note",
       NOTE_PLACEHOLDER: "Optional note for this run",
+      LATTICE_ADD_PROPERTY: "Add property",
+      LATTICE_PROPERTY_KEY_PLACEHOLDER: "Key",
+      LATTICE_PROPERTY_VALUE_PLACEHOLDER: "Value",
+      LATTICE_PROPERTY_KEY_REQUIRED: "Enter at least one property key before saving.",
     },
   },
   es: {
@@ -5008,6 +5012,10 @@ export const translations = {
       DATA_INTERVAL_END: "Fin del intervalo de datos",
       NOTE: "Nota",
       NOTE_PLACEHOLDER: "Nota opcional para esta ejecución",
+      LATTICE_ADD_PROPERTY: "Agregar propiedad",
+      LATTICE_PROPERTY_KEY_PLACEHOLDER: "Clave",
+      LATTICE_PROPERTY_VALUE_PLACEHOLDER: "Valor",
+      LATTICE_PROPERTY_KEY_REQUIRED: "Ingrese al menos una clave de propiedad antes de guardar.",
     },
   },
 };

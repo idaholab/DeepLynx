@@ -294,6 +294,98 @@ function EditableName({
 }
 
 /**
+ * Inline "add a new key/value pair" form shown in place of the empty-state message when a staged
+ * item has no properties yet — AttributesPanel's per-row edit can only change existing keys, so this
+ * is the only way to put properties on an item that started with none.
+ */
+function AddPropertyForm({
+  onSave,
+}: {
+  onSave: (next: Record<string, unknown>) => Promise<void>;
+}) {
+  const { t } = useLanguage();
+  const [rows, setRows] = useState<{ key: string; value: string }[]>([{ key: "", value: "" }]);
+  const [saving, setSaving] = useState(false);
+
+  const updateRow = (index: number, field: "key" | "value", val: string) => {
+    setRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: val } : row)));
+  };
+
+  const addRow = () => setRows((prev) => [...prev, { key: "", value: "" }]);
+
+  const removeRow = (index: number) =>
+    setRows((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== index)));
+
+  const handleSave = async () => {
+    const properties: Record<string, string> = {};
+    for (const row of rows) {
+      const key = row.key.trim();
+      if (!key) continue;
+      properties[key] = row.value;
+    }
+
+    if (Object.keys(properties).length === 0) {
+      toast.error(t.translations.LATTICE_PROPERTY_KEY_REQUIRED);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(properties);
+      setRows([{ key: "", value: "" }]);
+    } catch {
+      // Errors are surfaced via toast inside onSave; nothing further to do here.
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-2 flex flex-col gap-2 m-2">
+      {rows.map((row, index) => (
+        <div key={index} className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            placeholder={t.translations.LATTICE_PROPERTY_KEY_PLACEHOLDER}
+            value={row.key}
+            disabled={saving}
+            onChange={(e) => updateRow(index, "key", e.target.value)}
+            className="input input-sm input-bordered w-40"
+          />
+          <input
+            type="text"
+            placeholder={t.translations.LATTICE_PROPERTY_VALUE_PLACEHOLDER}
+            value={row.value}
+            disabled={saving}
+            onChange={(e) => updateRow(index, "value", e.target.value)}
+            className="input input-sm input-bordered min-w-[10rem] flex-1"
+          />
+          <button
+            type="button"
+            className="btn btn-ghost btn-xs"
+            disabled={saving || rows.length === 1}
+            onClick={() => removeRow(index)}
+            aria-label={t.translations.CANCEL}
+          >
+            <XCircleIcon className="size-4" />
+          </button>
+        </div>
+      ))}
+
+      <div className="mt-1 flex gap-2">
+        <button type="button" className="btn btn-outline btn-xs" disabled={saving} onClick={addRow}>
+          + {t.translations.LATTICE_ADD_PROPERTY}
+        </button>
+        <button type="button" className="btn btn-primary btn-xs" disabled={saving} onClick={() => void handleSave()}>
+          {saving ? <span className="loading loading-spinner loading-xs" /> : null}
+          {t.translations.SAVE}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Expandable, per-field-editable view of a staged item's free-form `attributes` JSON blob. Shared by
  * records, classes, relationships, and edges now that all four expose the field. Edits are
  * full-replace under the hood (the API has no PATCH-a-single-key semantics) — each field edit merges
@@ -320,7 +412,10 @@ function AttributesPanel({
 
   if (!attrs || entries.length === 0) {
     return (
-      <p className="px-1 py-2 text-sm italic text-base-content/50">{emptyMessage}</p>
+      <div className="px-1 py-2">
+        <p className="text-sm italic text-base-content/50 px-2">{emptyMessage}</p>
+        {canEdit && <AddPropertyForm onSave={onSave} />}
+      </div>
     );
   }
 
