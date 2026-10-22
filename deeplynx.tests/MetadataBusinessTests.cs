@@ -102,7 +102,8 @@ public class MetadataBusinessTests : IntegrationTestBase
             _relationshipBusiness,
             _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         _metadataBusiness = new MetadataBusiness(
             Context, _classBusiness, _relationshipBusiness, _tagBusiness, _recordBusiness, _edgeBusiness);
