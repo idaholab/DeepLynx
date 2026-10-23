@@ -222,6 +222,18 @@ export type RecordSearchRequestDto = {
   hideArchived?: boolean;
 };
 
+export type OrganizationRecordSearchRequestDto = {
+  userQuery?: string;
+  projectIds?: number[];
+  classIds?: number[];
+  tagIds?: number[];
+  fileType?: string;
+  includeArchived?: boolean;
+  includeFacets?: boolean;
+  sortField?: "relevance" | "last_updated_at" | "name" | "id";
+  sortDescending?: boolean;
+};
+
 export type CreateRecordRequestDto = {
   name: string;
   description: string;
@@ -339,6 +351,7 @@ export type TriggerLatticeExtractionMode = "discovery" | "strict";
 export interface TriggerLatticeExtractionRequestDTO {
   data_source_id: number;
   mode: TriggerLatticeExtractionMode;
+  confidence_threshold?: number;
 }
 
 export interface SearchConditionDto {

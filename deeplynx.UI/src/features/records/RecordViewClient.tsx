@@ -110,10 +110,17 @@ function mapSelectedIds(items: MinimalSelectionItem[]): string[] {
   return items.filter((item) => item.id != null).map((item) => String(item.id));
 }
 
-function parseNestedProperties(obj: JSON): PropertyRow[] {
+function parseNestedProperties(
+  obj: JSON,
+  organizationId: number | null,
+  projectId: number,
+  viewRecordLabel: string,
+): PropertyRow[] {
   if (!obj || typeof obj !== "object") {
     return [];
   }
+
+  const originId = (obj as unknown as Record<string, unknown>).originId;
 
   return Object.entries(obj).map(([key, value]) => {
     const label = key
@@ -129,12 +136,38 @@ function parseNestedProperties(obj: JSON): PropertyRow[] {
         label,
         value: "",
         isNested: true,
-        nestedRows: parseNestedProperties(value),
+        nestedRows: parseNestedProperties(value, organizationId, projectId, viewRecordLabel),
       };
     } else {
       const displayValue = Array.isArray(value)
         ? JSON.stringify(value)
         : String(value);
+
+      if (
+        key.toLowerCase() === "source_page" &&
+        (typeof originId === "number" || typeof originId === "string") &&
+        originId !== ""
+      ) {
+        return {
+          label,
+          value: (
+            <span className="inline-flex items-center gap-2">
+              <span>{displayValue}</span>
+              <Link
+                href={paths.record({
+                  orgId: organizationId ?? "",
+                  projectId,
+                  recordId: originId,
+                })}
+                className="text-blue-600 underline hover:text-blue-800 text-sm whitespace-nowrap"
+              >
+                {viewRecordLabel}
+              </Link>
+            </span>
+          ),
+          isNested: false,
+        };
+      }
 
       return {
         label,
@@ -238,6 +271,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
   const [latticeMode, setLatticeMode] = useState<"strict" | "discovery">(
     "discovery",
   );
+  const [isThresholdEnabled, setIsThresholdEnabled] = useState(false);
+  const [confidenceThreshold, setConfidenceThreshold] = useState(50);
   const [ontologyStatus, setOntologyStatus] =
     useState<EmbeddingStatusResponseDTO | null>(null);
   const [isLoadingOntologyStatus, setIsLoadingOntologyStatus] = useState(false);
@@ -741,8 +776,13 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         ? JSON.parse(record.properties)
         : record.properties;
 
-    return parseNestedProperties(parsedProperties);
-  }, [record?.properties]);
+    return parseNestedProperties(
+      parsedProperties,
+      organizationId,
+      projectId,
+      t.translations.VIEW_RECORD,
+    );
+  }, [record?.properties, organizationId, projectId, t.translations.VIEW_RECORD]);
 
   const relatedRecordsColumns: CardColumn<RelatedRecordViewModel>[] = [
     {
@@ -834,6 +874,9 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
         {
           data_source_id: record.dataSourceId,
           mode: latticeMode,
+          confidence_threshold: isThresholdEnabled
+            ? confidenceThreshold / 100
+            : undefined,
         },
       );
 
@@ -856,6 +899,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     record?.dataSourceId,
     isRecordInsightEmbedded,
     latticeMode,
+    isThresholdEnabled,
+    confidenceThreshold,
     router,
   ]);
 
@@ -1703,6 +1748,43 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
                           </p>
                         </button>
                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="checkbox checkbox-sm"
+                          checked={isThresholdEnabled}
+                          disabled={isTriggeringLatticeExtraction}
+                          onChange={(e) => setIsThresholdEnabled(e.target.checked)}
+                        />
+                        {t.translations.LATTICE_CONFIDENCE_THRESHOLD_HEADER}
+                      </label>
+                      {isThresholdEnabled && (
+                        <div className="pl-1">
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={confidenceThreshold}
+                              disabled={isTriggeringLatticeExtraction}
+                              onChange={(e) =>
+                                setConfidenceThreshold(Number(e.target.value))
+                              }
+                              className="range range-sm flex-1"
+                            />
+                            <span className="text-sm font-medium w-12 text-right">
+                              {confidenceThreshold}%
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-base-content/60 leading-relaxed">
+                            {t.translations.LATTICE_CONFIDENCE_THRESHOLD_TOOLTIP}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">

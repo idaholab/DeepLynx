@@ -19,6 +19,8 @@ namespace deeplynx.business;
 /// </summary>
 public class SearchBusiness : ISearchBusiness
 {
+    private const int SuggestionMinimumCharacters = 2;
+    private const int SuggestionLimit = 8;
     private const int MaxFromPlusSize = 10_000;
 
     // Field weights for the free-text query. Grouped here so relevance tuning is a one-line
@@ -34,6 +36,13 @@ public class SearchBusiness : ISearchBusiness
     private const double TieBreaker = 0.3;
     private const int PhraseSlop = 2;
     private const double PhraseBoost = 2;
+
+    // Highlighting uses private-use sentinels instead of HTML tags so record text can never be
+    // mistaken for markup; the UI splits on these and renders <mark> itself.
+    internal const string HighlightPreTag = "\uE000";
+    internal const string HighlightPostTag = "\uE001";
+    private const int HighlightMaxAnalyzerOffset = 1_000_000;
+    private const int DescriptionSnippetSize = 200;
 
     private readonly IOpenSearchLowLevelClient? _client;
     private readonly OpenSearchSettings _settings;
@@ -131,6 +140,11 @@ public class SearchBusiness : ISearchBusiness
             ["sort"] = BuildSort(search)
         };
 
+        if (!string.IsNullOrWhiteSpace(search.UserQuery))
+        {
+            body["highlight"] = BuildHighlight();
+        }
+
         if (search.IncludeFacets)
         {
             body["aggs"] = BuildFacetAggregations(mandatoryFilters, optionalFilters, search.UserQuery, _fuzzy);
@@ -151,6 +165,103 @@ public class SearchBusiness : ISearchBusiness
             Results = ParseResponse(response.Body!, paginated.PageNumber, pageSize),
             Facets = search.IncludeFacets ? ParseFacets(response.Body!) : null
         };
+    }
+
+    public async Task<SearchSuggestionsResponseDto> SearchSuggestions(
+        long currentUserId,
+        long organizationId,
+        SearchRecordRequestDto search,
+        bool isSysAdmin = false,
+        bool isOrgAdmin = false,
+        bool isProjectAdmin = false,
+        CancellationToken cancellationToken = default)
+    {
+        var userQuery = search.UserQuery?.Trim();
+        if (string.IsNullOrWhiteSpace(userQuery) || userQuery.Length < SuggestionMinimumCharacters)
+        {
+            return new SearchSuggestionsResponseDto();
+        }
+
+        if (!_settings.Enabled)
+        {
+            throw new InvalidOperationException("Search sync is not enabled (ENABLE_SEARCH_SYNC is not 'true').");
+        }
+
+        var accessibleProjectIds = await ResolveAccessibleProjectIdsAsync(
+            currentUserId, organizationId, isSysAdmin, isOrgAdmin, cancellationToken);
+        var scopedProjectIds = search.ProjectIds is { Length: > 0 }
+            ? accessibleProjectIds.Intersect(search.ProjectIds).ToList()
+            : accessibleProjectIds;
+
+        if (scopedProjectIds.Count == 0)
+        {
+            return new SearchSuggestionsResponseDto();
+        }
+
+        var bypassLabelFilter = isSysAdmin || isOrgAdmin ||
+            (isProjectAdmin && await _adminService.ProjectAdminCheck(
+                currentUserId, organizationId, scopedProjectIds));
+
+        List<long> authorizedLabelIds = [];
+        if (!bypassLabelFilter)
+        {
+            var authorized = await TryGetAuthorizedLabelIdsAsync(
+                currentUserId, organizationId, scopedProjectIds, cancellationToken);
+            if (authorized is null)
+            {
+                return new SearchSuggestionsResponseDto();
+            }
+
+            authorizedLabelIds = authorized;
+        }
+
+        var filters = BuildMandatoryFilters(
+            organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds);
+        filters.Add(new { term = new Dictionary<string, object> { ["is_archived"] = false } });
+
+        var body = new Dictionary<string, object>
+        {
+            ["query"] = new
+            {
+                @bool = new
+                {
+                    must = new object[]
+                    {
+                        new
+                        {
+                            multi_match = new
+                            {
+                                query = userQuery,
+                                type = "bool_prefix",
+                                fields = new[] { "name", "name._2gram", "name._3gram" }
+                            }
+                        }
+                    },
+                    filter = filters
+                }
+            },
+            ["size"] = SuggestionLimit,
+            ["track_total_hits"] = false,
+            ["timeout"] = $"{_settings.SearchTimeoutMs}ms",
+            ["_source"] = new[] { "name" },
+            ["sort"] = new object[]
+            {
+                new Dictionary<string, object> { ["_score"] = new { order = "desc" } },
+                new Dictionary<string, object> { ["name.keyword"] = new { order = "asc" } }
+            }
+        };
+
+        var response = await _client!.SearchAsync<StringResponse>(
+            _settings.IndexAlias,
+            PostData.String(JsonSerializer.Serialize(body)),
+            ctx: cancellationToken);
+
+        if (!response.Success)
+        {
+            throw new InvalidOperationException($"Search suggestions request failed: {response.Body ?? string.Empty}");
+        }
+
+        return ParseSuggestionsResponse(response.Body!);
     }
 
     /// <summary>
@@ -467,6 +578,27 @@ public class SearchBusiness : ISearchBusiness
         }
     }
 
+    private static object BuildHighlight() => new Dictionary<string, object>
+    {
+        ["pre_tags"] = new[] { HighlightPreTag },
+        ["post_tags"] = new[] { HighlightPostTag },
+        ["number_of_fragments"] = 0,
+        ["require_field_match"] = false,
+        ["max_analyzer_offset"] = HighlightMaxAnalyzerOffset,
+        // Name and class name are short, so return them whole. Description can be long, so return
+        // one snippet around the best match instead of the start of the text.
+        ["fields"] = new Dictionary<string, object>
+        {
+            ["name"] = new { },
+            ["class_name"] = new { },
+            ["description"] = new Dictionary<string, object>
+            {
+                ["number_of_fragments"] = 1,
+                ["fragment_size"] = DescriptionSnippetSize
+            }
+        }
+    };
+
     private static PaginatedResponse<SearchRecordResponseDto> ParseResponse(string body, int pageNumber, int pageSize)
     {
         using var document = JsonDocument.Parse(body);
@@ -482,7 +614,9 @@ public class SearchBusiness : ISearchBusiness
             var score = hit.TryGetProperty("_score", out var scoreElement) && scoreElement.ValueKind == JsonValueKind.Number
                 ? scoreElement.GetDouble()
                 : (double?)null;
-            items.Add(MapSource(source, score));
+            var item = MapSource(source, score);
+            item.Highlight = MapHighlight(hit, item);
+            items.Add(item);
         }
 
         return new PaginatedResponse<SearchRecordResponseDto>
@@ -492,6 +626,42 @@ public class SearchBusiness : ISearchBusiness
             PageSize = pageSize,
             TotalCount = totalCount
         };
+    }
+
+    private static SearchSuggestionsResponseDto ParseSuggestionsResponse(string body)
+    {
+        using var document = JsonDocument.Parse(body);
+        var suggestions = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        if (!document.RootElement.TryGetProperty("hits", out var hits) ||
+            !hits.TryGetProperty("hits", out var hitItems))
+        {
+            return new SearchSuggestionsResponseDto();
+        }
+
+        foreach (var hit in hitItems.EnumerateArray())
+        {
+            if (!hit.TryGetProperty("_source", out var source) ||
+                !source.TryGetProperty("name", out var nameElement) ||
+                nameElement.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            var name = nameElement.GetString()?.Trim();
+            if (suggestions.Count >= SuggestionLimit)
+            {
+                break;
+            }
+
+            if (!string.IsNullOrWhiteSpace(name) && seen.Add(name))
+            {
+                suggestions.Add(name);
+            }
+        }
+
+        return new SearchSuggestionsResponseDto { Suggestions = suggestions };
     }
 
     private static SearchRecordResponseDto MapSource(JsonElement source, double? score)
@@ -516,6 +686,49 @@ public class SearchBusiness : ISearchBusiness
             IsArchived = source.GetProperty("is_archived").GetBoolean()
         };
     }
+
+    private static SearchRecordHighlightDto? MapHighlight(JsonElement hit, SearchRecordResponseDto item)
+    {
+        // Strip sentinels from the plain values so record text can't forge a highlight; a field
+        // whose source text contained one gets no server highlight.
+        var nameForged = ContainsSentinel(item.Name);
+        var descriptionForged = ContainsSentinel(item.Description);
+        var classNameForged = ContainsSentinel(item.ClassName);
+        item.Name = StripSentinels(item.Name);
+        item.Description = StripSentinels(item.Description);
+        item.ClassName = StripSentinels(item.ClassName);
+
+        if (!hit.TryGetProperty("highlight", out var highlight) || highlight.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var result = new SearchRecordHighlightDto
+        {
+            Name = nameForged ? null : FirstFragment(highlight, "name"),
+            Description = descriptionForged ? null : MatchedFragmentOrNull(FirstFragment(highlight, "description")),
+            ClassName = classNameForged ? null : FirstFragment(highlight, "class_name")
+        };
+
+        return result.Name is null && result.Description is null && result.ClassName is null ? null : result;
+    }
+
+    private static string? MatchedFragmentOrNull(string? fragment)
+        => fragment is not null && fragment.Contains(HighlightPreTag) ? fragment : null;
+
+    private static string? FirstFragment(JsonElement highlight, string field)
+        => highlight.TryGetProperty(field, out var fragments)
+           && fragments.ValueKind == JsonValueKind.Array
+           && fragments.GetArrayLength() > 0
+           && fragments[0].ValueKind == JsonValueKind.String
+            ? fragments[0].GetString()
+            : null;
+
+    private static bool ContainsSentinel(string? value)
+        => value is not null && (value.Contains(HighlightPreTag) || value.Contains(HighlightPostTag));
+
+    private static string? StripSentinels(string? value)
+        => ContainsSentinel(value) ? value!.Replace(HighlightPreTag, "").Replace(HighlightPostTag, "") : value;
 
     private static List<SearchRecordRefResponseDto> MapRefs(JsonElement source, string propertyName)
     {

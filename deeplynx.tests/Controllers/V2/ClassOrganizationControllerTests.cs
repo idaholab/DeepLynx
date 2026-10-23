@@ -519,10 +519,33 @@ public class  ClassOrganizationControllerTests : IDisposable
     {
         var method = GetControllerMethod(
             nameof(ClassOrganizationController.GetAllClasses),
-            "organizationId", "projects", "hideArchived", "paginatedRequestDto");
+            "organizationId", "projects", "hideArchived", "paginatedRequestDto", "includeProperties");
 
         AssertHasHttpAttribute(method, "HttpGetAttribute");
         AssertHasAuthAttribute(method, "read", "class");
+    }
+
+    [Fact]
+    public void GetClassNames_HasRequiredAuthAttributes()
+    {
+        var method = GetControllerMethod(
+            nameof(ClassOrganizationController.GetClassNames),
+            "organizationId", "projects", "hideArchived");
+
+        AssertHasHttpAttribute(method, "HttpGetAttribute");
+        AssertHasAuthAttribute(method, "read", "class");
+    }
+
+    [Fact]
+    public async Task GetClassNames_PassesArgumentsToBusinessLayer_AndReturnsNames()
+    {
+        _mockClassBusiness.Setup(b => b.GetClassNames(UserId, OrgId, ProjectIdsConst, false, false, false))
+                     .ReturnsAsync(["A", "B"]);
+
+        var result = await _classOrganizationController.GetClassNames(OrgId, ProjectIdsConst, hideArchived: false);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Equal(new List<string> { "A", "B" }, ok.Value);
     }
 
     [Fact]

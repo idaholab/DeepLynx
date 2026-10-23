@@ -50,7 +50,8 @@ public interface ILatticeExtractionBusiness
         long organizationId,
         long projectId,
         long recordId,
-        string mode);
+        string mode,
+        double? confidenceThreshold = null);
 
     // --- Staging edits (rename + properties) ---
     // All of these are blocked once the targeted item is promoted, rejected, or (for

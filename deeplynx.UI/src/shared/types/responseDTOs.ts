@@ -108,6 +108,8 @@ export type PaginatedResponse<T> = {
   pageNumber: number;
   pageSize: number;
   totalCount: number;
+  /** True when totalCount is a lower bound (counting stopped at a cap), not the exact total. */
+  totalCountIsApproximate?: boolean;
   totalPages: number;
   hasPrevious: boolean;
   hasNext: boolean;
@@ -163,6 +165,8 @@ export type QueryRecordViewResponseDto = {
   lastUpdatedAt?: string;
   lastUpdatedBy?: number | null;
   isArchived?: boolean;
+  /** Server-side match markers (U+E000/U+E001); present only for OpenSearch-served pages. */
+  highlight?: SearchRecordHighlightDto | null;
 };
 
 export type ObjectStorageResponseDto = {
@@ -521,6 +525,11 @@ export interface TriggerLatticeExtractionResponseDTO {
   extraction_id: number;
 }
 
+export interface QueryRecordCountResponseDto {
+  totalCount: number;
+  isExact: boolean;
+}
+
 export interface SavedSearchesResponseDto {
   id: number;
   name: string;
@@ -595,4 +604,56 @@ export type ProvenanceRecordResponseDto = {
 export type ProvenanceHistoryResponseDto = {
   message: string | null;
   records: ProvenanceRecordResponseDto[];
+};
+
+export type SearchSuggestionsResponseDto = {
+  suggestions: string[];
+};
+
+export type SearchRecordRefResponseDto = {
+  id: number;
+  name: string;
+};
+
+export type SearchRecordHighlightDto = {
+  name?: string | null;
+  description?: string | null;
+  className?: string | null;
+};
+
+export type SearchRecordResponseDto = {
+  id: number;
+  score?: number | null;
+  originalId?: string | null;
+  name?: string | null;
+  description?: string | null;
+  classId?: number | null;
+  className?: string | null;
+  projectId: number;
+  projectName: string;
+  organizationId: number;
+  fileType?: string | null;
+  tags: SearchRecordRefResponseDto[];
+  labels: SearchRecordRefResponseDto[];
+  lastUpdatedAt: string;
+  lastUpdatedBy?: number | null;
+  isArchived: boolean;
+  highlight?: SearchRecordHighlightDto | null;
+};
+
+export type SearchFacetBucketDto = {
+  value: string;
+  count: number;
+};
+
+export type SearchFacetsDto = {
+  classId: SearchFacetBucketDto[];
+  fileType: SearchFacetBucketDto[];
+  tagId: SearchFacetBucketDto[];
+  isArchived: SearchFacetBucketDto[];
+};
+
+export type SearchRecordSearchResponseDto = {
+  results: PaginatedResponse<SearchRecordResponseDto>;
+  facets?: SearchFacetsDto | null;
 };

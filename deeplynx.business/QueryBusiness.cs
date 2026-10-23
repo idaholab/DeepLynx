@@ -14,6 +14,9 @@ namespace deeplynx.business;
 /// </summary>
 public class QueryBusiness : IQueryBusiness
 {
+    /// <summary>Largest total counted exactly by the paginated query; beyond this the total is reported as approximate.</summary>
+    internal const int MaxExactBrowseCount = 1_000;
+
     private readonly DeeplynxContext _context;
     private readonly ISensitivityLabelService _sensitivityLabelService;
     private readonly IProjectRolePermissionService? _projectRolePermissionService;
@@ -55,106 +58,42 @@ public class QueryBusiness : IQueryBusiness
         if (request == null) throw new ArgumentException("Custom query request dto cannot be null");
         try
         {
-            if (_projectRolePermissionService == null)
-            {
-                Console.WriteLine("ProjectRolePermissionService is not available, skipping permission check.");
-                return new PaginatedResponse<QueryRecordViewResponseDto>();
-            }
+            var auth = await ResolveQueryAuthorization(
+                currentUserId, organizationId, projectIds, isSysAdmin, isOrgAdmin);
+            if (auth == null) return new PaginatedResponse<QueryRecordViewResponseDto>();
 
-            // Batch fetch admin project IDs
-            var adminProjectIds = await _context.ProjectMembers
-                .Where(pm =>
-                    pm.IsProjectAdmin &&
-                    projectIds.Contains(pm.ProjectId) &&
-                    (
-                        (pm.UserId != null && pm.UserId == currentUserId) ||
-                        pm.Group.Users.Any(u => u.Id == currentUserId)
-                    ))
-                .Select(pm => pm.ProjectId)
-                .Distinct()
-                .ToHashSetAsync();
+            var authorizedProjectIds = auth.AuthorizedProjectIds;
+            var nonAdminProjects = auth.NonAdminProjects;
+            var authorizedLabelIds = auth.AuthorizedLabelIds;
+            var userProjectAdminStatus = auth.ProjectAdminStatus;
+            var BuildAuthorizationFilter = auth.BuildAuthorizationFilter;
 
-            var userProjectAdminStatus = projectIds.ToDictionary(pid => pid, adminProjectIds.Contains);
-
-            var authorizedProjectIds = new List<long>();
-
-            authorizedProjectIds.AddRange(
-                projectIds.Where(p => isSysAdmin || isOrgAdmin || userProjectAdminStatus.GetValueOrDefault(p)));
-
-            var nonAdminProjects = projectIds.Except(authorizedProjectIds).ToArray();
-
-            if (nonAdminProjects.Any())
-            {
-                var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
-                    currentUserId, nonAdminProjects, "read", "record");
-
-                authorizedProjectIds.AddRange(permittedProjects);
-            }
-
-            if (!authorizedProjectIds.Any())
-            {
-                Console.WriteLine($"User {currentUserId} has no access to any requested projects.");
-                return new PaginatedResponse<QueryRecordViewResponseDto>();
-            }
-
-            List<long> authorizedLabelIds = new List<long>();
-            if (nonAdminProjects.Any() && !isSysAdmin && !isOrgAdmin)
-            {
-                authorizedLabelIds = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
-                    currentUserId, organizationId, nonAdminProjects, "read record");
-            }
-
-            var authorizationFilter = "";
-            if (!isSysAdmin && !isOrgAdmin)
-            {
-                authorizationFilter = @"
-                AND (
-                    qr.project_id = ANY(@adminProjects)
-                    OR (
-                        qr.project_id = ANY(@nonAdminProjects)
-                        AND (
-                            NOT EXISTS (
-                                SELECT 1 FROM deeplynx.record_labels rl WHERE rl.record_id = qr.id
-                            )
-                            OR
-                            NOT EXISTS (
-                                SELECT 1 FROM deeplynx.record_labels rl2 WHERE rl2.record_id = qr.id AND rl2.label_id != ALL(@authorizedLabelIds)
-                            )
-                        )
-                    )
-                )";
-            }
+            var authorizationFilter = BuildAuthorizationFilter("qr");
 
             var sql = $@"
-            SELECT
-                qr.*,
-                qr.class_id as ClassId,
-                qr.class_name as ClassName,
-                qr.original_id as OriginalId,
-                qr.data_source_name as DataSourceName,
-                qr.data_source_id as DataSourceId,
-                qr.project_name as ProjectName,
-                qr.project_id as ProjectId,
-                qr.last_updated_at as LastUpdatedAt,
-                qr.last_updated_by as LastUpdatedBy,
-                qr.object_storage_name as ObjectStorageName,
-                qr.object_storage_id as ObjectStorageId,
-                qr.id as RecordId,
-                qr.is_archived as IsArchived
-            FROM deeplynx.query_records qr
+            {QueryRecordSelectSql}
             WHERE qr.is_archived = false
             AND qr.project_id = ANY(@authorizedProjectIds)
             AND qr.organization_id = @organizationId
             {authorizationFilter}";
 
-            var parameters = new List<NpgsqlParameter>
-        {
-            new NpgsqlParameter("authorizedProjectIds", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = authorizedProjectIds.ToArray() },
-            new NpgsqlParameter("organizationId", organizationId),
-            new NpgsqlParameter("adminProjects", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = authorizedProjectIds.Where(p => userProjectAdminStatus.GetValueOrDefault(p)).ToArray() },
-            new NpgsqlParameter("nonAdminProjects", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = nonAdminProjects },
-            new NpgsqlParameter("authorizedLabelIds", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = authorizedLabelIds.ToArray() }
-        };
+            var NewBaseParameters = auth.NewBaseParameters;
+
+            var isUriAuthorized = await ExposeUriHelper.GetQueryRecordUriExposer(
+                _sensitivityLabelService,
+                currentUserId,
+                organizationId,
+                authorizedProjectIds.ToArray(),
+                isSysAdmin || isOrgAdmin || userProjectAdminStatus.Values.Any(x => x));
+
+            var fastPathConditions = TryBuildRecordsTableConditions(request, textSearch, paginated);
+            if (fastPathConditions != null)
+            {
+                return await QueryBuilderPageFromRecordsTable(
+                    fastPathConditions, BuildAuthorizationFilter("r"), NewBaseParameters, paginated, isUriAuthorized);
+            }
+
+            var parameters = NewBaseParameters();
 
             // Handle dynamic query-building logic (filters, text search, etc.)
             var conditions = new List<string>();
@@ -289,16 +228,9 @@ public class QueryBusiness : IQueryBusiness
 
             var queryRecordResults = _context.QueryRecords.FromSqlRaw(sql, parameters.ToArray());
 
-            var isUriAuthorized = await ExposeUriHelper.GetQueryRecordUriExposer(
-                _sensitivityLabelService,
-                currentUserId,
-                organizationId,
-                authorizedProjectIds.ToArray(),
-                isSysAdmin || isOrgAdmin || userProjectAdminStatus.Values.Any(x => x));
-
             var records = queryRecordResults.Select(r => QueryRecordToResponse(r, isUriAuthorized(r)));
 
-            return await records.ToPaginatedAsync(paginated);
+            return await records.ToCappedPaginatedAsync(paginated, MaxExactBrowseCount);
         }
         catch (PostgresException ex) when (ex.SqlState == "42703")
         {
@@ -846,6 +778,328 @@ public class QueryBusiness : IQueryBusiness
         return await orderedQuery
             .Select(r => QueryRecordToResponse(r, isUriAuthorized(r)))
             .ToPaginatedAsync(paginatedRequestDto);
+    }
+
+    private sealed record QueryAuthorization(
+        List<long> AuthorizedProjectIds,
+        long[] NonAdminProjects,
+        List<long> AuthorizedLabelIds,
+        Dictionary<long, bool> ProjectAdminStatus,
+        long OrganizationId,
+        bool IsSysAdminOrOrgAdmin)
+    {
+        public string BuildAuthorizationFilter(string alias) => IsSysAdminOrOrgAdmin
+            ? ""
+            : $@"
+                AND (
+                    {alias}.project_id = ANY(@adminProjects)
+                    OR (
+                        {alias}.project_id = ANY(@nonAdminProjects)
+                        AND (
+                            NOT EXISTS (
+                                SELECT 1 FROM deeplynx.record_labels rl WHERE rl.record_id = {alias}.id
+                            )
+                            OR
+                            NOT EXISTS (
+                                SELECT 1 FROM deeplynx.record_labels rl2 WHERE rl2.record_id = {alias}.id AND rl2.label_id != ALL(@authorizedLabelIds)
+                            )
+                        )
+                    )
+                )";
+
+        public List<NpgsqlParameter> NewBaseParameters() =>
+        [
+            new NpgsqlParameter("authorizedProjectIds", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = AuthorizedProjectIds.ToArray() },
+            new NpgsqlParameter("organizationId", OrganizationId),
+            new NpgsqlParameter("adminProjects", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = AuthorizedProjectIds.Where(p => ProjectAdminStatus.GetValueOrDefault(p)).ToArray() },
+            new NpgsqlParameter("nonAdminProjects", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = NonAdminProjects },
+            new NpgsqlParameter("authorizedLabelIds", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = AuthorizedLabelIds.ToArray() }
+        ];
+    }
+
+    /// <summary>
+    ///     Works out which of the requested projects the user may read and which sensitivity labels they may see.
+    ///     Returns null when the user can read none of them (or permission checks are unavailable).
+    /// </summary>
+    private async Task<QueryAuthorization?> ResolveQueryAuthorization(
+        long currentUserId, long organizationId, long[] projectIds, bool isSysAdmin, bool isOrgAdmin)
+    {
+        if (_projectRolePermissionService == null)
+        {
+            Console.WriteLine("ProjectRolePermissionService is not available, skipping permission check.");
+            return null;
+        }
+
+        // Batch fetch admin project IDs
+        var adminProjectIds = await _context.ProjectMembers
+            .Where(pm =>
+                pm.IsProjectAdmin &&
+                projectIds.Contains(pm.ProjectId) &&
+                (
+                    (pm.UserId != null && pm.UserId == currentUserId) ||
+                    pm.Group.Users.Any(u => u.Id == currentUserId)
+                ))
+            .Select(pm => pm.ProjectId)
+            .Distinct()
+            .ToHashSetAsync();
+
+        var userProjectAdminStatus = projectIds.ToDictionary(pid => pid, adminProjectIds.Contains);
+
+        var authorizedProjectIds = new List<long>();
+        authorizedProjectIds.AddRange(
+            projectIds.Where(p => isSysAdmin || isOrgAdmin || userProjectAdminStatus.GetValueOrDefault(p)));
+
+        var nonAdminProjects = projectIds.Except(authorizedProjectIds).ToArray();
+
+        if (nonAdminProjects.Any())
+        {
+            var permittedProjects = await _projectRolePermissionService.PermissionsInProjects(
+                currentUserId, nonAdminProjects, "read", "record");
+
+            authorizedProjectIds.AddRange(permittedProjects);
+        }
+
+        if (!authorizedProjectIds.Any())
+        {
+            Console.WriteLine($"User {currentUserId} has no access to any requested projects.");
+            return null;
+        }
+
+        var authorizedLabelIds = new List<long>();
+        if (nonAdminProjects.Any() && !isSysAdmin && !isOrgAdmin)
+        {
+            authorizedLabelIds = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
+                currentUserId, organizationId, nonAdminProjects, "read record");
+        }
+
+        return new QueryAuthorization(
+            authorizedProjectIds, nonAdminProjects, authorizedLabelIds, userProjectAdminStatus,
+            organizationId, isSysAdmin || isOrgAdmin);
+    }
+
+    /// <summary>
+    ///     Exact total for the plain browse shape that <see cref="QueryBuilderPaginated"/> serves from the
+    ///     <c>records</c> table. The paginated call caps its count to stay fast; this lets a client fetch the
+    ///     exact number afterwards without blocking the first page.
+    /// </summary>
+    /// <returns>
+    ///     The exact count, or <see cref="QueryRecordCountResponseDto.IsExact"/> false when the request is not a
+    ///     shape that can be counted cheaply (text search, LIKE, other columns). Callers keep the capped count then.
+    /// </returns>
+    public async Task<QueryRecordCountResponseDto> QueryBuilderCount(
+        long currentUserId,
+        CustomQueryDtos.CustomQueryRequestDto[] request,
+        long organizationId,
+        long[] projectIds,
+        string? textSearch = null,
+        bool isSysAdmin = false,
+        bool isOrgAdmin = false)
+    {
+        if (request == null) throw new ArgumentException("Custom query request dto cannot be null");
+
+        var conditions = TryBuildRecordsTableConditions(request, textSearch, new PaginatedRequestDto { PageNumber = 1, PageSize = 1 });
+        if (conditions == null) return new QueryRecordCountResponseDto { TotalCount = 0, IsExact = false };
+
+        var auth = await ResolveQueryAuthorization(currentUserId, organizationId, projectIds, isSysAdmin, isOrgAdmin);
+        if (auth == null) return new QueryRecordCountResponseDto { TotalCount = 0, IsExact = true };
+
+        var resolved = await ResolveRecordsTableConditions(conditions);
+        var parameters = auth.NewBaseParameters();
+        parameters.AddRange(resolved.Select(c => c.NewParameter()));
+
+        var count = await _context.Database
+            .SqlQueryRaw<long>(
+                "SELECT count(*) AS \"Value\" " + BuildRecordsTableFrom(resolved, auth.BuildAuthorizationFilter("r")),
+                parameters.ToArray())
+            .SingleAsync();
+
+        return new QueryRecordCountResponseDto { TotalCount = count, IsExact = true };
+    }
+
+    private static string BuildRecordsTableFrom(List<ResolvedRecordsTableCondition> conditions, string authorizationFilter)
+    {
+        var sql = $@"
+            FROM deeplynx.records r
+            WHERE r.is_archived = false
+            AND r.project_id = ANY(@authorizedProjectIds)
+            AND r.organization_id = @organizationId
+            {authorizationFilter}";
+        if (conditions.Count > 0)
+            sql += " AND (" + string.Join(" AND ", conditions.Select(c => c.Sql)) + ")";
+        return sql;
+    }
+
+    private const string QueryRecordSelectSql = @"
+            SELECT
+                qr.*,
+                qr.class_id as ClassId,
+                qr.class_name as ClassName,
+                qr.original_id as OriginalId,
+                qr.data_source_name as DataSourceName,
+                qr.data_source_id as DataSourceId,
+                qr.project_name as ProjectName,
+                qr.project_id as ProjectId,
+                qr.last_updated_at as LastUpdatedAt,
+                qr.last_updated_by as LastUpdatedBy,
+                qr.object_storage_name as ObjectStorageName,
+                qr.object_storage_id as ObjectStorageId,
+                qr.id as RecordId,
+                qr.is_archived as IsArchived
+            FROM deeplynx.query_records qr";
+
+    /// <summary>
+    ///     A browse filter on the <c>records</c> table. When <see cref="IdLookupSql"/> is set, the name in
+    ///     <see cref="Value"/> is first resolved to ids and <see cref="Sql"/> filters with <c>= ANY(ids)</c>.
+    ///     Filtering by id lets Postgres use <c>idx_records_class_id</c> / <c>record_tags</c>; a name subquery
+    ///     makes it walk the primary key and check every row, which is slow on large tables.
+    /// </summary>
+    private sealed record RecordsTableCondition(string Sql, string ParameterName, List<string> Values, string? IdLookupSql = null);
+
+    private sealed record ResolvedRecordsTableCondition(string Sql, NpgsqlParameter Parameter)
+    {
+        public NpgsqlParameter NewParameter() => new(Parameter.ParameterName, Parameter.NpgsqlDbType) { Value = Parameter.Value };
+    }
+
+    private async Task<List<ResolvedRecordsTableCondition>> ResolveRecordsTableConditions(
+        List<RecordsTableCondition> conditions)
+    {
+        var resolved = new List<ResolvedRecordsTableCondition>();
+        foreach (var condition in conditions)
+        {
+            if (condition.IdLookupSql == null)
+            {
+                resolved.Add(new ResolvedRecordsTableCondition(
+                    condition.Sql, new NpgsqlParameter(condition.ParameterName, condition.Values.ToArray())));
+                continue;
+            }
+
+            var ids = await _context.Database
+                .SqlQueryRaw<long>(condition.IdLookupSql, new NpgsqlParameter("lookup", condition.Values.ToArray()))
+                .ToArrayAsync();
+            resolved.Add(new ResolvedRecordsTableCondition(
+                condition.Sql,
+                new NpgsqlParameter(condition.ParameterName, NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = ids }));
+        }
+
+        return resolved;
+    }
+
+    /// <summary>
+    ///     Translates a plain browse request into conditions on the <c>records</c> table, so the page ids and the
+    ///     count can use the table's indexes instead of aggregating the <c>query_records</c> view first.
+    ///     Returns null (use the general view query) for text search, "all" page size, or any filter that is not
+    ///     an <c>=</c> on class_name, tags, last_updated_by or is_archived (repeated values joined by OR are any-of).
+    /// </summary>
+    private static List<RecordsTableCondition>? TryBuildRecordsTableConditions(
+        CustomQueryDtos.CustomQueryRequestDto[]? request, string? textSearch, PaginatedRequestDto paginated)
+    {
+        if (!string.IsNullOrWhiteSpace(textSearch) || paginated.PageSize <= 0) return null;
+
+        // Consecutive entries for the same filter with an OR connector form one group (any value matches);
+        // groups are ANDed, matching how the All Records page builds its multi-select filters.
+        var groups = new List<(string Filter, List<string> Values)>();
+        for (var i = 0; i < (request?.Length ?? 0); i++)
+        {
+            var query = request![i];
+            if (query.Operator != "=" || string.IsNullOrWhiteSpace(query.Value) ||
+                string.IsNullOrWhiteSpace(query.Filter))
+                return null;
+
+            var filter = query.Filter.ToLowerInvariant();
+            if (string.Equals(query.Connector, "OR", StringComparison.OrdinalIgnoreCase))
+            {
+                // An OR across different filters isn't something this path expresses; use the general query.
+                if (groups.Count == 0 || groups[^1].Filter != filter) return null;
+                groups[^1].Values.Add(query.Value);
+            }
+            else
+            {
+                groups.Add((filter, [query.Value]));
+            }
+        }
+
+        var conditions = new List<RecordsTableCondition>();
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var (filter, values) = groups[i];
+            var paramName = $"fast{i}";
+            var sql = filter switch
+            {
+                "class_name" => $"r.class_id = ANY(@{paramName})",
+                "tags" =>
+                    $"EXISTS (SELECT 1 FROM deeplynx.record_tags rt WHERE rt.record_id = r.id AND rt.tag_id = ANY(@{paramName}))",
+                "last_updated_by" => $"r.last_updated_by::text = ANY(@{paramName})",
+                "is_archived" => $"r.is_archived::text = ANY(@{paramName})",
+                _ => null
+            };
+            if (sql == null) return null;
+
+            var lookupSql = filter switch
+            {
+                "class_name" => "SELECT c.id AS \"Value\" FROM deeplynx.classes c WHERE c.name = ANY(@lookup)",
+                "tags" => "SELECT t.id AS \"Value\" FROM deeplynx.tags t WHERE t.name = ANY(@lookup)",
+                _ => null
+            };
+
+            conditions.Add(new RecordsTableCondition(sql, paramName, values, lookupSql));
+        }
+
+        return conditions;
+    }
+
+    private async Task<PaginatedResponse<QueryRecordViewResponseDto>> QueryBuilderPageFromRecordsTable(
+        List<RecordsTableCondition> conditions,
+        string authorizationFilter,
+        Func<List<NpgsqlParameter>> newBaseParameters,
+        PaginatedRequestDto paginated,
+        Func<QueryRecord, bool> isUriAuthorized)
+    {
+        var resolvedConditions = await ResolveRecordsTableConditions(conditions);
+
+        // Same semantics as the view query: filters are ANDed together (the connector is ignored).
+        var where = BuildRecordsTableFrom(resolvedConditions, authorizationFilter);
+
+        // Parameter objects can't be shared between commands, so build a fresh set per query.
+        NpgsqlParameter[] NewParameters()
+        {
+            var parameters = newBaseParameters();
+            parameters.AddRange(resolvedConditions.Select(c => c.NewParameter()));
+            return parameters.ToArray();
+        }
+
+        var offset = (long)(paginated.PageNumber - 1) * paginated.PageSize;
+        var pageIds = await _context.Database
+            .SqlQueryRaw<long>(
+                $"SELECT r.id AS \"Value\" {where} ORDER BY r.id OFFSET {offset} LIMIT {paginated.PageSize}",
+                NewParameters())
+            .ToListAsync();
+
+        var counted = await _context.Database
+            .SqlQueryRaw<int>(
+                $"SELECT count(*)::int AS \"Value\" FROM (SELECT 1 {where} LIMIT {MaxExactBrowseCount + 1}) capped",
+                NewParameters())
+            .SingleAsync();
+        var approximate = counted > MaxExactBrowseCount;
+
+        var items = new List<QueryRecordViewResponseDto>();
+        if (pageIds.Count > 0)
+        {
+            var rows = await _context.QueryRecords
+                .FromSqlRaw(
+                    QueryRecordSelectSql + " WHERE qr.id = ANY(@pageIds) ORDER BY qr.id",
+                    new NpgsqlParameter("pageIds", NpgsqlDbType.Array | NpgsqlDbType.Bigint) { Value = pageIds.ToArray() })
+                .ToListAsync();
+            items = rows.Select(r => QueryRecordToResponse(r, isUriAuthorized(r))).ToList();
+        }
+
+        return new PaginatedResponse<QueryRecordViewResponseDto>
+        {
+            Items = items,
+            PageNumber = paginated.PageNumber,
+            PageSize = paginated.PageSize,
+            TotalCount = approximate ? MaxExactBrowseCount : counted,
+            TotalCountIsApproximate = approximate,
+        };
     }
 
     // validate a query_records filter column
