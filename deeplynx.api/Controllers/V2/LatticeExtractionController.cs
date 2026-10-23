@@ -348,6 +348,206 @@ public class LatticeExtractionController : ControllerBase
 
 
     /// <summary>
+    ///     Rename a staged class. Cascades to every staged record referencing it automatically. 
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the class belongs to.</param>
+    /// <param name="classId">The staged class to rename.</param>
+    /// <param name="request">The new name and merge confirmation.</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/classes/{classId:long}/rename", Name = "api_rename_extraction_class")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> RenameExtractionClass(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long classId,
+        [FromBody] RenameExtractionItemRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.RenameExtractionClass(
+            extractionId,
+            organizationId,
+            projectId,
+            classId,
+            request.NewName,
+            request.ConfirmMerge);
+        return Ok(result);
+    }
+
+
+
+    /// <summary>
+    ///     Rename a staged relationship. Cascades to every staged edge referencing it automatically. 
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the relationship belongs to.</param>
+    /// <param name="relationshipId">The staged relationship to rename.</param>
+    /// <param name="request">The new name and merge confirmation.</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/relationships/{relationshipId:long}/rename", Name = "api_rename_extraction_relationship")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> RenameExtractionRelationship(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long relationshipId,
+        [FromBody] RenameExtractionItemRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.RenameExtractionRelationship(
+            extractionId,
+            organizationId,
+            projectId,
+            relationshipId,
+            request.NewName,
+            request.ConfirmMerge);
+        return Ok(result);
+    }
+
+
+
+    /// <summary>
+    ///     Rename a staged record.
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the record belongs to.</param>
+    /// <param name="recordId">The staged record to rename.</param>
+    /// <param name="request">The new name.</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/records/{recordId:long}/rename", Name = "api_rename_extraction_record")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> RenameExtractionRecord(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long recordId,
+        [FromBody] RenameExtractionItemRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.RenameExtractionRecord(
+            extractionId,
+            projectId,
+            recordId,
+            request.NewName);
+        return Ok(result);
+    }
+
+
+
+    /// <summary>
+    ///     Replace (full overwrite) a staged class's properties.
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the class belongs to.</param>
+    /// <param name="classId">The staged class to edit.</param>
+    /// <param name="request">The new properties document.</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/classes/{classId:long}/properties", Name = "api_update_extraction_class_properties")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> UpdateExtractionClassProperties(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long classId,
+        [FromBody] UpdateExtractionItemPropertiesRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.UpdateExtractionClassProperties(
+            extractionId,
+            projectId,
+            classId,
+            request.Properties);
+        return Ok(result);
+    }
+
+
+
+    /// <summary>
+    ///     Replace (full overwrite) a staged relationship's properties.
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the relationship belongs to.</param>
+    /// <param name="relationshipId">The staged relationship to edit.</param>
+    /// <param name="request">The new properties document.</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/relationships/{relationshipId:long}/properties", Name = "api_update_extraction_relationship_properties")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> UpdateExtractionRelationshipProperties(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long relationshipId,
+        [FromBody] UpdateExtractionItemPropertiesRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.UpdateExtractionRelationshipProperties(
+            extractionId,
+            projectId,
+            relationshipId,
+            request.Properties);
+        return Ok(result);
+    }
+
+
+
+    /// <summary>
+    ///     Replace (full overwrite) a staged record's properties.
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the record belongs to.</param>
+    /// <param name="recordId">The staged record to edit.</param>
+    /// <param name="request">The new properties document.</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/records/{recordId:long}/properties", Name = "api_update_extraction_record_properties")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> UpdateExtractionRecordProperties(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long recordId,
+        [FromBody] UpdateExtractionItemPropertiesRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.UpdateExtractionRecordProperties(
+            extractionId,
+            projectId,
+            recordId,
+            request.Properties);
+        return Ok(result);
+    }
+
+
+
+    /// <summary>
+    ///     Replace (full overwrite) a staged edge's properties.
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the edge belongs to.</param>
+    /// <param name="edgeId">The staged edge to edit.</param>
+    /// <param name="request">The new properties document.</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/edges/{edgeId:long}/properties", Name = "api_update_extraction_edge_properties")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> UpdateExtractionEdgeProperties(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long edgeId,
+        [FromBody] UpdateExtractionItemPropertiesRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.UpdateExtractionEdgeProperties(
+            extractionId,
+            projectId,
+            edgeId,
+            request.Properties);
+        return Ok(result);
+    }
+
+
+
+    /// <summary>
     ///     Trigger asynchronous Lattice extraction.
     /// </summary>
     /// <param name="organizationId">The ID of the organization.</param>
