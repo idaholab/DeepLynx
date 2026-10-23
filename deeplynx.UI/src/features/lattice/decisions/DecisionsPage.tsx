@@ -18,7 +18,7 @@ import {
   listExtractions,
   promoteExtraction,
   rejectExtraction,
-  triggerLatticeExtraction
+  triggerLatticeExtraction,
 } from "@/shared/api/latticeServices";
 import {
   ExtractionListItemDTO,
@@ -158,8 +158,9 @@ function DecisionButtons({
     <div className="join flex-shrink-0" onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
-        className={`btn join-item btn-xs ${isApproved ? "btn-success" : "btn-outline btn-success"
-          }`}
+        className={`btn join-item btn-xs ${
+          isApproved ? "btn-success" : "btn-outline btn-success"
+        }`}
         onClick={() => onToggle("approve")}
       >
         <CheckCircleIcon className="size-4" />
@@ -167,8 +168,9 @@ function DecisionButtons({
       </button>
       <button
         type="button"
-        className={`btn join-item btn-xs ${isRejected ? "btn-error" : "btn-outline btn-error"
-          }`}
+        className={`btn join-item btn-xs ${
+          isRejected ? "btn-error" : "btn-outline btn-error"
+        }`}
         onClick={() => onToggle("reject")}
       >
         <XCircleIcon className="size-4" />
@@ -222,14 +224,19 @@ function ValidationExplanation({
   );
 }
 
-function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
-  {
-    record: StagedRecordDTO;
-    isApproved: boolean;
-    isRejected: boolean;
-    onToggle: (action: "approve" | "reject") => void;
-    locked: boolean;
-  }) {
+function RecordCard({
+  record,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+}: {
+  record: StagedRecordDTO;
+  isApproved: boolean;
+  isRejected: boolean;
+  onToggle: (action: "approve" | "reject") => void;
+  locked: boolean;
+}) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const attrs = parseAttributes(record.attributes);
@@ -258,10 +265,13 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
             <ValidationExplanation itemType="record" status={record.validation_status} />
 
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
-            <div className="tooltip flex items-center" data-tip="The score percentage is the likelihood of the item being relevant in the given context">
-              <span className="rounded-full bg-base-200 px-3 py-1">
-                {t.translations.LATTICE_SCORE}: {(record.ensemble_score * 100).toFixed(0)}%
-              </span>
+              <div
+                className="tooltip flex items-center"
+                data-tip="The score percentage is the likelihood of the item being relevant in the given context"
+              >
+                <span className="rounded-full bg-base-200 px-3 py-1">
+                  {t.translations.LATTICE_SCORE}: {(record.ensemble_score * 100).toFixed(0)}%
+                </span>
               </div>
 
               <span className="rounded-full bg-base-200 px-3 py-1">
@@ -323,13 +333,19 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
   );
 }
 
-function ClassCard({ cls, isApproved, isRejected, onToggle, locked }:
-  {
-    cls: StagedClassDTO; isApproved: boolean;
-    isRejected: boolean;
-    onToggle: (action: "approve" | "reject") => void;
-    locked: boolean;
-  }) {
+function ClassCard({
+  cls,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+}: {
+  cls: StagedClassDTO;
+  isApproved: boolean;
+  isRejected: boolean;
+  onToggle: (action: "approve" | "reject") => void;
+  locked: boolean;
+}) {
   const { t } = useLanguage();
   return (
     <div className="rounded-2xl border border-base-300 bg-base-200/50 p-4">
@@ -378,8 +394,15 @@ function ClassCard({ cls, isApproved, isRejected, onToggle, locked }:
   );
 }
 
-
-function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejected, onToggle, locked }: {
+function EdgeCard({
+  edge,
+  originRecord,
+  destinationRecord,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+}: {
   edge: StagedEdgeDTO;
   originRecord?: StagedRecordDTO;
   destinationRecord?: StagedRecordDTO;
@@ -416,11 +439,14 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
           <ValidationExplanation itemType="edge" status={edge.validation_status} />
 
           <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
-          <div className="tooltip flex items-center" data-tip="The score percentage is the likelihood of the item being relevant in the given context">
-            <span className="rounded-full bg-base-200 px-3 py-1">
-              {t.translations.LATTICE_SCORE}: {(edge.ensemble_score * 100).toFixed(0)}%
-            </span>
-          </div>
+            <div
+              className="tooltip flex items-center"
+              data-tip="The score percentage is the likelihood of the item being relevant in the given context"
+            >
+              <span className="rounded-full bg-base-200 px-3 py-1">
+                {t.translations.LATTICE_SCORE}: {(edge.ensemble_score * 100).toFixed(0)}%
+              </span>
+            </div>
 
             <span className="rounded-full bg-base-200 px-3 py-1">
               {t.translations.LATTICE_FREQUENCY}: {edge.frequency}
@@ -450,8 +476,15 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
   );
 }
 
-function RelationshipCard({ rel, isApproved, isRejected, onToggle, locked }: {
-  rel: StagedRelationshipDTO; isApproved: boolean;
+function RelationshipCard({
+  rel,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+}: {
+  rel: StagedRelationshipDTO;
+  isApproved: boolean;
   isRejected: boolean;
   onToggle: (action: "approve" | "reject") => void;
   locked: boolean;
@@ -555,7 +588,7 @@ function ExtractionDetailPanel({
   const [edgesCount, setEdgesCount] = useState<number>(0);
   const [classesCount, setClassesCount] = useState<number>(0);
   const [relationshipsCount, setRelationshipsCount] = useState<number>(0);
-  const [showHelpText, setShowHelpText] = useState(false)
+  const [showHelpText, setShowHelpText] = useState(false);
 
   const { t } = useLanguage();
 
@@ -613,56 +646,50 @@ function ExtractionDetailPanel({
         relationships: new Set([...prev.relationships].filter((id) => !relationshipIds.includes(id))),
       }));
     }
-
   };
 
   const isAllApproved = (status: string): boolean => {
     const statuses = status === "valid_novel_invalid" ? ["valid", "novel_discovery", "invalid_schema"] : [status];
 
     const recordIds = visibleRecords
-      .filter(r => statuses.includes(r.validation_status as string))
-      .map(r => r.id);
+      .filter((r) => statuses.includes(r.validation_status as string))
+      .map((r) => r.id);
     const classIds = visibleClasses
-      .filter(c => !c.ontology_class_id && statuses.includes(c.validation_status as string))
-      .map(c => c.id);
+      .filter((c) => !c.ontology_class_id && statuses.includes(c.validation_status as string))
+      .map((c) => c.id);
     const edgeIds = visibleEdges
-      .filter(e => statuses.includes(e.validation_status as string))
-      .map(e => e.id);
+      .filter((e) => statuses.includes(e.validation_status as string))
+      .map((e) => e.id);
     const relationshipIds = visibleRelationships
-      .filter(rel => !rel.ontology_relationship_id && statuses.includes(rel.validation_status as string))
-      .map(rel => rel.id);
+      .filter((rel) => !rel.ontology_relationship_id && statuses.includes(rel.validation_status as string))
+      .map((rel) => rel.id);
 
-
-    const nonEmptyCategories = [recordIds, classIds, edgeIds, relationshipIds].filter(arr => arr.length > 0).length;
+    const nonEmptyCategories = [recordIds, classIds, edgeIds, relationshipIds].filter(
+      (arr) => arr.length > 0,
+    ).length;
 
     if (nonEmptyCategories === 0) {
       return false;
     }
 
-    const allRecordsApproved = recordIds.length === 0 || recordIds.every(id => {
-      const has = approved.records.has(id);
-      return has;
-    });
+    const allRecordsApproved =
+      recordIds.length === 0 || recordIds.every((id) => approved.records.has(id));
+    const allClassesApproved =
+      classIds.length === 0 || classIds.every((id) => approved.classes.has(id));
+    const allEdgesApproved =
+      edgeIds.length === 0 || edgeIds.every((id) => approved.edges.has(id));
+    const allRelationshipsApproved =
+      relationshipIds.length === 0 ||
+      relationshipIds.every((id) => approved.relationships.has(id));
 
-    const allClassesApproved = classIds.length === 0 || classIds.every(id => {
-      const has = approved.classes.has(id);
-      return has;
-    });
-
-    const allEdgesApproved = edgeIds.length === 0 || edgeIds.every(id => {
-      const has = approved.edges.has(id);
-      return has;
-    });
-
-    const allRelationshipsApproved = relationshipIds.length === 0 || relationshipIds.every(id => {
-      const has = approved.relationships.has(id);
-      return has;
-    });
-
-    const result = allRecordsApproved && allClassesApproved && allEdgesApproved && allRelationshipsApproved;
-
-    return result;
+    return (
+      allRecordsApproved &&
+      allClassesApproved &&
+      allEdgesApproved &&
+      allRelationshipsApproved
+    );
   };
+
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -706,16 +733,16 @@ function ExtractionDetailPanel({
       setStaging(data);
 
       if (data.records.length > 0) {
-        setRecordsCount(data.records.length)
+        setRecordsCount(data.records.length);
       }
       if (data.classes.length > 0) {
-        setClassesCount(data.classes.length)
+        setClassesCount(data.classes.length);
       }
       if (data.edges.length > 0) {
-        setEdgesCount(data.edges.length)
+        setEdgesCount(data.edges.length);
       }
       if (data.relationships.length > 0) {
-        setRelationshipsCount(data.relationships.length)
+        setRelationshipsCount(data.relationships.length);
       }
 
       if (NOT_RUNNING_STATUSES.includes(data.status)) {
@@ -768,13 +795,13 @@ function ExtractionDetailPanel({
   const toggleItem = (type: ItemType, id: number, action: "approve" | "reject") => {
     const setter = action === "approve" ? setApproved : setRejected;
     const otherSetter = action === "approve" ? setRejected : setApproved;
-    setter(prev => {
+    setter((prev) => {
       const next = new Set(prev[type]);
       next.has(id) ? next.delete(id) : next.add(id);
       return { ...prev, [type]: next };
     });
     // Uncheck the opposite column if checking this one
-    otherSetter(prev => {
+    otherSetter((prev) => {
       const next = new Set(prev[type]);
       next.delete(id);
       return { ...prev, [type]: next };
@@ -816,7 +843,6 @@ function ExtractionDetailPanel({
 
   const handleTriggerLatticeExtraction = useCallback(async (staging: ExtractionStagingResponseDTO) => {
     try {
-
       const extraction = await getExtractionStaging(organizationId, projectId, staging.id);
 
       const record = await getRecord(organizationId, projectId, extraction.record_id as number, true);
@@ -878,20 +904,20 @@ function ExtractionDetailPanel({
 
       const filterApproved = <T extends { id: number; rejected?: boolean; promoted_id: number | null }>(
         items: T[],
-        approvedSet: Set<number>
+        approvedSet: Set<number>,
       ) => {
-        return [...approvedSet].filter(id => {
-          const item = items.find(i => i.id === id);
+        return [...approvedSet].filter((id) => {
+          const item = items.find((i) => i.id === id);
           return item && !item.rejected && !item.promoted_id;
         });
       };
 
       const filterRejected = <T extends { id: number; rejected?: boolean; promoted_id: number | null }>(
         items: T[],
-        rejectedSet: Set<number>
+        rejectedSet: Set<number>,
       ) => {
-        return [...rejectedSet].filter(id => {
-          const item = items.find(i => i.id === id);
+        return [...rejectedSet].filter((id) => {
+          const item = items.find((i) => i.id === id);
           return item && !item.promoted_id && !item.rejected;
         });
       };
@@ -971,8 +997,7 @@ function ExtractionDetailPanel({
 
   const isRunning = !NOT_RUNNING_STATUSES.includes(staging.status);
   const canDecide =
-    staging.status === "complete" ||
-    staging.status === "partially_promoted";
+    staging.status === "complete" || staging.status === "partially_promoted";
   const tabs: DetailTab[] = ["classes", "relationships", "records", "edges"];
 
   const tabLabels: Record<DetailTab, string> = {
@@ -1003,9 +1028,7 @@ function ExtractionDetailPanel({
 
   const hasPendingDecisions = (
     ["records", "classes", "edges", "relationships"] as ItemType[]
-  ).some(
-    (type) => approved[type].size > 0 || rejected[type].size > 0,
-  );
+  ).some((type) => approved[type].size > 0 || rejected[type].size > 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -1075,26 +1098,58 @@ function ExtractionDetailPanel({
                 <ArrowTopRightOnSquareIcon className="size-4" />
               </>
             )}
-
           </p>
           <div>
             <div
-              className="flex items-center gap-1 cursor-pointer"
-              onClick={() => setShowHelpText(v => !v)}
+              className="flex cursor-pointer items-center gap-1"
+              onClick={() => setShowHelpText((v) => !v)}
             >
-              Additional Info {showHelpText ? <ChevronUpIcon className="size-5 shrink-0"/> : <ChevronDownIcon className="size-5 shrink-0"/>}
+              Additional Info{" "}
+              {showHelpText ? (
+                <ChevronUpIcon className="size-5 shrink-0" />
+              ) : (
+                <ChevronDownIcon className="size-5 shrink-0" />
+              )}
             </div>
 
             {showHelpText && (
-              <div >
+              <div>
                 <h3 className="font-bold">Approve/Reject</h3>
-               <p className="text-sm text-base-content/70">Approving an item will result in a created Class, relationship, Record, or edge. IF you reject an item, no action will be taken. In some cases an item requires another item in order to be approved/created. For example an edge may have a new record connecting to a created record. for that to be approved you must approve the edge, record, and relationship. If the new record requires a class that has not been created, you will also have to approve the class as well.</p>
-               <br/>
-               <h3 className="font-bold">Invalid Schema</h3>
-                <p className="text-sm text-base-content/70">Inalid schema does not mean it is invalid. if it says invalid it is just a new item that does not currently exist? valid is something that already exists. for example if there is a new record suggested, but it is given a class of hamburger that already exists it would be valid. if a part of the update already exists it will be valid, otherwise it is invalid.</p>
-                <br/>
-               <h3 className="font-bold">Score</h3>
-                <p className="text-sm text-base-content/70">The score percentage is the likelihood of the item being relevant in the given context</p>
+                <p className="text-sm text-base-content/70">
+                  Approving an item creates it in the schema as a class, relationship, record, or edge.
+                  <br />
+                  Rejecting an item takes no action.
+                  <br />
+                  <br />
+                  Some items depend on other items and can only be created if their dependencies are
+                  also approved. For example, an edge that connects a new record requires the record
+                  and the relationship it uses, so you must approve the edge, the record, and the
+                  relationship together. If that record belongs to a class that does not exist yet,
+                  you must approve the class as well.
+                </p>
+                <br />
+                <h3 className="font-bold">Schema_addition</h3>
+                <p className="text-sm text-base-content/70">
+                  Each proposed update is classified based on whether it references items that
+                  already exist in the schema.
+                </p>
+                <ul className="ml-10 list-disc text-sm text-base-content/70">
+                  <li>
+                    valid — The item already exists in the schema. This also applies to new records
+                    that use an existing definition: for example, a new record assigned an existing
+                    class is valid, because the class is already defined.
+                  </li>
+                  <li>
+                    schema_addition — The item does not currently exist in the schema and would need
+                    to be added.
+                  </li>
+                </ul>
+                <br />
+                <h3 className="font-bold">Score</h3>
+                <p className="text-sm text-base-content/70">
+                  The score percentage is the likelihood of the item being relevant in the given
+                  context
+                </p>
               </div>
             )}
           </div>
@@ -1119,7 +1174,6 @@ function ExtractionDetailPanel({
                 <CheckCircleIcon className="size-4" />
                 {t.translations.OAUTH_DEVICE_APPROVE} {t.translations.LATTICE_NOVEL_DISCOVERY_LABEL} ({novelDiscoveryCount})
               </button>
-
 
               <button
                 type="button"
@@ -1224,10 +1278,16 @@ function ExtractionDetailPanel({
             (visibleClasses.length === 0 ? (
               <EmptyState message={t.translations.LATTICE_NO_CLASSES_STAGED} />
             ) : (
-              visibleClasses.map((cls) => <ClassCard key={cls.id} cls={cls} isApproved={approved.classes.has(cls.id)}
-                isRejected={rejected.classes.has(cls.id)}
-                locked={!!cls.promoted_id || cls.rejected}
-                onToggle={(action) => toggleItem("classes", cls.id, action)} />)
+              visibleClasses.map((cls) => (
+                <ClassCard
+                  key={cls.id}
+                  cls={cls}
+                  isApproved={approved.classes.has(cls.id)}
+                  isRejected={rejected.classes.has(cls.id)}
+                  locked={!!cls.promoted_id || cls.rejected}
+                  onToggle={(action) => toggleItem("classes", cls.id, action)}
+                />
+              ))
             ))}
 
           {activeTab === "edges" &&
@@ -1259,10 +1319,14 @@ function ExtractionDetailPanel({
               />
             ) : (
               visibleRelationships.map((rel) => (
-                <RelationshipCard key={rel.id} rel={rel} isApproved={approved.relationships.has(rel.id)}
+                <RelationshipCard
+                  key={rel.id}
+                  rel={rel}
+                  isApproved={approved.relationships.has(rel.id)}
                   isRejected={rejected.relationships.has(rel.id)}
                   locked={!!rel.promoted_id || rel.rejected}
-                  onToggle={(action) => toggleItem("relationships", rel.id, action)} />
+                  onToggle={(action) => toggleItem("relationships", rel.id, action)}
+                />
               ))
             ))}
         </div>
@@ -1312,15 +1376,16 @@ export default function LatticeDecisionsPage() {
         if (response?.items) {
           setItems(response.items);
 
-          const latestExtraction = response.items.reduce((prev, current) =>
-            current.id > prev.id ? current : prev,
-            response.items[0]);
+          const latestExtraction = response.items.reduce(
+            (prev, current) => (current.id > prev.id ? current : prev),
+            response.items[0],
+          );
 
           if (latestExtraction) {
-            if (!selectedId || !response.items.some(item => item.id === selectedId)) {
+            if (!selectedId || !response.items.some((item) => item.id === selectedId)) {
               if (projId) localStorage.setItem(storageKey(projId), String(latestExtraction.id));
 
-              const latestIndex = response.items.findIndex(item => item.id === latestExtraction.id);
+              const latestIndex = response.items.findIndex((item) => item.id === latestExtraction.id);
               if (latestIndex !== -1) {
                 const pageSize = extractionPageSize;
                 const pageNumber = Math.floor(latestIndex / pageSize) + 1;
@@ -1349,14 +1414,12 @@ export default function LatticeDecisionsPage() {
   useEffect(() => {
     if (!selectedId || items.length === 0) return;
 
-    const idx = items.findIndex(item => item.id === selectedId);
+    const idx = items.findIndex((item) => item.id === selectedId);
     if (idx === -1) return;
-
 
     const pageSize = extractionPageSize;
     const pageNumber = Math.floor(idx / pageSize) + 1;
     setExtractionPage(pageNumber);
-
   }, [selectedId, items, extractionPageSize, setExtractionPage]);
 
   useEffect(() => {
@@ -1422,18 +1485,20 @@ export default function LatticeDecisionsPage() {
           if (item.source_record_id == null) return null;
           res = await getRecord(Number(orgId), Number(projId), item.source_record_id);
           return [item.id, res.name] as const;
-        })
+        }),
       );
       const validEntries = entries.filter(
-        (entry): entry is readonly [number, string] => entry !== null
+        (entry): entry is readonly [number, string] => entry !== null,
       );
       if (!cancelled) {
         setNames(Object.fromEntries(validEntries));
       }
     }
     loadNames();
-    return () => { cancelled = true };
-  }, [paginatedExtractions, orgId, projId])
+    return () => {
+      cancelled = true;
+    };
+  }, [paginatedExtractions, orgId, projId]);
 
   return (
     <main className="min-h-screen bg-base-200/30">
