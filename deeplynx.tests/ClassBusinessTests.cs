@@ -629,7 +629,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClasses_NonExistentProjectIds_ReturnsEmptyList()
     {
         // Act
-        var result = await _classBusiness.GetAllClasses(uid, oid, [999, 998], true, true);
+        var result = await _classBusiness.GetAllClasses(uid, oid, [long.MaxValue - 1, long.MaxValue - 2], true, true);
 
         // Assert
         Assert.Single(result);
@@ -678,7 +678,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClasses_NoProjectIds_ReturnsEmptyList_WhenUnauthorized()
     {
         // Act - passing a project ID array with no authorized projects
-        var result = await _classBusiness.GetAllClasses(uid, oid, [999], false, false, false);
+        var result = await _classBusiness.GetAllClasses(uid, oid, [long.MaxValue - 1], false, false, false);
 
         // Assert - old method returns a plain empty list, not a wrapper object
         Assert.NotNull(result);
@@ -742,7 +742,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClassesPaginated_NonExistentProjectIds_ReturnsEmptyList()
     {
         // Act
-        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [999, 998], DefaultPagination(), true, true);
+        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [long.MaxValue - 1, long.MaxValue - 2], DefaultPagination(), true, true);
 
         // Assert
         Assert.Single(result.Items);
@@ -789,6 +789,72 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task GetAllClassesPaginated_IncludePropertiesFalse_OmitsPropertiesAndKeepsEverythingElse()
+    {
+        var withProps = await Context.Classes.FindAsync(cid1);
+        withProps!.Properties = "{\"color\": \"red\"}";
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var full = await _classBusiness.GetAllClassesPaginated(uid, oid, [pid], DefaultPagination(), true, true);
+        var slim = await _classBusiness.GetAllClassesPaginated(
+            uid, oid, [pid], DefaultPagination(), true, true, includeProperties: false);
+
+        Assert.Contains(full.Items, c => c.Properties != null);
+        Assert.All(slim.Items, c => Assert.Null(c.Properties));
+        Assert.Equal(full.TotalCount, slim.TotalCount);
+        Assert.Equal(full.Items.Select(c => c.Id), slim.Items.Select(c => c.Id));
+        Assert.Equal(full.Items.Select(c => c.Name), slim.Items.Select(c => c.Name));
+        Assert.Equal(full.Items.Select(c => c.Uuid), slim.Items.Select(c => c.Uuid));
+    }
+
+    [Fact]
+    public async Task GetClassNames_ReturnsDistinctSortedNames_IncludingOrgLevelClasses()
+    {
+        // pid holds Class 1 and 5 (Class 2 is archived, Class 3 is deleted by the fixture);
+        // an org-level class repeats the name "Class 5"
+        var names = await _classBusiness.GetClassNames(uid, oid, [pid], true, true);
+
+        Assert.Equal(["Class 1", "Class 5"], names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_HideArchivedFalse_IncludesArchivedClasses()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, [pid], false, true);
+
+        Assert.Contains("Class 2", names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_MatchesNamesFromPaginatedList()
+    {
+        long[] projects = [pid, pid2];
+
+        var names = await _classBusiness.GetClassNames(uid, oid, projects, true, true);
+        var list = await _classBusiness.GetAllClassesPaginated(
+            uid, oid, projects, DefaultPagination(pageSize: -1), true, true, includeProperties: false);
+
+        Assert.Equal(list.Items.Select(c => c.Name).Distinct().OrderBy(n => n), names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_NoProjects_ReturnsOnlyOrgLevelClassNames()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, null, true, true);
+
+        Assert.Equal(["Class 5"], names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_NoAuthorizedProjects_ReturnsEmpty()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, [long.MaxValue - 1], true, false, false);
+
+        Assert.Empty(names);
+    }
+
+    [Fact]
     public async Task GetAllClassesPaginated_Paginates_Correctly()
     {
         // Arrange - pid has class1, class3, class5 unarchived (3 total)
@@ -815,7 +881,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClassesPaginated_NoAuthorizedProjects_ReturnsEmptyPaginatedResponse()
     {
         // Act
-        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [999], DefaultPagination(), false, false, false);
+        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [long.MaxValue - 1], DefaultPagination(), false, false, false);
 
         // Assert
         Assert.NotNull(result);
@@ -863,7 +929,7 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Act - unauthorized project short-circuit should take priority over the "return all" sentinel
         var result = await _classBusiness.GetAllClassesPaginated(
-            uid, oid, [999], DefaultPagination(pageSize: -1), false, false, false);
+            uid, oid, [long.MaxValue - 1], DefaultPagination(pageSize: -1), false, false, false);
 
         // Assert
         Assert.NotNull(result);
