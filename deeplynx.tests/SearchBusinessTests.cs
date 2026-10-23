@@ -175,6 +175,84 @@ public class SearchBusinessTests : IntegrationTestBase
         return capturedBody!;
     }
 
+    private async Task<string> CaptureSuggestionBodyAsync(SearchRecordRequestDto search)
+    {
+        string? capturedBody = null;
+        _mockClient
+            .Setup(c => c.SearchAsync<StringResponse>(
+                It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()))
+            .Callback<string, PostData, SearchRequestParameters, CancellationToken>((_, body, _, _) =>
+            {
+                using var ms = new MemoryStream();
+                body.Write(ms, new ConnectionConfiguration(new Uri(_settings.Url)));
+                capturedBody = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            })
+            .ReturnsAsync(SuccessResponse(EmptyHitsJson()));
+
+        await _searchBusiness.SearchSuggestions(
+            uid, organizationId, search, isSysAdmin: true);
+
+        Assert.NotNull(capturedBody);
+        return capturedBody!;
+    }
+
+    [Fact]
+    public async Task SearchSuggestions_BelowMinimumLength_ReturnsWithoutCallingOpenSearch()
+    {
+        var result = await _searchBusiness.SearchSuggestions(
+            uid, organizationId, new SearchRecordRequestDto { UserQuery = "a" }, isSysAdmin: true);
+
+        Assert.Empty(result.Suggestions);
+        _mockClient.Verify(
+            c => c.SearchAsync<StringResponse>(It.IsAny<string>(), It.IsAny<PostData>(), It.IsAny<SearchRequestParameters>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SearchSuggestions_UsesBoolPrefixNameFieldsAndEightResultLimit()
+    {
+        var body = await CaptureSuggestionBodyAsync(new SearchRecordRequestDto { UserQuery = "ab" });
+        using var document = JsonDocument.Parse(body);
+        var multiMatch = document.RootElement
+            .GetProperty("query")
+            .GetProperty("bool")
+            .GetProperty("must")[0]
+            .GetProperty("multi_match");
+
+        Assert.Equal("bool_prefix", multiMatch.GetProperty("type").GetString());
+        Assert.Equal("ab", multiMatch.GetProperty("query").GetString());
+        Assert.Equal(
+            new[] { "name", "name._2gram", "name._3gram" },
+            multiMatch.GetProperty("fields").EnumerateArray().Select(field => field.GetString()).ToArray());
+        Assert.Equal(8, document.RootElement.GetProperty("size").GetInt32());
+
+        var filters = document.RootElement
+            .GetProperty("query")
+            .GetProperty("bool")
+            .GetProperty("filter");
+        Assert.Contains(
+            filters.EnumerateArray(),
+            filter =>
+                filter.TryGetProperty("term", out var term) &&
+                term.TryGetProperty("is_archived", out var isArchived) &&
+                isArchived.GetBoolean() == false);
+    }
+
+    [Fact]
+    public async Task SearchSuggestions_DeduplicatesNamesAndCapsReturnedSuggestions()
+    {
+        var hits = string.Join(",", Enumerable.Range(1, 9).Select(index =>
+            $"{{\"_source\":{{\"name\":\"Suggestion {index}\"}}}}"));
+        hits += ",{\"_source\":{\"name\":\"Suggestion 1\"}}";
+        SetupSearchResponse($"{{\"hits\":{{\"hits\":[{hits}]}}}}");
+
+        var result = await _searchBusiness.SearchSuggestions(
+            uid, organizationId, new SearchRecordRequestDto { UserQuery = "ab" }, isSysAdmin: true);
+
+        Assert.Equal(8, result.Suggestions.Count);
+        Assert.Equal(result.Suggestions.Count, result.Suggestions.Distinct().Count());
+    }
+
     [Fact]
     public async Task SearchRecords_EmptyProjectIntersection_ReturnsEmptyPageWithoutCallingOpenSearch()
     {

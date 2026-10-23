@@ -353,8 +353,18 @@ try
         if (openSearchSettings.Enabled)
         {
             var indexManager = scope.ServiceProvider.GetRequiredService<SearchIndexManager>();
-            await indexManager.EnsureAliasExistsAsync();
+            var requiresReindex = await indexManager.EnsureAliasExistsAsync();
             Log.Information("OpenSearch alias '{Alias}' verified.", openSearchSettings.IndexAlias);
+
+            if (requiresReindex)
+            {
+                var reindexService = scope.ServiceProvider.GetRequiredService<SearchReindexService>();
+                if (reindexService.TryStart())
+                {
+                    Log.Warning(
+                        "OpenSearch mapping changes require a full reindex; reindex started in the background.");
+                }
+            }
         }
     }
 
