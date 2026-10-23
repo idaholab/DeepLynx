@@ -170,9 +170,11 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
             </div>
 
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
+            <div className="tooltip flex items-center" data-tip="The score percentage is the likelihood of the item being relevant in the given context">
               <span className="rounded-full bg-base-200 px-3 py-1">
                 {t.translations.LATTICE_SCORE}: {(record.ensemble_score * 100).toFixed(0)}%
               </span>
+              </div>
 
               <span className="rounded-full bg-base-200 px-3 py-1">
                 {t.translations.LATTICE_FREQUENCY}: {record.frequency}
@@ -330,9 +332,11 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
           </div>
 
           <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
+          <div className="tooltip flex items-center" data-tip="The score percentage is the likelihood of the item being relevant in the given context">
             <span className="rounded-full bg-base-200 px-3 py-1">
               {t.translations.LATTICE_SCORE}: {(edge.ensemble_score * 100).toFixed(0)}%
             </span>
+          </div>
 
             <span className="rounded-full bg-base-200 px-3 py-1">
               {t.translations.LATTICE_FREQUENCY}: {edge.frequency}
@@ -469,6 +473,7 @@ function ExtractionDetailPanel({
   const [edgesCount, setEdgesCount] = useState<number>(0);
   const [classesCount, setClassesCount] = useState<number>(0);
   const [relationshipsCount, setRelationshipsCount] = useState<number>(0);
+  const [showHelpText, setShowHelpText] = useState(false)
 
   const { t } = useLanguage();
 
@@ -990,6 +995,27 @@ function ExtractionDetailPanel({
             )}
 
           </p>
+          <div>
+            <div
+              className="flex items-center gap-1 cursor-pointer"
+              onClick={() => setShowHelpText(v => !v)}
+            >
+              Additional Info {showHelpText ? <ChevronUpIcon className="size-5 shrink-0"/> : <ChevronDownIcon className="size-5 shrink-0"/>}
+            </div>
+
+            {showHelpText && (
+              <div >
+                <h3 className="font-bold">Approve/Reject</h3>
+               <p className="text-sm text-base-content/70">Approving an item will result in a created Class, relationship, Record, or edge. IF you reject an item, no action will be taken. In some cases an item requires another item in order to be approved/created. For example an edge may have a new record connecting to a created record. for that to be approved you must approve the edge, record, and relationship. If the new record requires a class that has not been created, you will also have to approve the class as well.</p>
+               <br/>
+               <h3 className="font-bold">Invalid Schema</h3>
+                <p className="text-sm text-base-content/70">Inalid schema does not mean it is invalid. if it says invalid it is just a new item that does not currently exist? valid is something that already exists. for example if there is a new record suggested, but it is given a class of hamburger that already exists it would be valid. if a part of the update already exists it will be valid, otherwise it is invalid.</p>
+                <br/>
+               <h3 className="font-bold">Score</h3>
+                <p className="text-sm text-base-content/70">The score percentage is the likelihood of the item being relevant in the given context</p>
+              </div>
+            )}
+          </div>
           {canDecide && (
             <div className="flex flex-wrap gap-2">
               <button
