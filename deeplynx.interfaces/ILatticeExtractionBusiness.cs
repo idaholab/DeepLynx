@@ -50,5 +50,6 @@ public interface ILatticeExtractionBusiness
         long organizationId,
         long projectId,
         long recordId,
-        string mode);
+        string mode,
+        double? confidenceThreshold = null);
 }

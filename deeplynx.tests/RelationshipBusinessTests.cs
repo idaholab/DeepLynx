@@ -4,10 +4,12 @@ using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace deeplynx.tests;
@@ -33,6 +35,7 @@ public class RelationshipBusinessTests : IntegrationTestBase
     private ProjectBusiness _projectBusiness = null!;
     private RelationshipBusiness _relationshipBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _mockBulkCopyUpsertExecutor = null!;
+    private Mock<IMessagePublisher> _mockMessageBus = null!;
     public long cid; // origin class ID
     public long cid2; // dest. class ID
     public long cid3; // origin 2 class ID
@@ -68,15 +71,18 @@ public class RelationshipBusinessTests : IntegrationTestBase
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
 
+        _mockMessageBus = new Mock<IMessagePublisher>();
         _relationshipBusiness = new RelationshipBusiness(
-            Context, _mockEdgeBusiness.Object, _eventBusiness);
+            Context, _mockEdgeBusiness.Object, _eventBusiness,
+            NullLogger<RelationshipBusiness>.Instance, _mockMessageBus.Object);
 
         _dataSourceBusiness = new DataSourceBusiness(
             Context, _mockEdgeBusiness.Object, _mockRecordBusiness.Object, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
 
         _classBusiness = new ClassBusiness(
             Context, _mockRecordBusiness.Object,
-            _relationshipBusiness, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
+            _relationshipBusiness, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object,
+            _mockMessageBus.Object);
 
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,
@@ -1891,6 +1897,311 @@ public class RelationshipBusinessTests : IntegrationTestBase
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _relationshipBusiness.BulkCreateRelationships(uid, oid, null, relationships));
     }
+
+    #endregion
+
+    #region Relationship Event Message Tests
+
+    [Fact]
+    public async Task CreateRelationship_PublishesCreateMessage()
+    {
+        // Arrange
+        var dto = new CreateRelationshipRequestDto
+        {
+            Name = $"Event Relationship {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Description = "Event Description",
+            OriginId = cid,
+            DestinationId = cid2
+        };
+
+        // Act
+        var result = await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipMessage>(e =>
+                e.Operation == "create" &&
+                e.RelationshipId == result.Id &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid &&
+                e.Name == dto.Name &&
+                e.Description == "Event Description" &&
+                e.OriginId == cid &&
+                e.DestinationId == cid2),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task BulkCreateRelationships_PublishesOneMessagePerRelationship()
+    {
+        // Arrange
+        var dtos = new List<CreateRelationshipRequestDto>
+        {
+            new() { Name = "Bulk Event 1", OriginId = cid, DestinationId = cid2 },
+            new() { Name = "Bulk Event 2", OriginId = cid2, DestinationId = cid },
+            new() { Name = "Bulk Event 3" }
+        };
+
+        // Act
+        var result = await _relationshipBusiness.BulkCreateRelationships(uid, oid, pid, dtos);
+
+        // Assert
+        Assert.Equal(3, result.Count);
+        foreach (var r in result)
+        {
+            _mockMessageBus.Verify(m => m.PublishAsync(
+                It.Is<RelationshipMessage>(e =>
+                    e.Operation == "create" &&
+                    e.RelationshipId == r.Id &&
+                    e.OrganizationId == oid &&
+                    e.ProjectId == pid &&
+                    e.UserId == uid &&
+                    e.Name == r.Name),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(3));
+    }
+
+    [Fact]
+    public async Task BulkCreateRelationships_OnePublishFails_StillPublishesTheRest()
+    {
+        // Arrange
+        _mockMessageBus
+            .SetupSequence(m => m.PublishAsync(It.IsAny<RelationshipMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"))
+            .Returns(Task.CompletedTask);
+        var dtos = new List<CreateRelationshipRequestDto>
+        {
+            new() { Name = "Bulk Partial 1", OriginId = cid, DestinationId = cid2 },
+            new() { Name = "Bulk Partial 2", OriginId = cid2, DestinationId = cid }
+        };
+
+        // Act
+        var result = await _relationshipBusiness.BulkCreateRelationships(uid, oid, pid, dtos);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task UpdateRelationship_PublishesUpdateMessageWithUpdatedValues()
+    {
+        // Arrange
+        var testRelationship = new Relationship
+        {
+            Name = $"Original Relationship {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Description = "Original Description",
+            OrganizationId = oid,
+            ProjectId = pid,
+            OriginId = cid,
+            DestinationId = cid2,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.Relationships.Add(testRelationship);
+        await Context.SaveChangesAsync();
+
+        var dto = new UpdateRelationshipRequestDto
+        {
+            Name = $"Updated Relationship {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Description = "Updated Description",
+            OriginId = cid,
+            DestinationId = cid2
+        };
+
+        // Act
+        await _relationshipBusiness.UpdateRelationship(uid, oid, pid, testRelationship.Id, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipMessage>(e =>
+                e.Operation == "update" &&
+                e.RelationshipId == testRelationship.Id &&
+                e.Name == dto.Name &&
+                e.Description == "Updated Description"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateRelationship_NotFound_DoesNotPublish()
+    {
+        // Arrange
+        var dto = new UpdateRelationshipRequestDto { Name = "Does Not Exist" };
+
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.UpdateRelationship(uid, oid, pid, 999, dto));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelationship_PublisherThrows_StillReturnsRelationship()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<RelationshipMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+        var dto = new CreateRelationshipRequestDto { Name = $"Bus Down {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" };
+
+        // Act
+        var result = await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        Assert.True(result.Id > 0);
+    }
+
+    [Fact]
+    public async Task DeleteRelationship_PublishesDeleteMessage()
+    {
+        // Act
+        var deleted = await _relationshipBusiness.DeleteRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(deleted);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipMessage>(e =>
+                e.Operation == "delete" &&
+                e.RelationshipId == rid &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteRelationship_NotFound_DoesNotPublish()
+    {
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.DeleteRelationship(uid, oid, pid, 999));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteRelationship_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<RelationshipMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var deleted = await _relationshipBusiness.DeleteRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(deleted);
+    }
+
+    [Fact]
+    public async Task ArchiveRelationship_PublishesDeleteMessage_AndNoOtherMessage()
+    {
+        // Act
+        var archived = await _relationshipBusiness.ArchiveRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(archived);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipMessage>(e =>
+                e.Operation == "delete" &&
+                e.RelationshipId == rid &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ArchiveRelationship_NotFound_DoesNotPublish()
+    {
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.ArchiveRelationship(uid, oid, pid, 999));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ArchiveRelationship_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<RelationshipMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var archived = await _relationshipBusiness.ArchiveRelationship(uid, oid, pid, rid);
+
+        // Assert
+        Assert.True(archived);
+    }
+
+    [Fact]
+    public async Task UnarchiveRelationship_PublishesCreateMessage_AndNoDeleteMessage()
+    {
+        // Act
+        var unarchived = await _relationshipBusiness.UnarchiveRelationship(uid, oid, pid, rid2);
+
+        // Assert
+        Assert.True(unarchived);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipMessage>(e =>
+                e.Operation == "create" &&
+                e.RelationshipId == rid2 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipMessage>(e => e.Operation == "delete"),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnarchiveRelationship_NotFound_DoesNotPublish()
+    {
+        // Act
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _relationshipBusiness.UnarchiveRelationship(uid, oid, pid, 999));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<RelationshipMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelationship_DoesNotPublishDeleteMessage()
+    {
+        // Arrange
+        var dto = new CreateRelationshipRequestDto
+        {
+            Name = $"No Delete Msg {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}"
+        };
+
+        // Act
+        await _relationshipBusiness.CreateRelationship(uid, oid, pid, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<RelationshipMessage>(e => e.Operation == "delete"),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
 
     #endregion
 }

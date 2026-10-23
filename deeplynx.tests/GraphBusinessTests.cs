@@ -4,6 +4,7 @@ using deeplynx.helpers;
 using deeplynx.helpers.BigData;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -82,7 +83,8 @@ public class GraphBusinessTests : IntegrationTestBase
             Context, _mockRecordBusiness.Object,
             _mockRelationshipBusiness.Object, _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 

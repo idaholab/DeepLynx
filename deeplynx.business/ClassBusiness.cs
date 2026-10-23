@@ -4,6 +4,7 @@ using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.helpers.exceptions;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,7 @@ public class ClassBusiness : IClassBusiness
     private readonly IRecordBusiness _recordBusiness;
     private readonly IProjectRolePermissionService _projectRolePermissionService;
     private readonly IAdminService _adminService;
+    private readonly IMessagePublisher _messageBus;
 
     private readonly IRelationshipBusiness _relationshipBusiness;
     private readonly ILogger<ClassBusiness>? _logger;
@@ -31,6 +33,7 @@ public class ClassBusiness : IClassBusiness
     /// <param name="eventBusiness">Used for logging events during create, update, and delete Operations.</param>
     /// <param name="projectRolePermissionService">Used to get permissions allowed for a user</param>
     /// <param name="adminService">Used to check level the user is</param>
+    /// <param name="messageBus">Used to publish class events</param>
     /// <param name="logger">Used for uniformity in logging</param>
 
     public ClassBusiness(
@@ -40,6 +43,7 @@ public class ClassBusiness : IClassBusiness
         IEventBusiness eventBusiness,
         IProjectRolePermissionService projectRolePermissionService,
         IAdminService adminService,
+        IMessagePublisher messageBus,
         ILogger<ClassBusiness>? logger = null
     )
     {
@@ -49,6 +53,7 @@ public class ClassBusiness : IClassBusiness
         _eventBusiness = eventBusiness;
         _projectRolePermissionService = projectRolePermissionService;
         _adminService = adminService;
+        _messageBus = messageBus;
         _logger = logger;
     }
 
@@ -243,6 +248,9 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { newClass.Name })
             });
 
+        // external event system message
+        await PublishClassMessage("create", currentUserId, newClass);
+
         return new ClassResponseDto
         {
             Id = newClass.Id,
@@ -350,6 +358,9 @@ public class ClassBusiness : IClassBusiness
         };
         await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, result.Count);
 
+        // external event system messages: one per class
+        await PublishClassMessages("create", currentUserId, result);
+
         return result;
     }
 
@@ -406,6 +417,8 @@ public class ClassBusiness : IClassBusiness
                 DataSourceId = null,
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
+
+        await PublishClassMessage("update", currentUserId, returnedClass);
 
         return new ClassResponseDto
         {
@@ -474,6 +487,9 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { deletedName })
             }
         );
+
+        // remove this class downstream
+        await PublishClassMessage("delete", currentUserId, returnedClass);
 
         return true;
     }
@@ -552,6 +568,9 @@ public class ClassBusiness : IClassBusiness
                 DataSourceId = null,
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
+
+        // Remove the class downstream on archive
+        await PublishClassMessage("delete", currentUserId, returnedClass);
 
         return true;
     }
@@ -632,6 +651,9 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             }
         );
+        
+        // Store the class downstream again when unarchived
+        await PublishClassMessage("create", currentUserId, returnedClass);
 
         return true;
     }
@@ -808,5 +830,51 @@ public class ClassBusiness : IClassBusiness
             LastUpdatedBy = c.LastUpdatedBy,
             IsArchived = c.IsArchived
         };
+    }
+
+    /// <summary>
+    ///     Publishes a <see cref="ClassMessage"/> for a created, updated, or deleted class.
+    /// </summary>
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="c">The class the operation was performed on.</param>
+    private Task PublishClassMessage(string operation, long currentUserId, Class c)
+    {
+        return PublishClassMessages(operation, currentUserId, [ClassToResponse(c)]);
+    }
+
+    /// <summary>
+    ///     Publishes one <see cref="ClassMessage"/> per class. Failures are logged rather than
+    ///     propagated so they never fail the class operation.
+    /// </summary>
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="classes">The classes the operation was performed on.</param>
+    private async Task PublishClassMessages(string operation, long currentUserId,
+        IReadOnlyCollection<ClassResponseDto> classes)
+    {
+        foreach (var c in classes)
+        {
+            try
+            {
+                await _messageBus.PublishAsync(new ClassMessage
+                {
+                    Operation = operation,
+                    ClassId = c.Id,
+                    OrganizationId = c.OrganizationId,
+                    ProjectId = c.ProjectId,
+                    UserId = currentUserId,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Properties = c.Properties,
+                    Uuid = c.Uuid
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Failed to publish class {Operation} event for class {ClassId}",
+                    operation, c.Id);
+            }
+        }
     }
 }
