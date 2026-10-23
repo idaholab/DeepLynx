@@ -83,7 +83,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "autoprefixer": "^10.4.24",
     "concurrently": "^9.2.1",
-    "daisyui": "^5.5.14",
+    "daisyui": "^5.7.50",
     "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-plugin-react": "^7",

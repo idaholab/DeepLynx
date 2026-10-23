@@ -28,6 +28,12 @@ interface SearchBarProps {
   resultCount?: number;
   showResultsMessage?: boolean;
   aditionalFilters?: boolean;
+  /** Autocomplete suggestions to show under the input. */
+  suggestions?: string[];
+  /** Called when the user clicks a suggestion. */
+  onSuggestionSelect?: (suggestion: string) => void;
+  /** Whether autocomplete suggestions are currently loading. */
+  isLoadingSuggestions?: boolean;
 }
 
 const SearchBar: React.FC<SearchBarProps> = ({
@@ -54,6 +60,9 @@ const SearchBar: React.FC<SearchBarProps> = ({
   resultCount,
   showResultsMessage,
   aditionalFilters = true,
+  suggestions = [],
+  onSuggestionSelect,
+  isLoadingSuggestions = false,
 }) => {
   const { t } = useLanguage();
   const { organization } = useOrganizationSession();
@@ -61,6 +70,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
   // Handle controlled/uncontrolled input
   const [internalValue, setInternalValue] = useState<string>("");
+  const [isFocused, setIsFocused] = useState(false);
   const isControlled = value !== undefined && onChange !== undefined;
   const currentValue = isControlled ? value : internalValue;
 
@@ -92,6 +102,10 @@ const SearchBar: React.FC<SearchBarProps> = ({
     onClearAll?.();
   };
 
+  const showSuggestions =
+    isFocused &&
+    suggestions.length > 0 &&
+    (currentValue ?? "").trim().length > 0;
 
   return (
     <div className={className}>
@@ -108,9 +122,26 @@ const SearchBar: React.FC<SearchBarProps> = ({
             onChange={
               isControlled ? onChange : (e) => setInternalValue(e.target.value)
             }
-            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                handleSubmit();
+                setIsFocused(false);
+              } else if (e.key === "Escape") {
+                setIsFocused(false);
+              }
+            }}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             value={currentValue}
           />
+
+          {isLoadingSuggestions && (
+            <span
+              className={`loading loading-spinner loading-sm absolute top-1/2 -translate-y-1/2 text-primary ${currentValue ? "right-12" : "right-4"}`}
+              role="status"
+              aria-label="Loading suggestions"
+            />
+          )}
 
           {currentValue && (
             <button
@@ -123,9 +154,33 @@ const SearchBar: React.FC<SearchBarProps> = ({
             </button>
           )}
 
+          {showSuggestions && (
+            <div className="aura absolute left-0 right-0 top-full z-20 mt-1 block text-primary">
+              <ul className="relative max-h-72 overflow-y-auto rounded-box border border-base-content/25 bg-base-100 shadow-lg">
+                {suggestions.map((suggestion) => (
+                  <li key={suggestion}>
+                    <button
+                      type="button"
+                      className="w-full px-4 py-2 text-left text-sm text-base-content hover:bg-base-200"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        onSuggestionSelect?.(suggestion);
+                        setIsFocused(false);
+                      }}
+                    >
+                      {suggestion}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="text-right mt-1">
             <a
-              href={paths.queryBuilder({ orgId: organization?.organizationId ?? "" })}
+              href={paths.queryBuilder({
+                orgId: organization?.organizationId ?? "",
+              })}
               className="text-sm underline text-primary hover:underline"
             >
               {aditionalFilters && t.translations.ADDITIONAL_FILTERS}

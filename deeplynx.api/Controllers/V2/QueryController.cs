@@ -101,6 +101,32 @@ public class QueryController : ControllerBase
         return Ok(records);
     }
 
+    /// <summary>
+    ///     Exact total for a records query, for clients that show the capped count from the paginated call first
+    /// </summary>
+    /// <param name="organizationId">The organization to which the records/projects belong</param>
+    /// <param name="filterArray">Array of QueryComponent dtos (same as the paginated call)</param>
+    /// <param name="textSearch">Full text search phrase</param>
+    /// <param name="projectIds">Project IDs in the organization to search across</param>
+    /// <returns>The exact count, or isExact false when the request can't be counted cheaply</returns>
+    [HttpPost("records/advanced/count", Name = "api_query_builder_records_count")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [Auth("read", "record")]
+    public async Task<ActionResult<QueryRecordCountResponseDto>> QueryBuilderCount(
+        long organizationId, [FromQuery] string? textSearch, [FromQuery] long[] projectIds,
+        [FromBody] CustomQueryDtos.CustomQueryRequestDto[] filterArray)
+    {
+        var count = await _queryBusiness.QueryBuilderCount(
+            UserContextStorage.UserId,
+            filterArray,
+            organizationId,
+            projectIds,
+            textSearch,
+            UserContextStorage.IsSysAdmin,
+            UserContextStorage.IsOrgAdmin);
+        return Ok(count);
+    }
+
 
     
     /// <summary>

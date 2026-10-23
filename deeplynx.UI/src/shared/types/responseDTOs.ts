@@ -108,6 +108,8 @@ export type PaginatedResponse<T> = {
   pageNumber: number;
   pageSize: number;
   totalCount: number;
+  /** True when totalCount is a lower bound (counting stopped at a cap), not the exact total. */
+  totalCountIsApproximate?: boolean;
   totalPages: number;
   hasPrevious: boolean;
   hasNext: boolean;
@@ -523,6 +525,11 @@ export interface TriggerLatticeExtractionResponseDTO {
   extraction_id: number;
 }
 
+export interface QueryRecordCountResponseDto {
+  totalCount: number;
+  isExact: boolean;
+}
+
 export interface SavedSearchesResponseDto {
   id: number;
   name: string;
@@ -597,6 +604,10 @@ export type ProvenanceRecordResponseDto = {
 export type ProvenanceHistoryResponseDto = {
   message: string | null;
   records: ProvenanceRecordResponseDto[];
+};
+
+export type SearchSuggestionsResponseDto = {
+  suggestions: string[];
 };
 
 export type SearchRecordRefResponseDto = {
