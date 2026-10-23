@@ -996,9 +996,17 @@ export const translations = {
       LATTICE_NOVEL_DISCOVERY_LABEL: "Novel Discovery",
       LATTICE_NOVEL_DISCOVERY_DESCRIPTION:
         "items involve known classes and relationships but in an unrecognized pattern.",
-      LATTICE_INVALID_SCHEMA_LABEL: "Invalid schema",
-      LATTICE_INVALID_SCHEMA_DESCRIPTION:
-        "items could not be reconciled with the schema.",
+      LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL: "Suggested Schema Addition",
+      LATTICE_SUGGESTED_SCHEMA_ADDITION_DESCRIPTION:
+        "items did not match the current project schema and may represent useful additions.",
+      LATTICE_SUGGESTED_CLASS_EXPLANATION:
+        "No matching class was found in the current project schema, so a new class is suggested.",
+      LATTICE_SUGGESTED_RECORD_EXPLANATION:
+        "This record uses a suggested class that has no match in the current project schema.",
+      LATTICE_SUGGESTED_RELATIONSHIP_EXPLANATION:
+        "No matching relationship pattern was found in the current project schema.",
+      LATTICE_SUGGESTED_EDGE_EXPLANATION:
+        "This edge uses a suggested relationship pattern that has no match in the current project schema.",
       LATTICE_APPROVE_PROMOTES_ALL:
         "You can approve or reject staged items into the knowledge graph and data schema, regardless of validation status.",
       LATTICE_COMING_SOON: "Coming Soon",
@@ -1029,7 +1037,7 @@ export const translations = {
       LATTICE_APPROVED_STATUS: "approved",
       LATTICE_APPROVE_NOTE_PREFIX:
         "All-or-nothing. All items are promoted on approval, including",
-      LATTICE_INVALID_SCHEMA_ITEMS: "invalid schema",
+      LATTICE_SUGGESTED_SCHEMA_ADDITIONS: "Suggested Schema Additions",
       LATTICE_ITEMS_SUFFIX: "items.",
       LATTICE_SUMMARY: "Summary",
       LATTICE_EDGES: "Edges",
@@ -3494,9 +3502,17 @@ export const translations = {
       LATTICE_NOVEL_DISCOVERY_LABEL: "Descubrimiento Novedoso",
       LATTICE_NOVEL_DISCOVERY_DESCRIPTION:
         "los elementos involucran clases y relaciones conocidas pero en un patrón no reconocido.",
-      LATTICE_INVALID_SCHEMA_LABEL: "Esquema inválido",
-      LATTICE_INVALID_SCHEMA_DESCRIPTION:
-        "los elementos no pudieron reconciliarse con el esquema.",
+      LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL: "Adición Sugerida al Esquema",
+      LATTICE_SUGGESTED_SCHEMA_ADDITION_DESCRIPTION:
+        "los elementos no coincidieron con el esquema actual del proyecto y pueden representar adiciones útiles.",
+      LATTICE_SUGGESTED_CLASS_EXPLANATION:
+        "No se encontró una clase coincidente en el esquema actual del proyecto, por lo que se sugiere una clase nueva.",
+      LATTICE_SUGGESTED_RECORD_EXPLANATION:
+        "Este registro usa una clase sugerida que no tiene coincidencia en el esquema actual del proyecto.",
+      LATTICE_SUGGESTED_RELATIONSHIP_EXPLANATION:
+        "No se encontró un patrón de relación coincidente en el esquema actual del proyecto.",
+      LATTICE_SUGGESTED_EDGE_EXPLANATION:
+        "Esta arista usa un patrón de relación sugerido que no tiene coincidencia en el esquema actual del proyecto.",
       LATTICE_APPROVE_PROMOTES_ALL:
         "Aprobar una extracción promueve todos los elementos preparados al grafo de conocimiento y esquema de datos, independientemente del estado de validación.",
       LATTICE_COMING_SOON: "Próximamente",
@@ -3527,7 +3543,7 @@ export const translations = {
       LATTICE_APPROVED_STATUS: "aprobado",
       LATTICE_APPROVE_NOTE_PREFIX:
         "Todo o nada. Todos los elementos se promueven al aprobar, incluidos los de",
-      LATTICE_INVALID_SCHEMA_ITEMS: "esquema inválido",
+      LATTICE_SUGGESTED_SCHEMA_ADDITIONS: "Adiciones Sugeridas al Esquema",
       LATTICE_ITEMS_SUFFIX: "elementos.",
       LATTICE_SUMMARY: "Resumen",
       LATTICE_EDGES: "Aristas",
