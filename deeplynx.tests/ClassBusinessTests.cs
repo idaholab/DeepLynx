@@ -629,7 +629,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClasses_NonExistentProjectIds_ReturnsEmptyList()
     {
         // Act
-        var result = await _classBusiness.GetAllClasses(uid, oid, [999, 998], true, true);
+        var result = await _classBusiness.GetAllClasses(uid, oid, [long.MaxValue - 1, long.MaxValue - 2], true, true);
 
         // Assert
         Assert.Single(result);
@@ -678,7 +678,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClasses_NoProjectIds_ReturnsEmptyList_WhenUnauthorized()
     {
         // Act - passing a project ID array with no authorized projects
-        var result = await _classBusiness.GetAllClasses(uid, oid, [999], false, false, false);
+        var result = await _classBusiness.GetAllClasses(uid, oid, [long.MaxValue - 1], false, false, false);
 
         // Assert - old method returns a plain empty list, not a wrapper object
         Assert.NotNull(result);
@@ -742,7 +742,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClassesPaginated_NonExistentProjectIds_ReturnsEmptyList()
     {
         // Act
-        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [999, 998], DefaultPagination(), true, true);
+        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [long.MaxValue - 1, long.MaxValue - 2], DefaultPagination(), true, true);
 
         // Assert
         Assert.Single(result.Items);
@@ -849,7 +849,7 @@ public class ClassBusinessTests : IntegrationTestBase
     [Fact]
     public async Task GetClassNames_NoAuthorizedProjects_ReturnsEmpty()
     {
-        var names = await _classBusiness.GetClassNames(uid, oid, [999], true, false, false);
+        var names = await _classBusiness.GetClassNames(uid, oid, [long.MaxValue - 1], true, false, false);
 
         Assert.Empty(names);
     }
@@ -881,7 +881,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClassesPaginated_NoAuthorizedProjects_ReturnsEmptyPaginatedResponse()
     {
         // Act
-        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [999], DefaultPagination(), false, false, false);
+        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [long.MaxValue - 1], DefaultPagination(), false, false, false);
 
         // Assert
         Assert.NotNull(result);
@@ -929,7 +929,7 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Act - unauthorized project short-circuit should take priority over the "return all" sentinel
         var result = await _classBusiness.GetAllClassesPaginated(
-            uid, oid, [999], DefaultPagination(pageSize: -1), false, false, false);
+            uid, oid, [long.MaxValue - 1], DefaultPagination(pageSize: -1), false, false, false);
 
         // Assert
         Assert.NotNull(result);

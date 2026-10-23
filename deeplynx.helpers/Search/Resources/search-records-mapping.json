@@ -5,7 +5,7 @@
     "properties": {
       "id":                  { "type": "long" },
       "original_id":         { "type": "keyword" },
-      "name":                { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 }, "english": { "type": "text", "analyzer": "english" } } },
+      "name":                { "type": "search_as_you_type", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 }, "english": { "type": "text", "analyzer": "english" } } },
       "description":         { "type": "text", "fields": { "english": { "type": "text", "analyzer": "english" } } },
       "properties":          { "type": "flat_object" },
       "properties_text":     { "type": "text", "fields": { "english": { "type": "text", "analyzer": "english" } } },

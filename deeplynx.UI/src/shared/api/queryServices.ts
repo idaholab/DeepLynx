@@ -6,6 +6,7 @@ import {
     QueryRecordViewResponseDto,
     QueryRecordCountResponseDto,
     PaginatedResponse,
+    SearchSuggestionsResponseDto,
 } from "@/shared/types/responseDTOs";
 import api from "@/core/api/api";
 
@@ -123,6 +124,24 @@ export async function queryBuilderCount(
         { headers: { "Content-Type": "application/json" } },
     );
     return res.data;
+}
+
+/**
+ * Get OpenSearch-backed record name suggestions for a partial query.
+ */
+export async function getSearchSuggestions(
+    organizationId: number,
+    userQuery: string,
+    projectIds: number[],
+): Promise<string[]> {
+    const params = new URLSearchParams();
+    params.append("userQuery", userQuery);
+    projectIds.forEach((id) => params.append("projectIds", String(id)));
+
+    const res = await api.get<SearchSuggestionsResponseDto>(
+        `/organizations/${organizationId}/search/suggestions?${params.toString()}`,
+    );
+    return res.data.suggestions;
 }
 
 

@@ -24,17 +24,17 @@ public class SearchIndexManager
 
     /// <summary>
     /// Ensures the alias exists, creating the first physical index and pointing the alias at it
-    /// if it doesn't. Idempotent and safe to call from multiple instances concurrently: an
+    /// if it doesn't. Returns true when the existing index requires a full reindex because a
+    /// field type changed. Idempotent and safe to call from multiple instances concurrently: an
     /// "already exists" response from either call is treated as success.
     /// </summary>
-    public async Task EnsureAliasExistsAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> EnsureAliasExistsAsync(CancellationToken cancellationToken = default)
     {
         var aliasExists = await _client.Indices.AliasExistsForAllAsync<StringResponse>(_settings.IndexAlias,
             ctx: cancellationToken);
         if (aliasExists.Success)
         {
-            await EnsureMappingUpToDateAsync(cancellationToken);
-            return;
+            return await EnsureMappingUpToDateAsync(cancellationToken);
         }
 
         var indexName = NewPhysicalIndexName();
@@ -55,6 +55,8 @@ public class SearchIndexManager
             throw new InvalidOperationException(
                 $"Failed to point alias '{_settings.IndexAlias}' at index '{indexName}': {aliasResult.Body ?? string.Empty}");
         }
+
+        return false;
     }
 
     /// <summary>
@@ -62,7 +64,7 @@ public class SearchIndexManager
     /// index via `PUT _mapping`. Adding fields to an open index is allowed and idempotent, unlike
     /// changing an existing field's type or analyzer, so this is safe to call on every startup.
     /// </summary>
-    public async Task EnsureMappingUpToDateAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> EnsureMappingUpToDateAsync(CancellationToken cancellationToken = default)
     {
         var mappingProperties = LoadMappingProperties();
         var body = JsonSerializer.Serialize(new { properties = mappingProperties });
@@ -72,9 +74,16 @@ public class SearchIndexManager
 
         if (!result.Success)
         {
+            if (result.Body?.Contains("cannot be changed from type", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                return true;
+            }
+
             throw new InvalidOperationException(
                 $"Failed to update mapping for alias '{_settings.IndexAlias}': {result.Body ?? string.Empty}");
         }
+
+        return false;
     }
 
     public async Task<StringResponse> CreateIndexAsync(

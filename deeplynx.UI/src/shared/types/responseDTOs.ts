@@ -606,6 +606,10 @@ export type ProvenanceHistoryResponseDto = {
   records: ProvenanceRecordResponseDto[];
 };
 
+export type SearchSuggestionsResponseDto = {
+  suggestions: string[];
+};
+
 export type SearchRecordRefResponseDto = {
   id: number;
   name: string;

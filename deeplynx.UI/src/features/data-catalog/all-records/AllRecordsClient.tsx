@@ -20,7 +20,11 @@ import SearchBar from "@/shared/components/SearchBar";
 import { RecordTableRow } from "@/shared/types/types";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { queryBuilder, queryBuilderCount } from "@/shared/api/queryServices";
+import {
+  getSearchSuggestions,
+  queryBuilder,
+  queryBuilderCount,
+} from "@/shared/api/queryServices";
 import { searchOrganizationRecords } from "@/shared/api/recordServices";
 import { mapSearchRecordToQueryRecord } from "./mapSearchRecordToQueryRecord";
 import { getAllTagsOrg } from "@/shared/api/tagServices";
@@ -30,10 +34,7 @@ import {
 } from "@/shared/types/responseDTOs";
 import ProjectDropdown from "@/shared/components/ProjectDropdown";
 import { useLanguage } from "@/core/providers/Language";
-import {
-  ArchiveBoxIcon,
-  DocumentTextIcon,
-} from "@heroicons/react/24/outline";
+import { ArchiveBoxIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { formatTotalCount } from "@/shared/utils/formatTotalCount";
 
@@ -50,6 +51,12 @@ import {
 import Skeleton from "react-loading-skeleton";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import { getAllClassesOrg, getClassNamesOrg } from "@/shared/api/classServices";
+
+/* ─── Autocomplete settings ──────────────────────────────────────────────── */
+
+const SUGGESTION_MIN_CHARS = 2;
+const SUGGESTION_DEBOUNCE_MS = 150;
+const SUGGESTION_LIMIT = 8;
 
 type BuildRecordQueryFiltersParams = {
   statusFilter: RecordStatusFilter;
@@ -205,6 +212,9 @@ export default function DataCatalogClient({
 
   // searchTerm is the live value of the search input field.
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm ?? "");
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const suggestionRequestIdRef = useRef(0);
 
   // loading determines if the records are loading
   const [loading, setLoading] = useState(false);
@@ -613,6 +623,60 @@ export default function DataCatalogClient({
     [activeFilters, nextFilterId],
   );
 
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+
+    if (
+      !organization?.organizationId ||
+      trimmed.length < SUGGESTION_MIN_CHARS
+    ) {
+      setSuggestions([]);
+      setIsLoadingSuggestions(false);
+      return;
+    }
+
+    const requestId = suggestionRequestIdRef.current + 1;
+    suggestionRequestIdRef.current = requestId;
+    setIsLoadingSuggestions(true);
+
+    const timer = setTimeout(async () => {
+      const projectIds = effectiveProjectIds
+        .map(Number)
+        .filter(Number.isFinite);
+      if (projectIds.length === 0) {
+        setSuggestions([]);
+        if (requestId === suggestionRequestIdRef.current) {
+          setIsLoadingSuggestions(false);
+        }
+        return;
+      }
+
+      try {
+        const names = await getSearchSuggestions(
+          Number(organization.organizationId),
+          trimmed,
+          projectIds,
+        );
+
+        if (requestId !== suggestionRequestIdRef.current) return;
+
+        setSuggestions(
+          Array.from(
+            new Set(names.filter((name) => name.trim().length > 0)),
+          ).slice(0, SUGGESTION_LIMIT),
+        );
+        setIsLoadingSuggestions(false);
+      } catch (error) {
+        if (requestId !== suggestionRequestIdRef.current) return;
+        console.error("Failed to fetch search suggestions:", error);
+        setSuggestions([]);
+        setIsLoadingSuggestions(false);
+      }
+    }, SUGGESTION_DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, organization?.organizationId, effectiveProjectIds]);
+
   /**
    * If the page was loaded with a `?search=` URL parameter (e.g. via a link
    * from another page), run that search once after the session is ready.
@@ -723,6 +787,16 @@ export default function DataCatalogClient({
     [handleSearch],
   );
 
+  const handleSuggestionSelect = useCallback(
+    (suggestion: string) => {
+      setSuggestions([]);
+      handleSearch(suggestion).catch((error) => {
+        console.error("Failed to run suggested search", error);
+      });
+    },
+    [handleSearch],
+  );
+
   /* ─── Derived data ──────────────────────────────────────────────────────── */
 
   const compareByName = (a: string, b: string) =>
@@ -745,19 +819,17 @@ export default function DataCatalogClient({
   // Filter and cap the facet option lists based on the sidebar search queries.
   const filteredClassFacetOptions = useMemo(
     () =>
-      classFacetOptions
-        .filter((option) =>
-          option.label.toLowerCase().includes(classFacetQuery.toLowerCase()),
-        ),
+      classFacetOptions.filter((option) =>
+        option.label.toLowerCase().includes(classFacetQuery.toLowerCase()),
+      ),
     [classFacetOptions, classFacetQuery],
   );
 
   const filteredTagFacetOptions = useMemo(
     () =>
-      tagFacetOptions
-        .filter((option) =>
-          option.label.toLowerCase().includes(tagFacetQuery.toLowerCase()),
-        ),
+      tagFacetOptions.filter((option) =>
+        option.label.toLowerCase().includes(tagFacetQuery.toLowerCase()),
+      ),
     [tagFacetOptions, tagFacetQuery],
   );
 
@@ -1044,6 +1116,9 @@ export default function DataCatalogClient({
               onClearAll={clearAllFilters}
               resultCount={totalCount}
               showResultsMessage={activeFilters.length > 0}
+              suggestions={suggestions}
+              onSuggestionSelect={handleSuggestionSelect}
+              isLoadingSuggestions={isLoadingSuggestions}
               className="w-full lg:max-w-xl"
             />
           </div>
@@ -1070,7 +1145,9 @@ export default function DataCatalogClient({
                 }
               }}
             >
-              {isBulkMode ? t.translations.CANCEL_SELECTION : t.translations.SELECTED_RECORDS}
+              {isBulkMode
+                ? t.translations.CANCEL_SELECTION
+                : t.translations.SELECTED_RECORDS}
             </button>
             {isBulkMode && (
               <button
@@ -1151,10 +1228,11 @@ export default function DataCatalogClient({
                   {times(6).map((i) => (
                     <article
                       key={i}
-                      className={`grid grid-cols-1 gap-3 p-4 ${isBulkMode
-                        ? "md:grid-cols-[auto_minmax(0,1fr)_auto]"
-                        : "md:grid-cols-[minmax(0,1fr)_auto]"
-                        }`}
+                      className={`grid grid-cols-1 gap-3 p-4 ${
+                        isBulkMode
+                          ? "md:grid-cols-[auto_minmax(0,1fr)_auto]"
+                          : "md:grid-cols-[minmax(0,1fr)_auto]"
+                      }`}
                     >
                       {isBulkMode && (
                         <div className="flex items-start pt-1">
