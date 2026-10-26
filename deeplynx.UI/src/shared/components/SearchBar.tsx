@@ -106,6 +106,10 @@ const SearchBar: React.FC<SearchBarProps> = ({
     isFocused &&
     suggestions.length > 0 &&
     (currentValue ?? "").trim().length > 0;
+  const showSuggestionPanel =
+    isFocused &&
+    (currentValue ?? "").trim().length >= 2 &&
+    !isLoadingSuggestions;
 
   return (
     <div className={className}>
@@ -154,25 +158,37 @@ const SearchBar: React.FC<SearchBarProps> = ({
             </button>
           )}
 
-          {showSuggestions && (
-            <div className="aura absolute left-0 right-0 top-full z-20 mt-1 block text-primary">
-              <ul className="relative max-h-72 overflow-y-auto rounded-box border border-base-content/25 bg-base-100 shadow-lg">
-                {suggestions.map((suggestion) => (
-                  <li key={suggestion}>
-                    <button
-                      type="button"
-                      className="w-full px-4 py-2 text-left text-sm text-base-content hover:bg-base-200"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        onSuggestionSelect?.(suggestion);
-                        setIsFocused(false);
-                      }}
-                    >
-                      {suggestion}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          {showSuggestionPanel && (
+            <div
+              className={`${
+                showSuggestions ? "aura text-primary" : ""
+              } absolute left-0 right-0 top-full z-20 mt-1 block`}
+            >
+              {showSuggestions ? (
+                <ul className="relative max-h-72 overflow-y-auto rounded-box border border-base-content/25 bg-base-100 shadow-lg">
+                  {suggestions.map((suggestion) => (
+                    <li key={suggestion}>
+                      <button
+                        type="button"
+                        className="w-full px-4 py-2 text-left text-sm text-base-content hover:bg-base-200"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          onSuggestionSelect?.(suggestion);
+                          setIsFocused(false);
+                        }}
+                      >
+                        {suggestion}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="relative rounded-box border border-base-content/25 bg-base-100 p-4 text-center shadow-lg">
+                  <p className="mt-1 text-xs text-base-content/60">
+                    {t.translations.NO_RECORDS}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

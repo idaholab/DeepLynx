@@ -63,6 +63,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                         .HasColumnType("bigint")
                         .HasColumnName("promoted_id");
 
+                    b.Property<string>("Properties")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("properties");
+
                     b.Property<bool>("Rejected")
                         .HasColumnType("boolean")
                         .HasColumnName("rejected");
@@ -138,6 +142,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                     b.Property<long?>("PromotedId")
                         .HasColumnType("bigint")
                         .HasColumnName("promoted_id");
+
+                    b.Property<string>("Properties")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("properties");
 
                     b.Property<bool>("Rejected")
                         .HasColumnType("boolean")
@@ -312,6 +320,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                     b.Property<long?>("PromotedId")
                         .HasColumnType("bigint")
                         .HasColumnName("promoted_id");
+
+                    b.Property<string>("Properties")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("properties");
 
                     b.Property<bool>("Rejected")
                         .HasColumnType("boolean")

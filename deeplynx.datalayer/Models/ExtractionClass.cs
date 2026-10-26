@@ -36,6 +36,9 @@ public class ExtractionClass
 
     [Column("rejected")]
     public bool Rejected { get; set; }
+    
+    [Column("properties", TypeName = "jsonb")]
+    public string? Properties { get; set; }
 
     public virtual ICollection<ExtractionRecord> Records { get; set; } = [];
     public virtual ICollection<ExtractionRelationship> OriginRelationships { get; set; } = [];
