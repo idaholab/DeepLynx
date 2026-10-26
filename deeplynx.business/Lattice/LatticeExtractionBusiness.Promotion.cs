@@ -572,7 +572,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         HashSet<long> selectedRecordIds,
         Dictionary<long, long?> classIdMap,
         long organizationId, long projectId, long extractionId,
-        long currentUserId, DateTime now)
+        long currentUserId, DateTime now, long? sourceRecordId)
     {
         var selected = stagingRecords.Where(r => selectedRecordIds.Contains(r.Id)).ToList();
 
@@ -581,6 +581,10 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         // Link records that already exist in the KG — no creation needed
         foreach (var sr in selected.Where(r => r.DeeplynxRecordId.HasValue))
             sr.PromotedId = sr.DeeplynxRecordId!.Value;
+
+        var sourceLabels = await _context.SensitivityLabels
+            .Where(l => l.Records.Any(r => r.Id == sourceRecordId))
+            .ToListAsync();
 
         // Batch-create new records
         var toCreate = selected.Where(r => !r.DeeplynxRecordId.HasValue).ToList();
@@ -638,6 +642,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     LastUpdatedAt = now,
                     LastUpdatedBy = currentUserId,
                     ExtractionId = extractionId,
+                    Labels = sourceLabels.ToList()
                 });
             }).ToList();
 

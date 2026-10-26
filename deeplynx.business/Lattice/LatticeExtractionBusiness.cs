@@ -608,11 +608,6 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         await ValidateDependencies(stagingClasses, stagingRecords, stagingRelationships, stagingEdges,
             selectedClassIds, selectedRecordIds, selectedRelIds, selectedEdgeIds);
 
-        var classesPromotedBefore = stagingClasses.Where(c => c.PromotedId.HasValue).Select(c => c.Id).ToHashSet();
-        var recordsPromotedBefore = stagingRecords.Where(r => r.PromotedId.HasValue).Select(r => r.Id).ToHashSet();
-        var relsPromotedBefore = stagingRelationships.Where(r => r.PromotedId.HasValue).Select(r => r.Id).ToHashSet();
-        var edgesPromotedBefore = stagingEdges.Where(e => e.PromotedId.HasValue).Select(e => e.Id).ToHashSet();
-
         await using var deepLynxTransaction = await _context.Database.BeginTransactionAsync();
         await using var latticeTransaction = await _latticeContext.Database.BeginTransactionAsync();
 
@@ -623,7 +618,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             var relIdMap = await PromoteRelationships(stagingRelationships, selectedRelIds, classIdMap, organizationId,
                 projectId, extractionId, currentUserId, now);
             var (RecordIdMap, NewlyCreatedPromotedIds, NewRecordCount, RecordTagLinks) = await PromoteRecords(stagingRecords, selectedRecordIds, classIdMap, organizationId,
-                projectId, extractionId, currentUserId, now);
+                projectId, extractionId, currentUserId, now, extraction.SourceRecordId);
             await PromoteEdges(stagingEdges, selectedEdgeIds, RecordIdMap, relIdMap, organizationId,
                 projectId,
                 extractionId, currentUserId, now);
