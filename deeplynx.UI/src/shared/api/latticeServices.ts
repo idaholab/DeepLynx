@@ -2,7 +2,16 @@
 
 import { TriggerLatticeExtractionRequestDTO } from "@/shared/types/requestDTOs";
 import { PaginatedResponse, TriggerLatticeExtractionResponseDTO } from "@/shared/types/responseDTOs";
-import { EmbeddingStatusResponseDTO, ExtractionListItemDTO, ExtractionStagingResponseDTO, PromoteExtractionRequestDto, ExtractionResponseDto, RejectExtractionRequestDto } from "@/shared/types/latticeDTOs";
+import {
+  EmbeddingStatusResponseDTO,
+  ExtractionListItemDTO,
+  ExtractionStagingResponseDTO,
+  PromoteExtractionRequestDto,
+  ExtractionResponseDto,
+  RejectExtractionRequestDto,
+  RenameExtractionItemRequestDTO,
+  UpdateExtractionItemPropertiesRequestDTO,
+} from "@/shared/types/latticeDTOs";
 import api from "@/core/api/api";
 
 export async function triggerLatticeExtraction(
@@ -15,7 +24,14 @@ export async function triggerLatticeExtraction(
     const res = await api.post(
       `/organizations/${organizationId}/projects/${projectId}/records/${recordId}/trigger`,
       null,
-      { params: { mode: dto.mode } },
+      {
+        params: {
+          mode: dto.mode,
+          ...(dto.confidence_threshold !== undefined
+            ? { confidenceThreshold: dto.confidence_threshold }
+            : {}),
+        },
+      },
     );
 
     return res.data;
@@ -94,3 +110,102 @@ export async function rejectExtraction(
   return res.data;
 }
 
+// --- Staged item editing (rename + properties) ---------------------------------------------------
+
+export async function renameExtractionClass(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  classId: number,
+  dto: RenameExtractionItemRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/classes/${classId}/rename`,
+    dto,
+  );
+  return res.data;
+}
+
+export async function renameExtractionRelationship(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  relationshipId: number,
+  dto: RenameExtractionItemRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/relationships/${relationshipId}/rename`,
+    dto,
+  );
+  return res.data;
+}
+
+export async function renameExtractionRecord(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  recordId: number,
+  dto: RenameExtractionItemRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/records/${recordId}/rename`,
+    dto,
+  );
+  return res.data;
+}
+
+export async function updateExtractionClassProperties(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  classId: number,
+  dto: UpdateExtractionItemPropertiesRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/classes/${classId}/properties`,
+    dto,
+  );
+  return res.data;
+}
+
+export async function updateExtractionRelationshipProperties(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  relationshipId: number,
+  dto: UpdateExtractionItemPropertiesRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/relationships/${relationshipId}/properties`,
+    dto,
+  );
+  return res.data;
+}
+
+export async function updateExtractionRecordProperties(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  recordId: number,
+  dto: UpdateExtractionItemPropertiesRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/records/${recordId}/properties`,
+    dto,
+  );
+  return res.data;
+}
+
+export async function updateExtractionEdgeProperties(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  edgeId: number,
+  dto: UpdateExtractionItemPropertiesRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/edges/${edgeId}/properties`,
+    dto,
+  );
+  return res.data;
+}

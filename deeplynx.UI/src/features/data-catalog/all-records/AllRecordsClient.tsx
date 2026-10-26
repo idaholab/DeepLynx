@@ -20,7 +20,11 @@ import SearchBar from "@/shared/components/SearchBar";
 import { RecordTableRow } from "@/shared/types/types";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
-import { queryBuilder } from "@/shared/api/queryServices";
+import {
+  getSearchSuggestions,
+  queryBuilder,
+  queryBuilderCount,
+} from "@/shared/api/queryServices";
 import { searchOrganizationRecords } from "@/shared/api/recordServices";
 import { mapSearchRecordToQueryRecord } from "./mapSearchRecordToQueryRecord";
 import { getAllTagsOrg } from "@/shared/api/tagServices";
@@ -32,6 +36,7 @@ import ProjectDropdown from "@/shared/components/ProjectDropdown";
 import { useLanguage } from "@/core/providers/Language";
 import { ArchiveBoxIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import PaginationControls from "@/shared/components/PaginationControls";
+import { formatTotalCount } from "@/shared/utils/formatTotalCount";
 
 import ActiveFiltersBar from "./components/ActiveFiltersBar";
 import FilterSidebar, { RecordStatusFilter } from "./components/FilterSidebar";
@@ -45,8 +50,7 @@ import {
 } from "@/shared/api/recordServices";
 import Skeleton from "react-loading-skeleton";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
-import { getAllClassesOrg } from "@/shared/api/classServices";
-import { getSearchSuggestions } from "@/shared/api/queryServices";
+import { getAllClassesOrg, getClassNamesOrg } from "@/shared/api/classServices";
 import { useRecentSearches } from "@/shared/hooks/useRecentSearches";
 
 /* ─── Autocomplete settings ──────────────────────────────────────────────── */
@@ -241,6 +245,7 @@ export default function DataCatalogClient({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalCountIsApproximate, setTotalCountIsApproximate] = useState(false);
   const [serverTotalPages, setServerTotalPages] = useState(1);
 
   // Facet filter state — all local, no API calls.
@@ -275,13 +280,7 @@ export default function DataCatalogClient({
   const [availableClasses, setAvailableClasses] = useState<
     Array<{ id: number; name: string }>
   >([]);
-  const availableClassNames = useMemo(
-    () =>
-      Array.from(
-        new Set(availableClasses.map((item) => item.name).filter(Boolean)),
-      ),
-    [availableClasses],
-  );
+  const [availableClassNames, setAvailableClassNames] = useState<string[]>([]);
 
   /**
    * Guard ref that prevents the initial URL search term from being re-submitted
@@ -410,6 +409,8 @@ export default function DataCatalogClient({
   );
 
   const requestIdRef = useRef(0);
+  /** Exact total for the last filter set that finished counting, so paging doesn't show "1,000+" again. */
+  const exactCountRef = useRef<{ key: string; count: number } | null>(null);
 
   // Read through refs so the metadata loading in doesn't change fetchRecordsPage's
   // identity and re-trigger the fetch effect.
@@ -441,6 +442,7 @@ export default function DataCatalogClient({
       if (idsNum.length === 0) {
         setTableData([]);
         setTotalCount(0);
+        setTotalCountIsApproximate(false);
         setServerTotalPages(1);
         setLoading(false);
         return;
@@ -500,7 +502,46 @@ export default function DataCatalogClient({
         setTableData(result.items.map(transformRecord));
         setCurrentPage(result.pageNumber);
         setTotalCount(result.totalCount);
+        setTotalCountIsApproximate(result.totalCountIsApproximate ?? false);
         setServerTotalPages(Math.max(1, result.totalPages));
+
+        if (result.totalCountIsApproximate) {
+          const countKey = JSON.stringify([
+            Number(organization.organizationId),
+            queryFilters,
+            idsNum,
+            submittedSearchText || null,
+          ]);
+          const applyExactCount = (exact: number) => {
+            setTotalCount(exact);
+            setTotalCountIsApproximate(false);
+            setServerTotalPages(
+              Math.max(1, Math.ceil(exact / result.pageSize)),
+            );
+          };
+
+          const cached = exactCountRef.current;
+          if (cached?.key === countKey) {
+            applyExactCount(cached.count);
+          } else {
+            // Not awaited: the page is already shown. Dropped if the user changed page or filters meanwhile.
+            void queryBuilderCount(
+              Number(organization.organizationId),
+              queryFilters,
+              idsNum,
+              submittedSearchText || null,
+            )
+              .then((count) => {
+                if (!count.isExact) return;
+                exactCountRef.current = { key: countKey, count: count.totalCount };
+                if (requestId !== requestIdRef.current) return;
+                applyExactCount(count.totalCount);
+              })
+              .catch((error) => {
+                console.error("Failed to fetch exact record count:", error);
+              });
+          }
+        }
       } catch (error) {
         if (requestId !== requestIdRef.current) return;
 
@@ -701,29 +742,35 @@ export default function DataCatalogClient({
     if (!hasLoaded) return;
     if (!organization?.organizationId) return;
 
-    const fetchMetadataForProjectScope = async () => {
-      const organizationId = Number(organization.organizationId);
-      const projectIds = effectiveProjectIds
-        .map(Number)
-        .filter(Number.isFinite);
+    let cancelled = false;
+    const organizationId = Number(organization.organizationId);
+    const projectIds = effectiveProjectIds.map(Number).filter(Number.isFinite);
 
-      try {
-        const { items: classes } = await getAllClassesOrg(
-          organizationId,
-          projectIds,
-          true,
-        );
-
-        setAvailableClasses(
-          classes.map((item) => ({ id: item.id, name: item.name })),
-        );
-      } catch (error) {
+    // Independent requests: run them in parallel and show each list as soon as it arrives.
+    // The sidebar only needs distinct names, so it uses the small names endpoint.
+    getClassNamesOrg(organizationId, projectIds, true)
+      .then((names) => {
+        if (cancelled) return;
+        setAvailableClassNames(names.filter(Boolean));
+      })
+      .catch((error) => {
         console.error("Failed to fetch classes:", error);
-      }
+      });
 
-      try {
-        const tags = await getAllTagsOrg(organizationId, projectIds, true);
+    // Class ids are only needed to build OpenSearch filters; until they arrive the
+    // search falls back to the Postgres query.
+    getAllClassesOrg(organizationId, projectIds, true, 1, -1, false)
+      .then(({ items }) => {
+        if (cancelled) return;
+        setAvailableClasses(items.map((item) => ({ id: item.id, name: item.name })));
+      })
+      .catch((error) => {
+        console.error("Failed to fetch class ids:", error);
+      });
 
+    getAllTagsOrg(organizationId, projectIds, true)
+      .then((tags) => {
+        if (cancelled) return;
         setAvailableTags(
           tags.items.map((tag) => ({
             id: tag.id,
@@ -731,14 +778,14 @@ export default function DataCatalogClient({
             projectId: tag.projectId ?? null,
           })),
         );
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error("Failed to fetch tags:", error);
-      }
-    };
+      });
 
-    fetchMetadataForProjectScope().catch((error) => {
-      console.error("Failed to fetch available record metadata:", error);
-    });
+    return () => {
+      cancelled = true;
+    };
   }, [hasLoaded, organization?.organizationId, selectedProjectsToken]);
 
   /** Bridge between the SearchBar's onSubmit callback shape and handleSearch. */
@@ -774,16 +821,20 @@ export default function DataCatalogClient({
 
   /* ─── Derived data ──────────────────────────────────────────────────────── */
 
+  const compareByName = (a: string, b: string) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
   const classFacetOptions = useMemo(
-    () => availableClassNames.map((label) => ({ label })),
+    () =>
+      [...availableClassNames].sort(compareByName).map((label) => ({ label })),
     [availableClassNames],
   );
 
   const tagFacetOptions = useMemo(
     () =>
-      Array.from(
-        new Set(availableTags.map((tag) => tag.name).filter(Boolean)),
-      ).map((label) => ({ label })),
+      Array.from(new Set(availableTags.map((tag) => tag.name).filter(Boolean)))
+        .sort(compareByName)
+        .map((label) => ({ label })),
     [availableTags],
   );
 
@@ -827,7 +878,10 @@ export default function DataCatalogClient({
   const hasPendingBulkTagChanges =
     tagsToAttach.length > 0 || tagsToUnattach.length > 0;
   const pageStart = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const pageEnd = Math.min(currentPage * pageSize, totalCount);
+  const pageEnd = totalCountIsApproximate
+    ? pageStart + tableData.length - 1
+    : Math.min(currentPage * pageSize, totalCount);
+  const totalCountLabel = formatTotalCount(totalCount, totalCountIsApproximate);
 
   // Total number of active facet selections, used to show/hide the "Clear" button.
   const activeFacetCount =
@@ -1005,6 +1059,7 @@ export default function DataCatalogClient({
         ),
       );
 
+      exactCountRef.current = null;
       await fetchRecordsPage();
 
       // Only clear selection and staged changes after every API request succeeds.
@@ -1106,7 +1161,7 @@ export default function DataCatalogClient({
         {/* Result count and action badges */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-base-content/70">
-            {pageStart}-{pageEnd} {t.translations.OF} {totalCount}
+            {pageStart}-{pageEnd} {t.translations.OF} {totalCountLabel}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1280,6 +1335,7 @@ export default function DataCatalogClient({
               currentPage={currentPage}
               pageSize={pageSize}
               totalPages={totalPages}
+              totalIsApproximate={totalCountIsApproximate}
               onPageChange={setCurrentPage}
               onPageSizeChange={setPageSize}
             />

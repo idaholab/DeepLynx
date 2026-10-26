@@ -35,23 +35,21 @@ public static class MessagingServiceFactory
                 services.AddSingleton<RabbitMqBus>(CreateRabbitMqBus);
                 services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<RabbitMqBus>());
                 services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<RabbitMqBus>());
+                // listen for embedding updates using the rabbitMQ IMessageSubscriber implementation
+                services.AddHostedService<EmbeddingCompletedSubscriber>();
                 break;
 
             case "eventbridge":
                 services.AddSingleton<EventBridgeBus>(CreateEventBridgeBus);
                 services.AddSingleton<IMessagePublisher>(sp => sp.GetRequiredService<EventBridgeBus>());
                 services.AddSingleton<IMessageSubscriber>(sp => sp.GetRequiredService<EventBridgeBus>());
+                // listen for embedding updates using the eventbridge IMessageSubscriber implementation
+                services.AddHostedService<EmbeddingCompletedSubscriber>();
                 break;
-
-            case "eventgrid":
-                throw new NotImplementedException("Event Grid not yet implemented.");
-                // Future:
-                // services.AddSingleton<IMessagePublisher, EventGridBus>();
-                // services.AddSingleton<IMessageSubscriber, EventGridBus>();
 
             default:
                 throw new InvalidOperationException(
-                    $"Unknown MESSAGING_PROVIDER: '{provider}'. Valid: rabbitmq, none, eventbridge, eventgrid.");
+                    $"Unknown MESSAGING_PROVIDER: '{provider}'. Valid: rabbitmq, none, eventbridge.");
         }
 
         return services;

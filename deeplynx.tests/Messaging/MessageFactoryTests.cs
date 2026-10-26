@@ -123,11 +123,4 @@ public class MessagingFactoryTests : IntegrationTestBase
             Environment.SetEnvironmentVariable("EVENTBRIDGE_ENDPOINT_URL", origEndpoint);
         }
     }
-
-    [Fact]
-    public async Task EventGridProvider_ThrowsNotImplemented()
-    {
-        await Assert.ThrowsAsync<NotImplementedException>(() =>
-            WithEnvAsync("eventgrid", uri: null, host: null, use: _ => Task.CompletedTask));
-    }
 }
