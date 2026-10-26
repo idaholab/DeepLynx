@@ -1893,6 +1893,24 @@ public class FileBusinessTests : IntegrationTestBase
     #region DeleteFile Tests
 
     [Fact]
+    public async Task DeleteFile_EmitsFileDeletedMessageOnce()
+    {
+        var file = CreateTestCsvFile(CsvHeaders, "delete-message-test.csv");
+        var record = await _fileBusiness.UploadFile(uid, oid, pid, did, osid, file);
+
+        var result = await _fileBusiness.DeleteFile(uid, oid, pid, record.Id);
+
+        Assert.True(result);
+        _insightBusiness.Verify(
+            insight => insight.EmitFileDeletedMessage(
+                It.Is<FileDeletedMessage>(message =>
+                    message.RecordId == record.Id &&
+                    message.OrganizationId == oid &&
+                    message.ProjectId == pid)),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task DeleteFile_WorksWithProjectDefault()
     {
         // Arrange: Upload file using project default

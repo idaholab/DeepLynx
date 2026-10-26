@@ -484,6 +484,28 @@ public class InsightBusinessTests : IntegrationTestBase
     #region TriggerEmbedding Tests
 
     [Fact]
+    public async Task EmitFileDeletedMessage_PublishesExpectedMessage()
+    {
+        var message = new FileDeletedMessage
+        {
+            RecordId = recordId1,
+            OrganizationId = oid,
+            ProjectId = pid
+        };
+
+        await _insightBusiness.EmitFileDeletedMessage(message);
+
+        _mockMessageBus.Verify(
+            m => m.PublishAsync(
+                It.Is<FileDeletedMessage>(publishedMessage =>
+                    publishedMessage.RecordId == recordId1 &&
+                    publishedMessage.OrganizationId == oid &&
+                    publishedMessage.ProjectId == pid),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task TriggerEmbedding_CallsCreateProvenanceRecord_WithExpectedArguments()
     {
         SetupHttpSuccess();
