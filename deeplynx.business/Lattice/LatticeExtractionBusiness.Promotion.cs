@@ -572,7 +572,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         HashSet<long> selectedRecordIds,
         Dictionary<long, long?> classIdMap,
         long organizationId, long projectId, long extractionId,
-        long currentUserId, DateTime now, long? sourceRecordId)
+        long currentUserId, DateTime now)
     {
         var selected = stagingRecords.Where(r => selectedRecordIds.Contains(r.Id)).ToList();
 
@@ -582,15 +582,18 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         foreach (var sr in selected.Where(r => r.DeeplynxRecordId.HasValue))
             sr.PromotedId = sr.DeeplynxRecordId!.Value;
 
-        var sourceLabels = await _context.SensitivityLabels
-            .Where(l => l.Records.Any(r => r.Id == sourceRecordId))
-            .ToListAsync();
-
         // Batch-create new records
         var toCreate = selected.Where(r => !r.DeeplynxRecordId.HasValue).ToList();
         var extractedTags = new List<Tag>();
         if (toCreate.Count > 0)
         {
+            var labelIdsByRecord = toCreate.ToDictionary(sr => sr.Id, sr => DeserializeLabelIds(sr.LabelIds));
+            var allLabelIds = labelIdsByRecord.Values.SelectMany(ids => ids).Distinct().ToList();
+            var labelsById = allLabelIds.Count > 0 ? (await _context.SensitivityLabels
+            .Where(l => allLabelIds.Contains(l.Id))
+            .ToListAsync())
+            .ToDictionary(l => l.Id) : new Dictionary<long, SensitivityLabel>();
+            
             var newRecords = toCreate.Select(sr =>
             {
                 classIdMap.TryGetValue(sr.ExtractionClassId, out var resolvedClassId);
@@ -642,7 +645,6 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     LastUpdatedAt = now,
                     LastUpdatedBy = currentUserId,
                     ExtractionId = extractionId,
-                    Labels = sourceLabels.ToList()
                 });
             }).ToList();
 
