@@ -241,6 +241,15 @@ public class InsightBusiness : IInsightBusiness
     }
 
     /// <summary>
+    ///     Emits a message using the message bus that the file was deleted
+    /// </summary>
+    /// <param name="message">The delete message dto</param>
+    public async Task EmitFileDeletedMessage(FileDeletedMessage message)
+    {
+        await _messageBus.PublishAsync(message);
+    }
+
+    /// <summary>
     ///     Fetches the ingestion status of a previously queued document from Insight.
     ///     Maps to GET /ingestion_status/{recordId}.
     /// </summary>

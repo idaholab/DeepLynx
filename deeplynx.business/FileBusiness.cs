@@ -14,6 +14,7 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 using deeplynx.helpers.Cache;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.DataProtection;
+using OpenSearch.Client;
 
 namespace deeplynx.business;
 
@@ -441,6 +442,23 @@ public class FileBusiness : IFileControllerBusiness
 
         await fileBusiness.DeleteFile(record, objectStorage.Config);
 
+        // mark this record as "embedded = false" now that the file is deleted
+        if (record.Embedded)
+        {
+            var dbRecord = await _context.Records
+                .Where(r =>
+                    r.Id == recordId &&
+                    r.OrganizationId == organizationId &&
+                    r.ProjectId == projectId)
+                .FirstOrDefaultAsync();
+
+            if (dbRecord == null)
+                throw new InvalidOperationException($"Record {recordId} was not found.");
+
+            dbRecord.Embedded = false;
+            await _context.SaveChangesAsync();
+        }
+
         var deleted = await DeleteFileRecordOnly(
             currentUserId,
             organizationId,
@@ -451,8 +469,6 @@ public class FileBusiness : IFileControllerBusiness
         await InvalidateFileCountCaches(organizationId, projectId);
 
         return deleted;
-
-        // Embeddings made by Insight that reference this record will be auto deleted
     }
 
     /// <summary>
@@ -1405,6 +1421,15 @@ public class FileBusiness : IFileControllerBusiness
             DataSourceId = recordDataSourceId,
             Properties = JsonSerializer.Serialize(new { recordName })
         });
+
+        // Emit an event so Insight will delete associated embeddings
+        var deleteMessage = new FileDeletedMessage
+        {
+            RecordId = recordId,
+            OrganizationId = organizationId,
+            ProjectId = projectId
+        };
+        await _insightBusiness.EmitFileDeletedMessage(deleteMessage);
 
         return true;
     }

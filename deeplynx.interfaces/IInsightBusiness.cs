@@ -65,4 +65,6 @@ public interface IInsightBusiness
     long projectId,
     long? embeddingModelConfigId);
 
+    Task EmitFileDeletedMessage(FileDeletedMessage request);
+
 }
