@@ -267,16 +267,18 @@ function RecordCard({
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
               <div
                 className="tooltip flex items-center"
-                data-tip="The score percentage is the likelihood of the item being relevant in the given context"
+                data-tip={t.translations.LATTICE_HELP_SCORE_DESC}
               >
                 <span className="rounded-full bg-base-200 px-3 py-1">
                   {t.translations.LATTICE_SCORE}: {(record.ensemble_score * 100).toFixed(0)}%
                 </span>
               </div>
 
-              <span className="rounded-full bg-base-200 px-3 py-1">
-                {t.translations.LATTICE_FREQUENCY}: {record.frequency}
-              </span>
+              <div className="tooltip flex items-center" data-tip={t.translations.LATTICE_HELP_FREQUENCY_DESC}>
+                <span className="rounded-full bg-base-200 px-3 py-1">
+                  {t.translations.LATTICE_FREQUENCY}: {record.frequency}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -441,16 +443,18 @@ function EdgeCard({
           <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
             <div
               className="tooltip flex items-center"
-              data-tip="The score percentage is the likelihood of the item being relevant in the given context"
+              data-tip={t.translations.LATTICE_HELP_SCORE_DESC}
             >
               <span className="rounded-full bg-base-200 px-3 py-1">
                 {t.translations.LATTICE_SCORE}: {(edge.ensemble_score * 100).toFixed(0)}%
               </span>
             </div>
 
-            <span className="rounded-full bg-base-200 px-3 py-1">
-              {t.translations.LATTICE_FREQUENCY}: {edge.frequency}
-            </span>
+            <div className="tooltip flex items-center" data-tip={t.translations.LATTICE_HELP_FREQUENCY_DESC}>
+              <span className="rounded-full bg-base-200 px-3 py-1">
+                {t.translations.LATTICE_FREQUENCY}: {edge.frequency}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -1104,7 +1108,7 @@ function ExtractionDetailPanel({
               className="flex cursor-pointer items-center gap-1"
               onClick={() => setShowHelpText((v) => !v)}
             >
-              Additional Info{" "}
+              {t.translations.LATTICE_ADDITIONAL_INFO}
               {showHelpText ? (
                 <ChevronUpIcon className="size-5 shrink-0" />
               ) : (
@@ -1114,42 +1118,42 @@ function ExtractionDetailPanel({
 
             {showHelpText && (
               <div>
-                <h3 className="font-bold">Approve/Reject</h3>
+                <h3 className="font-bold">{t.translations.LATTICE_HELP_APPROVE_REJECT_TITLE}</h3>
                 <p className="text-sm text-base-content/70">
-                  Approving an item creates it in the schema as a class, relationship, record, or edge.
+                  {t.translations.LATTICE_HELP_APPROVE_DESC}
                   <br />
-                  Rejecting an item takes no action.
+                  {t.translations.LATTICE_HELP_REJECT_DESC}
                   <br />
                   <br />
-                  Some items depend on other items and can only be created if their dependencies are
-                  also approved. For example, an edge that connects a new record requires the record
-                  and the relationship it uses, so you must approve the edge, the record, and the
-                  relationship together. If that record belongs to a class that does not exist yet,
-                  you must approve the class as well.
+                  {t.translations.LATTICE_HELP_DEPENDENCIES_DESC}
                 </p>
                 <br />
-                <h3 className="font-bold">Schema_addition</h3>
+                <h3 className="font-bold">{t.translations.LATTICE_HELP_ITEM_TYPES_TITLE}</h3>
                 <p className="text-sm text-base-content/70">
-                  Each proposed update is classified based on whether it references items that
-                  already exist in the schema.
+                      {t.translations.LATTICE_HELP_ITEM_TYPES_DESC}                 
                 </p>
                 <ul className="ml-10 list-disc text-sm text-base-content/70">
                   <li>
-                    valid — The item already exists in the schema. This also applies to new records
-                    that use an existing definition: for example, a new record assigned an existing
-                    class is valid, because the class is already defined.
+                    <span className="badge badge-success">{t.translations.VALID_LABEL}</span> - {t.translations.LATTICE_HELP_TYPE_VALID_DESC}
                   </li>
                   <li>
-                    schema_addition — The item does not currently exist in the schema and would need
-                    to be added.
+                    <span className="badge badge-warning">{t.translations.LATTICE_NOVEL_DISCOVERY_LABEL}</span> - {t.translations.LATTICE_HELP_TYPE_NOVEL_DISCOVERY_DESC}
+                  </li>
+                  <li>
+                    <span className="badge bg-[oklch(68%_0.13_224)] text-white border-[oklch(68%_0.13_224)]">{t.translations.LATTICE_HELP_TYPE_SCHEMA_ADDITION}</span> - {t.translations.LATTICE_HELP_TYPE_SCHEMA_ADDITION_DESC}
                   </li>
                 </ul>
                 <br />
                 <h3 className="font-bold">Score</h3>
                 <p className="text-sm text-base-content/70">
-                  The score percentage is the likelihood of the item being relevant in the given
-                  context
+                  {t.translations.LATTICE_HELP_SCORE_DESC}
                 </p>
+                  <br />
+                <h3 className="font-bold">Frequency</h3>
+                <p className="text-sm text-base-content/70">
+                  {t.translations.LATTICE_HELP_FREQUENCY_DESC}
+                </p>
+                <br/>
               </div>
             )}
           </div>
