@@ -67,6 +67,7 @@ public class ClassBusiness : IClassBusiness
     /// <param name="hideArchived">Flag indicating whether to hide archived classes from the result</param>
     /// <param name="isSysAdmin">Flag indicating whether you are a system admin</param>
     /// <param name="isOrgAdmin">Flag indicating whether you are an organization admin</param>
+    /// <param name="includeProperties">When false, the (potentially large) properties JSON is not read or returned</param>
     /// <returns>A paginated list of classes, or all classes if no pagination is specified</returns>
     public async Task<PaginatedResponse<ClassResponseDto>> GetAllClassesPaginated(
         long currentUserId,
@@ -75,45 +76,11 @@ public class ClassBusiness : IClassBusiness
         PaginatedRequestDto paginatedRequestDto,
         bool hideArchived = true,
         bool isSysAdmin = false,
-        bool isOrgAdmin = false)
+        bool isOrgAdmin = false,
+        bool includeProperties = true)
     {
-        var userProjectAdminStatus = new Dictionary<long, bool>();
-
-        if (projectIds?.Length > 0)
-        {
-            var adminProjectIds = await _context.ProjectMembers
-                .Where(pm =>
-                    pm.IsProjectAdmin &&
-                    projectIds.Contains(pm.ProjectId) &&
-                    (
-                        (pm.UserId != null && pm.UserId == currentUserId) ||
-                        pm.Group!.Users.Any(u => u.Id == currentUserId)
-                    ))
-                .Select(pm => pm.ProjectId)
-                .Distinct()
-                .ToHashSetAsync();
-
-            foreach (var projectId in projectIds)
-            {
-                userProjectAdminStatus[projectId] = adminProjectIds.Contains(projectId);
-            }
-        }
-
-        var authorizedProjectIds = new List<long>();
-        foreach (var projectId in projectIds ?? [])
-        {
-            if (isSysAdmin || isOrgAdmin || userProjectAdminStatus.GetValueOrDefault(projectId, false))
-            {
-                authorizedProjectIds.Add(projectId);
-                continue;
-            }
-
-            var hasPermission = await _projectRolePermissionService.PermissionInProject(
-                currentUserId, projectId, "read", "class");
-
-            if (hasPermission)
-                authorizedProjectIds.Add(projectId);
-        }
+        var authorizedProjectIds = await GetAuthorizedProjectIdsAsync(
+            currentUserId, projectIds ?? [], isSysAdmin, isOrgAdmin);
 
         if (projectIds != null && authorizedProjectIds.Count == 0)
         {
@@ -146,7 +113,107 @@ public class ClassBusiness : IClassBusiness
 
         var orderedQuery = query.OrderBy(c => c.Id);
 
+        if (!includeProperties)
+        {
+            // Projected in SQL so the properties column is never read from the database.
+            return await orderedQuery
+                .Select(c => new ClassResponseDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Uuid = c.Uuid,
+                    Properties = null,
+                    ProjectId = c.ProjectId,
+                    OrganizationId = c.OrganizationId,
+                    LastUpdatedAt = c.LastUpdatedAt,
+                    LastUpdatedBy = c.LastUpdatedBy,
+                    IsArchived = c.IsArchived
+                })
+                .ToPaginatedAsync(paginatedRequestDto);
+        }
+
         return await orderedQuery.Select(c => ClassToResponse(c)).ToPaginatedAsync(paginatedRequestDto);
+    }
+
+    /// <summary>
+    ///     Filters the requested projects down to those in which the user may read classes
+    /// </summary>
+    /// <param name="currentUserId">The ID of the user</param>
+    /// <param name="projectIds">The requested project IDs</param>
+    /// <param name="isSysAdmin">Flag indicating whether you are a system admin</param>
+    /// <param name="isOrgAdmin">Flag indicating whether you are an organization admin</param>
+    /// <returns>The project IDs the user is allowed to read classes from</returns>
+    private async Task<List<long>> GetAuthorizedProjectIdsAsync(
+        long currentUserId, long[] projectIds, bool isSysAdmin, bool isOrgAdmin)
+    {
+        // Sys/org admins read every project, so no per-project lookups are needed.
+        if (isSysAdmin || isOrgAdmin)
+            return projectIds.ToList();
+
+        var adminProjectIds = new HashSet<long>();
+        if (projectIds.Length > 0)
+        {
+            adminProjectIds = await _context.ProjectMembers
+                .Where(pm =>
+                    pm.IsProjectAdmin &&
+                    projectIds.Contains(pm.ProjectId) &&
+                    (
+                        (pm.UserId != null && pm.UserId == currentUserId) ||
+                        pm.Group!.Users.Any(u => u.Id == currentUserId)
+                    ))
+                .Select(pm => pm.ProjectId)
+                .Distinct()
+                .ToHashSetAsync();
+        }
+
+        var authorizedProjectIds = new List<long>();
+        foreach (var projectId in projectIds)
+        {
+            if (adminProjectIds.Contains(projectId) ||
+                await _projectRolePermissionService.PermissionInProject(currentUserId, projectId, "read", "class"))
+            {
+                authorizedProjectIds.Add(projectId);
+            }
+        }
+
+        return authorizedProjectIds;
+    }
+
+    /// <summary>
+    ///     Retrieves the distinct names of the classes visible to the user, without any other class data
+    /// </summary>
+    /// <param name="currentUserId">The ID of the user</param>
+    /// <param name="organizationId">The ID of the organization to which the classes belong</param>
+    /// <param name="projectIds">(optional) The ID(s) of the project(s) to include classes from</param>
+    /// <param name="hideArchived">Flag indicating whether to hide archived classes</param>
+    /// <param name="isSysAdmin">Flag indicating whether you are a system admin</param>
+    /// <param name="isOrgAdmin">Flag indicating whether you are an organization admin</param>
+    /// <returns>The distinct class names in alphabetical order</returns>
+    public async Task<List<string>> GetClassNames(
+        long currentUserId,
+        long organizationId,
+        long[]? projectIds,
+        bool hideArchived = true,
+        bool isSysAdmin = false,
+        bool isOrgAdmin = false)
+    {
+        var authorizedProjectIds = await GetAuthorizedProjectIdsAsync(
+            currentUserId, projectIds ?? [], isSysAdmin, isOrgAdmin);
+
+        if (projectIds != null && authorizedProjectIds.Count == 0)
+            return [];
+
+        var query = _context.Classes.Where(c => c.OrganizationId == organizationId);
+
+        query = projectIds is { Length: > 0 }
+            ? query.Where(c => !c.ProjectId.HasValue || authorizedProjectIds.Contains(c.ProjectId.Value))
+            : query.Where(c => c.ProjectId == null);
+
+        if (hideArchived)
+            query = query.Where(c => !c.IsArchived);
+
+        return await query.Select(c => c.Name).Distinct().OrderBy(name => name).ToListAsync();
     }
 
     /// <summary>
