@@ -1,12 +1,12 @@
 using deeplynx.business;
 using deeplynx.datalayer.Models;
-using deeplynx.helpers;
 using deeplynx.helpers.exceptions;
 using deeplynx.interfaces;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
+using System.Text.Json;
 
 namespace deeplynx.tests;
 
@@ -191,7 +191,8 @@ public class LatticeExtractionEditingBusinessTests : IntegrationTestBase
 
     private async Task<long> SeedRecordAsync(
         long exId, long classId, string name,
-        long? deeplynxRecordId = null, long? promotedId = null, bool rejected = false, string? attributes = null)
+        long? deeplynxRecordId = null, long? promotedId = null, bool rejected = false, string? attributes = null,
+        List<long>? labelIds = null)
     {
         var r = new ExtractionRecord
         {
@@ -207,11 +208,28 @@ public class LatticeExtractionEditingBusinessTests : IntegrationTestBase
             DeeplynxRecordId = deeplynxRecordId,
             PromotedId = promotedId,
             Rejected = rejected,
-            Attributes = attributes
+            Attributes = attributes,
+            LabelIds = labelIds != null ? JsonSerializer.Serialize(labelIds) : null
         };
         _latticeCtx.ExtractionRecords.Add(r);
         await _latticeCtx.SaveChangesAsync();
         return r.Id;
+    }
+    
+    private async Task<long> SeedSensitivityLabelAsync(string name)
+    {
+        var label = new SensitivityLabel
+        {
+            Name = name,
+            OrganizationId = oid,
+            ProjectId = pid,
+            IsArchived = false,
+            LastUpdatedAt = UnspecifiedNow(),
+            LastUpdatedBy = uid
+        };
+        Context.SensitivityLabels.Add(label);
+        await Context.SaveChangesAsync();
+        return label.Id;
     }
 
     private async Task<long> SeedEdgeAsync(
@@ -647,4 +665,117 @@ public class LatticeExtractionEditingBusinessTests : IntegrationTestBase
     }
 
     #endregion
+    
+    // =========================================================================
+    // UpdateExtractionRecordLabels
+    // =========================================================================
+
+    #region UpdateExtractionRecordLabels Tests
+
+[Fact]
+public async Task UpdateExtractionRecordLabels_RemovesALabel_AndReflectsInStagingResponse()
+{
+    var confidentialId = await SeedSensitivityLabelAsync("Confidential");
+    var piiId = await SeedSensitivityLabelAsync("PII");
+    var classId = await SeedClassAsync(completeExtractionId, "Pump");
+    var recordId = await SeedRecordAsync(completeExtractionId, classId, "Pump 1",
+        labelIds: new List<long> { confidentialId, piiId });
+
+    await _business.UpdateExtractionRecordLabels(completeExtractionId, pid, recordId, new List<long> { confidentialId });
+
+    _latticeCtx.ChangeTracker.Clear();
+    var stagingRecord = await _latticeCtx.ExtractionRecords.FindAsync(recordId);
+    Assert.Equal(JsonSerializer.Serialize(new List<long> { confidentialId }), stagingRecord!.LabelIds);
+
+    var staging = await _business.GetExtractionStaging(completeExtractionId, oid, pid);
+    var stagedLabels = staging.Records.Single(r => r.Id == recordId).Labels;
+    Assert.Single(stagedLabels);
+    Assert.Equal("Confidential", stagedLabels[0].Name);
+}
+
+[Fact]
+public async Task UpdateExtractionRecordLabels_RemovesAllLabels_WhenEmptyListSubmitted()
+{
+    var confidentialId = await SeedSensitivityLabelAsync("Confidential");
+    var classId = await SeedClassAsync(completeExtractionId, "Pump");
+    var recordId = await SeedRecordAsync(completeExtractionId, classId, "Pump 1",
+        labelIds: new List<long> { confidentialId });
+
+    await _business.UpdateExtractionRecordLabels(completeExtractionId, pid, recordId, new List<long>());
+
+    var staging = await _business.GetExtractionStaging(completeExtractionId, oid, pid);
+    Assert.Empty(staging.Records.Single(r => r.Id == recordId).Labels);
+}
+
+[Fact]
+public async Task GetExtractionStaging_ReturnsEmptyLabels_WhenRecordWasNeverSeededAnyLabels()
+{
+    var classId = await SeedClassAsync(completeExtractionId, "Pump");
+    var recordId = await SeedRecordAsync(completeExtractionId, classId, "Pump 1");
+
+    var staging = await _business.GetExtractionStaging(completeExtractionId, oid, pid);
+    Assert.Empty(staging.Records.Single(r => r.Id == recordId).Labels);
+}
+
+[Fact]
+public async Task UpdateExtractionRecordLabels_Throws_WhenRequestedIdWasNotInherited()
+{
+    var confidentialId = await SeedSensitivityLabelAsync("Confidential");
+    var piiId = await SeedSensitivityLabelAsync("PII");
+    var classId = await SeedClassAsync(completeExtractionId, "Pump");
+    var recordId = await SeedRecordAsync(completeExtractionId, classId, "Pump 1",
+        labelIds: new List<long> { confidentialId });
+
+    // piiId was never inherited by this record — only removal of already-inherited ids is allowed.
+    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        _business.UpdateExtractionRecordLabels(completeExtractionId, pid, recordId, new List<long> { confidentialId, piiId }));
+
+    _latticeCtx.ChangeTracker.Clear();
+    var stagingRecord = await _latticeCtx.ExtractionRecords.FindAsync(recordId);
+    Assert.Equal(JsonSerializer.Serialize(new List<long> { confidentialId }), stagingRecord!.LabelIds);
+}
+
+[Fact]
+public async Task UpdateExtractionRecordLabels_Throws_WhenAddingALabelTheRecordNeverHad()
+{
+    var piiId = await SeedSensitivityLabelAsync("PII");
+    var classId = await SeedClassAsync(completeExtractionId, "Pump");
+    var recordId = await SeedRecordAsync(completeExtractionId, classId, "Pump 1");
+
+    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        _business.UpdateExtractionRecordLabels(completeExtractionId, pid, recordId, new List<long> { piiId }));
+}
+
+[Fact]
+public async Task UpdateExtractionRecordLabels_Throws_WhenAlreadyMatchedToKgRecord()
+{
+    var confidentialId = await SeedSensitivityLabelAsync("Confidential");
+    var classId = await SeedClassAsync(completeExtractionId, "Pump");
+    var recordId = await SeedRecordAsync(completeExtractionId, classId, "Pump 1",
+        deeplynxRecordId: 123L, labelIds: new List<long> { confidentialId });
+
+    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        _business.UpdateExtractionRecordLabels(completeExtractionId, pid, recordId, new List<long>()));
+}
+
+[Fact]
+public async Task UpdateExtractionRecordLabels_Throws_WhenRecordNotFound()
+{
+    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        _business.UpdateExtractionRecordLabels(completeExtractionId, pid, NotFoundId, new List<long>()));
+}
+
+[Fact]
+public async Task UpdateExtractionRecordLabels_Throws_WhenExtractionStatusIsNotEditable()
+{
+    var confidentialId = await SeedSensitivityLabelAsync("Confidential");
+    var classId = await SeedClassAsync(runningExtractionId, "Pump");
+    var recordId = await SeedRecordAsync(runningExtractionId, classId, "Pump 1",
+        labelIds: new List<long> { confidentialId });
+
+    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        _business.UpdateExtractionRecordLabels(runningExtractionId, pid, recordId, new List<long>()));
+}
+
+#endregion
 }
