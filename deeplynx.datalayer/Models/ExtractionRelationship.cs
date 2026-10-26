@@ -43,6 +43,9 @@ public class ExtractionRelationship
     /// <summary>Set when a reviewer rejects this staged item; rejected items are never promoted.</summary>
     [Column("rejected")]
     public bool Rejected { get; set; }
+    
+    [Column("properties", TypeName = "jsonb")]
+    public string? Properties { get; set; }
 
     public virtual ExtractionClass? OriginClass { get; set; }
     public virtual ExtractionClass? DestinationClass { get; set; }

@@ -19,6 +19,8 @@ namespace deeplynx.business;
 /// </summary>
 public class SearchBusiness : ISearchBusiness
 {
+    private const int SuggestionMinimumCharacters = 2;
+    private const int SuggestionLimit = 8;
     private const int MaxFromPlusSize = 10_000;
 
     // Field weights for the free-text query. Grouped here so relevance tuning is a one-line
@@ -163,6 +165,103 @@ public class SearchBusiness : ISearchBusiness
             Results = ParseResponse(response.Body!, paginated.PageNumber, pageSize),
             Facets = search.IncludeFacets ? ParseFacets(response.Body!) : null
         };
+    }
+
+    public async Task<SearchSuggestionsResponseDto> SearchSuggestions(
+        long currentUserId,
+        long organizationId,
+        SearchRecordRequestDto search,
+        bool isSysAdmin = false,
+        bool isOrgAdmin = false,
+        bool isProjectAdmin = false,
+        CancellationToken cancellationToken = default)
+    {
+        var userQuery = search.UserQuery?.Trim();
+        if (string.IsNullOrWhiteSpace(userQuery) || userQuery.Length < SuggestionMinimumCharacters)
+        {
+            return new SearchSuggestionsResponseDto();
+        }
+
+        if (!_settings.Enabled)
+        {
+            throw new InvalidOperationException("Search sync is not enabled (ENABLE_SEARCH_SYNC is not 'true').");
+        }
+
+        var accessibleProjectIds = await ResolveAccessibleProjectIdsAsync(
+            currentUserId, organizationId, isSysAdmin, isOrgAdmin, cancellationToken);
+        var scopedProjectIds = search.ProjectIds is { Length: > 0 }
+            ? accessibleProjectIds.Intersect(search.ProjectIds).ToList()
+            : accessibleProjectIds;
+
+        if (scopedProjectIds.Count == 0)
+        {
+            return new SearchSuggestionsResponseDto();
+        }
+
+        var bypassLabelFilter = isSysAdmin || isOrgAdmin ||
+            (isProjectAdmin && await _adminService.ProjectAdminCheck(
+                currentUserId, organizationId, scopedProjectIds));
+
+        List<long> authorizedLabelIds = [];
+        if (!bypassLabelFilter)
+        {
+            var authorized = await TryGetAuthorizedLabelIdsAsync(
+                currentUserId, organizationId, scopedProjectIds, cancellationToken);
+            if (authorized is null)
+            {
+                return new SearchSuggestionsResponseDto();
+            }
+
+            authorizedLabelIds = authorized;
+        }
+
+        var filters = BuildMandatoryFilters(
+            organizationId, scopedProjectIds, bypassLabelFilter, authorizedLabelIds);
+        filters.Add(new { term = new Dictionary<string, object> { ["is_archived"] = false } });
+
+        var body = new Dictionary<string, object>
+        {
+            ["query"] = new
+            {
+                @bool = new
+                {
+                    must = new object[]
+                    {
+                        new
+                        {
+                            multi_match = new
+                            {
+                                query = userQuery,
+                                type = "bool_prefix",
+                                fields = new[] { "name", "name._2gram", "name._3gram" }
+                            }
+                        }
+                    },
+                    filter = filters
+                }
+            },
+            ["size"] = SuggestionLimit,
+            ["track_total_hits"] = false,
+            ["timeout"] = $"{_settings.SearchTimeoutMs}ms",
+            ["_source"] = new[] { "name" },
+            ["sort"] = new object[]
+            {
+                new Dictionary<string, object> { ["_score"] = new { order = "desc" } },
+                new Dictionary<string, object> { ["name.keyword"] = new { order = "asc" } }
+            }
+        };
+
+        var response = await _client!.SearchAsync<StringResponse>(
+            _settings.IndexAlias,
+            PostData.String(JsonSerializer.Serialize(body)),
+            ctx: cancellationToken);
+
+        if (!response.Success)
+        {
+            throw new InvalidOperationException($"Search suggestions request failed: {response.Body ?? string.Empty}");
+        }
+
+        return ParseSuggestionsResponse(response.Body!);
     }
 
     /// <summary>
@@ -527,6 +626,42 @@ public class SearchBusiness : ISearchBusiness
             PageSize = pageSize,
             TotalCount = totalCount
         };
+    }
+
+    private static SearchSuggestionsResponseDto ParseSuggestionsResponse(string body)
+    {
+        using var document = JsonDocument.Parse(body);
+        var suggestions = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        if (!document.RootElement.TryGetProperty("hits", out var hits) ||
+            !hits.TryGetProperty("hits", out var hitItems))
+        {
+            return new SearchSuggestionsResponseDto();
+        }
+
+        foreach (var hit in hitItems.EnumerateArray())
+        {
+            if (!hit.TryGetProperty("_source", out var source) ||
+                !source.TryGetProperty("name", out var nameElement) ||
+                nameElement.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            var name = nameElement.GetString()?.Trim();
+            if (suggestions.Count >= SuggestionLimit)
+            {
+                break;
+            }
+
+            if (!string.IsNullOrWhiteSpace(name) && seen.Add(name))
+            {
+                suggestions.Add(name);
+            }
+        }
+
+        return new SearchSuggestionsResponseDto { Suggestions = suggestions };
     }
 
     private static SearchRecordResponseDto MapSource(JsonElement source, double? score)

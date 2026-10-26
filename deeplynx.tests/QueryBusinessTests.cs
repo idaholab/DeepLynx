@@ -3435,6 +3435,49 @@ public class QueryBusinessTests : IntegrationTestBase
         Assert.Empty(page1.Items.Select(r => r.Id).Intersect(page2.Items.Select(r => r.Id)));
     }
 
+    [Fact]
+    public async Task ToCappedPaginatedAsync_BelowCap_ReturnsExactCount()
+    {
+        var query = Context.Records.Where(r => r.ProjectId == pid).OrderBy(r => r.Id);
+        var exact = await query.CountAsync();
+
+        var result = await query.ToCappedPaginatedAsync(
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 2 }, exact + 5);
+
+        Assert.Equal(exact, result.TotalCount);
+        Assert.False(result.TotalCountIsApproximate);
+        Assert.Equal((int)Math.Ceiling(exact / 2.0), result.TotalPages);
+    }
+
+    [Fact]
+    public async Task ToCappedPaginatedAsync_AboveCap_ReportsApproximateLowerBound()
+    {
+        var query = Context.Records.Where(r => r.ProjectId == pid).OrderBy(r => r.Id);
+        Assert.True(await query.CountAsync() > 3);
+
+        var result = await query.ToCappedPaginatedAsync(
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 2 }, 3);
+
+        Assert.Equal(3, result.TotalCount);
+        Assert.True(result.TotalCountIsApproximate);
+        Assert.Equal(2, result.Items.Count);
+        Assert.True(result.HasNext);
+    }
+
+    [Fact]
+    public async Task ToCappedPaginatedAsync_AboveCap_KeepsPagingPastTheCap()
+    {
+        var query = Context.Records.Where(r => r.ProjectId == pid).OrderBy(r => r.Id);
+
+        var result = await query.ToCappedPaginatedAsync(
+            new PaginatedRequestDto { PageNumber = 2, PageSize = 2 }, 3);
+
+        Assert.True(result.TotalCountIsApproximate);
+        Assert.Equal(2, result.Items.Count);
+        Assert.True(result.HasNext);
+        Assert.True(result.HasPrevious);
+    }
+
     #endregion
 
     #region GetRecordsPaginated Tests
@@ -4078,6 +4121,300 @@ public class QueryBusinessTests : IntegrationTestBase
         Assert.NotNull(result);
         Assert.NotEmpty(result.Items);
     }
+
+    #region QueryBuilderPaginated Records-Table Fast Path Tests
+
+    private void AllowReadInPid()
+    {
+        _projectRolePermissionServiceMock
+            .Setup(x => x.PermissionInProject(uid, pid, "read", "record"))
+            .ReturnsAsync(true);
+        _projectRolePermissionServiceMock
+            .Setup(x => x.PermissionsInProjects(uid, It.Is<long[]>(p => p.SequenceEqual(new long[] { pid })), "read", "record"))
+            .ReturnsAsync([pid]);
+        _queryBusiness = new QueryBusiness(Context, _sensitivityLabelService, _projectRolePermissionServiceMock.Object);
+    }
+
+    private static CustomQueryDtos.CustomQueryRequestDto Eq(string filter, string value) =>
+        new() { Filter = filter, Operator = "=", Value = value };
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task QueryBuilderPaginated_FastPathClassFilter_MatchesViewPath(bool isOrgAdmin)
+    {
+        AllowReadInPid();
+        var className = (await Context.Classes.FindAsync(cid))!.Name;
+        var page = new PaginatedRequestDto { PageNumber = 1, PageSize = 50 };
+
+        // class_name "=" takes the records-table fast path; class_id "=" is not eligible and uses the view.
+        var fast = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", className)], organizationId, [pid], page, null, false, isOrgAdmin);
+        var view = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_id", cid.ToString())], organizationId, [pid], page, null, false, isOrgAdmin);
+
+        Assert.NotEmpty(fast.Items);
+        Assert.Equal(view.Items.Select(r => r.Id), fast.Items.Select(r => r.Id));
+        Assert.Equal(view.TotalCount, fast.TotalCount);
+        Assert.All(fast.Items, r => Assert.Equal(className, r.ClassName));
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_ReturnsFullViewProjectionForPageRows()
+    {
+        AllowReadInPid();
+        var page = new PaginatedRequestDto { PageNumber = 1, PageSize = 50 };
+
+        var fast = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", (await Context.Classes.FindAsync(cid))!.Name)], organizationId, [pid], page);
+        var view = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_id", cid.ToString())], organizationId, [pid], page);
+
+        var fastHunter = fast.Items.Single(r => r.Name == "Hunter");
+        var viewHunter = view.Items.Single(r => r.Name == "Hunter");
+        Assert.Equal(viewHunter.ClassName, fastHunter.ClassName);
+        Assert.Equal(viewHunter.DataSourceName, fastHunter.DataSourceName);
+        Assert.Equal(viewHunter.ProjectName, fastHunter.ProjectName);
+        Assert.False(string.IsNullOrEmpty(fastHunter.Tags));
+        Assert.Equal(viewHunter.Tags, fastHunter.Tags);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPathTagFilter_ReturnsOnlyTaggedRecords()
+    {
+        var (_, _, _, recA, _, _) = await SeedTagRecordsAsync();
+
+        var result = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("tags", "qbptag")], organizationId, [pid], new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+
+        Assert.Equal(recA.Id, Assert.Single(result.Items).Id);
+        Assert.Equal(1, result.TotalCount);
+        Assert.False(result.TotalCountIsApproximate);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_HidesRecordsWithUnauthorizedLabelFromNonAdmin()
+    {
+        AllowReadInPid();
+        var label = await _sensitivityLabelBusiness.CreateSensitivityLabel(
+            uid2, new CreateSensitivityLabelRequestDto { Name = "Fast path secret", Description = "x" }, pid, organizationId);
+        Context.ChangeTracker.Clear();
+        await _recordBusiness.AttachLabel(uid2, organizationId, pid, rid, label.Id);
+        Context.ChangeTracker.Clear();
+        _queryBusiness = new QueryBusiness(Context, _sensitivityLabelService, _projectRolePermissionServiceMock.Object);
+
+        var className = (await Context.Classes.FindAsync(cid))!.Name;
+        var page = new PaginatedRequestDto { PageNumber = 1, PageSize = 50 };
+
+        var fast = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", className)], organizationId, [pid], page);
+        var view = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_id", cid.ToString())], organizationId, [pid], page);
+
+        Assert.Equal(view.Items.Select(r => r.Id).OrderBy(i => i), fast.Items.Select(r => r.Id).OrderBy(i => i));
+        Assert.Equal(view.TotalCount, fast.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_PagesWithoutOverlapAndCapsTheCount()
+    {
+        AllowReadInPid();
+        var className = (await Context.Classes.FindAsync(cid))!.Name;
+
+        var page1 = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", className)], organizationId, [pid], new PaginatedRequestDto { PageNumber = 1, PageSize = 1 });
+        var page2 = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", className)], organizationId, [pid], new PaginatedRequestDto { PageNumber = 2, PageSize = 1 });
+
+        Assert.Single(page1.Items);
+        Assert.Single(page2.Items);
+        Assert.NotEqual(page1.Items[0].Id, page2.Items[0].Id);
+        Assert.Equal(page1.TotalCount, page2.TotalCount);
+        Assert.True(page1.TotalCount >= 2);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_UnknownClass_ReturnsEmpty()
+    {
+        AllowReadInPid();
+
+        var result = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", "no-such-class-xyz")], organizationId, [pid], new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_ValueIsParameterized()
+    {
+        AllowReadInPid();
+
+        var result = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", "x'; DROP TABLE deeplynx.records; --")], organizationId, [pid],
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+
+        Assert.Empty(result.Items);
+        Assert.True(await Context.Records.AnyAsync());
+    }
+
+    private static CustomQueryDtos.CustomQueryRequestDto OrEq(string filter, string value) =>
+        new() { Connector = "OR", Filter = filter, Operator = "=", Value = value };
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_RepeatedTagsWithOr_ReturnsRecordsWithAnyTag()
+    {
+        var (_, _, _, recA, recCat, _) = await SeedTagRecordsAsync();
+
+        var result = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("tags", "qbptag"), OrEq("tags", "qbptagcat")], organizationId, [pid],
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+
+        Assert.Equal(new long?[] { recA.Id, recCat.Id }.OrderBy(i => i), result.Items.Select(r => r.Id).OrderBy(i => i));
+        Assert.Equal(2, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_RepeatedClassesWithOr_ReturnsRecordsInEitherClass()
+    {
+        AllowReadInPid();
+        var name1 = (await Context.Classes.FindAsync(cid))!.Name;
+        var name2 = (await Context.Classes.FindAsync(cid2))!.Name;
+        var page = new PaginatedRequestDto { PageNumber = 1, PageSize = 50 };
+
+        var one = await _queryBusiness.QueryBuilderPaginated(uid, [Eq("class_name", name1)], organizationId, [pid], page);
+        var two = await _queryBusiness.QueryBuilderPaginated(uid, [Eq("class_name", name2)], organizationId, [pid], page);
+        var both = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_name", name1), OrEq("class_name", name2)], organizationId, [pid], page);
+
+        Assert.Equal(
+            one.Items.Concat(two.Items).Select(r => r.Id).OrderBy(i => i),
+            both.Items.Select(r => r.Id).OrderBy(i => i));
+        Assert.Equal(one.TotalCount + two.TotalCount, both.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderPaginated_FastPath_DifferentFilterGroups_AreAnded()
+    {
+        var (_, _, _, recA, _, _) = await SeedTagRecordsAsync();
+        var className = (await Context.Classes.FindAsync(cid))!.Name;
+
+        // recA has no class, so tag AND class matches nothing; tag alone matches it.
+        var anded = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("tags", "qbptag"), Eq("class_name", className)], organizationId, [pid],
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+        var tagOnly = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("tags", "qbptag")], organizationId, [pid], new PaginatedRequestDto { PageNumber = 1, PageSize = 10 });
+
+        Assert.Empty(anded.Items);
+        Assert.Equal(recA.Id, Assert.Single(tagOnly.Items).Id);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_RepeatedClassesWithOr_CountsEither()
+    {
+        AllowReadInPid();
+        var name1 = (await Context.Classes.FindAsync(cid))!.Name;
+        var name2 = (await Context.Classes.FindAsync(cid2))!.Name;
+
+        var one = await _queryBusiness.QueryBuilderCount(uid, [Eq("class_name", name1)], organizationId, [pid]);
+        var two = await _queryBusiness.QueryBuilderCount(uid, [Eq("class_name", name2)], organizationId, [pid]);
+        var both = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_name", name1), OrEq("class_name", name2)], organizationId, [pid]);
+
+        Assert.True(both.IsExact);
+        Assert.Equal(one.TotalCount + two.TotalCount, both.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_OrAcrossDifferentFilters_IsNotExact()
+    {
+        AllowReadInPid();
+
+        var count = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_name", "x"), OrEq("tags", "y")], organizationId, [pid]);
+
+        Assert.False(count.IsExact);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task QueryBuilderCount_ClassFilter_MatchesViewPathTotal(bool isOrgAdmin)
+    {
+        AllowReadInPid();
+        var className = (await Context.Classes.FindAsync(cid))!.Name;
+
+        var count = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_name", className)], organizationId, [pid], null, false, isOrgAdmin);
+        var view = await _queryBusiness.QueryBuilderPaginated(
+            uid, [Eq("class_id", cid.ToString())], organizationId, [pid],
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 50 }, null, false, isOrgAdmin);
+
+        Assert.True(count.IsExact);
+        Assert.True(count.TotalCount > 0);
+        Assert.Equal(view.TotalCount, count.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_NonAdmin_ExcludesRecordsWithUnauthorizedLabel()
+    {
+        AllowReadInPid();
+        var className = (await Context.Classes.FindAsync(cid))!.Name;
+        var before = await _queryBusiness.QueryBuilderCount(uid, [Eq("class_name", className)], organizationId, [pid]);
+
+        var label = await _sensitivityLabelBusiness.CreateSensitivityLabel(
+            uid2, new CreateSensitivityLabelRequestDto { Name = "Count secret", Description = "x" }, pid, organizationId);
+        Context.ChangeTracker.Clear();
+        await _recordBusiness.AttachLabel(uid2, organizationId, pid, rid, label.Id);
+        Context.ChangeTracker.Clear();
+        _queryBusiness = new QueryBusiness(Context, _sensitivityLabelService, _projectRolePermissionServiceMock.Object);
+
+        var after = await _queryBusiness.QueryBuilderCount(uid, [Eq("class_name", className)], organizationId, [pid]);
+        var orgAdmin = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_name", className)], organizationId, [pid], null, false, true);
+
+        Assert.Equal(before.TotalCount - 1, after.TotalCount);
+        Assert.Equal(before.TotalCount, orgAdmin.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_TextSearch_IsNotExact()
+    {
+        AllowReadInPid();
+
+        var count = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_name", "x")], organizationId, [pid], "hunter");
+
+        Assert.False(count.IsExact);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_UnsupportedFilter_IsNotExact()
+    {
+        AllowReadInPid();
+
+        var count = await _queryBusiness.QueryBuilderCount(
+            uid, [Eq("class_id", cid.ToString())], organizationId, [pid]);
+
+        Assert.False(count.IsExact);
+    }
+
+    [Fact]
+    public async Task QueryBuilderCount_NoReadableProjects_IsZeroAndExact()
+    {
+        _projectRolePermissionServiceMock
+            .Setup(x => x.PermissionsInProjects(uid, It.IsAny<long[]>(), "read", "record"))
+            .ReturnsAsync([]);
+        _queryBusiness = new QueryBusiness(Context, _sensitivityLabelService, _projectRolePermissionServiceMock.Object);
+
+        var count = await _queryBusiness.QueryBuilderCount(uid, [Eq("class_name", "x")], organizationId, [pid]);
+
+        Assert.True(count.IsExact);
+        Assert.Equal(0, count.TotalCount);
+    }
+
+    #endregion
 
     #endregion
 

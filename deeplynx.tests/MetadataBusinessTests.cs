@@ -7,6 +7,7 @@ using deeplynx.helpers;
 using deeplynx.helpers.BigData;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
@@ -92,7 +93,8 @@ public class MetadataBusinessTests : IntegrationTestBase
             _sensitivityLabelService,
             _provenanceBusiness.Object,
             _mockRecordLogger.Object, _objectStorageBusiness, _fileBusinessFactory.Object);
-        _relationshipBusiness = new RelationshipBusiness(Context, _edgeBusiness, _eventBusiness);
+        _relationshipBusiness = new RelationshipBusiness(Context, _edgeBusiness, _eventBusiness,
+            NullLogger<RelationshipBusiness>.Instance, new Mock<IMessagePublisher>().Object);
 
         // Now classBusiness gets valid dependencies
         _classBusiness = new ClassBusiness(Context,
@@ -100,7 +102,8 @@ public class MetadataBusinessTests : IntegrationTestBase
             _relationshipBusiness,
             _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         _metadataBusiness = new MetadataBusiness(
             Context, _classBusiness, _relationshipBusiness, _tagBusiness, _recordBusiness, _edgeBusiness);

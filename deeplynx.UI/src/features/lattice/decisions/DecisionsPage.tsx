@@ -8,6 +8,7 @@ import {
   CheckCircleIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  PencilIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
 import PropertyTable from "@/shared/components/PropertyTable";
@@ -18,7 +19,14 @@ import {
   listExtractions,
   promoteExtraction,
   rejectExtraction,
-  triggerLatticeExtraction
+  renameExtractionClass,
+  renameExtractionRecord,
+  renameExtractionRelationship,
+  triggerLatticeExtraction,
+  updateExtractionClassProperties,
+  updateExtractionEdgeProperties,
+  updateExtractionRecordProperties,
+  updateExtractionRelationshipProperties,
 } from "@/shared/api/latticeServices";
 import {
   ExtractionListItemDTO,
@@ -38,14 +46,61 @@ import { getRecord } from "@/shared/api/recordServices";
 import { TriggerLatticeExtractionMode } from "@/shared/types/requestDTOs";
 
 type DetailTab = "records" | "classes" | "edges" | "relationships";
+type LatticeItemType = "class" | "record" | "relationship" | "edge";
+type ValidationDisplayTranslations = {
+  LATTICE_VALID_LABEL: string;
+  LATTICE_NOVEL_DISCOVERY_LABEL: string;
+  LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL: string;
+  LATTICE_SUGGESTED_CLASS_EXPLANATION: string;
+  LATTICE_SUGGESTED_RECORD_EXPLANATION: string;
+  LATTICE_SUGGESTED_RELATIONSHIP_EXPLANATION: string;
+  LATTICE_SUGGESTED_EDGE_EXPLANATION: string;
+};
+type Translations = ReturnType<typeof useLanguage>["t"]["translations"];
 
 const NOT_RUNNING_STATUSES = ["complete", "failed", "promoted", "rejected", "partially_promoted"];
 
-function validationBadgeClass(status: string | null) {
-  if (status === "valid") return "badge-success";
-  if (status === "invalid_schema") return "badge-error";
-  if (status === "novel_discovery") return "badge-warning";
-  return "badge-outline";
+function getValidationDisplayMetadata(
+  itemType: LatticeItemType,
+  status: string,
+  translations: ValidationDisplayTranslations,
+) {
+  if (status === "valid") {
+    return {
+      label: status,
+      explanation: null,
+      badgeClass: "badge-success",
+    };
+  }
+
+  if (status === "novel_discovery") {
+    return {
+      label: status,
+      explanation: null,
+      badgeClass: "badge-warning",
+    };
+  }
+
+  if (status === "invalid_schema") {
+    const explanations: Record<LatticeItemType, string> = {
+      class: translations.LATTICE_SUGGESTED_CLASS_EXPLANATION,
+      record: translations.LATTICE_SUGGESTED_RECORD_EXPLANATION,
+      relationship: translations.LATTICE_SUGGESTED_RELATIONSHIP_EXPLANATION,
+      edge: translations.LATTICE_SUGGESTED_EDGE_EXPLANATION,
+    };
+
+    return {
+      label: "schema_addition",
+      explanation: explanations[itemType],
+      badgeClass: "bg-[oklch(68%_0.13_224)] text-white border-[oklch(68%_0.13_224)]",
+    };
+  }
+
+  return {
+    label: status,
+    explanation: null,
+    badgeClass: "badge-outline",
+  };
 }
 
 function extractionStatusBadgeClass(status: string) {
@@ -62,6 +117,45 @@ function statusLabel(
 ) {
   if (status === "promoted") return translations.LATTICE_APPROVED_STATUS;
   return status;
+}
+
+/**
+ * Pulls a human-readable message out of an Axios error the same way everywhere: prefer the API's
+ * ProblemDetails-style body (message/detail/title/errors), then fall back to the error's own message,
+ * then to a caller-supplied default.
+ */
+function extractApiErrorMessage(error: unknown, fallback: string): string {
+  const data = (error as { response?: { data?: any } })?.response?.data;
+  const message = (error as { message?: string })?.message;
+
+  return (
+    data?.message ??
+    data?.detail ??
+    data?.title ??
+    (Array.isArray(data?.errors) ? data.errors.join("\n") : undefined) ??
+    (typeof data === "string" ? data : undefined) ??
+    message ??
+    fallback
+  );
+}
+
+function isConflict(error: unknown): boolean {
+  return (error as { response?: { status?: number } })?.response?.status === 409;
+}
+
+// Backend lock rules (mirrors LatticeExtractionBusiness.Editing.cs): a staged item can no longer be
+// renamed or edited once it's promoted, rejected, or already matched to an existing project item.
+function isClassLocked(cls: StagedClassDTO): boolean {
+  return !!cls.promoted_id || cls.rejected || !!cls.ontology_class_id;
+}
+function isRelationshipLocked(rel: StagedRelationshipDTO): boolean {
+  return !!rel.promoted_id || rel.rejected || !!rel.ontology_relationship_id;
+}
+function isRecordLocked(record: StagedRecordDTO): boolean {
+  return !!record.promoted_id || record.rejected || !!record.deeplynx_record_id;
+}
+function isEdgeLocked(edge: StagedEdgeDTO): boolean {
+  return !!edge.promoted_id || edge.rejected;
 }
 
 function EmptyState({ message }: { message: string }) {
@@ -99,6 +193,367 @@ function parseNestedRows(
     });
 }
 
+/**
+ * Inline "click the pencil, edit the text, confirm/cancel" control used for renaming staged classes,
+ * relationships, and records. Classes/relationships can collide with an existing project item on
+ * rename — in that case `onRename` rejects with a 409 and this shows a merge confirmation inline
+ * rather than silently failing or needing a second trip through a modal.
+ */
+function EditableName({
+  value,
+  canEdit,
+  onRename,
+  t,
+}: {
+  value: string;
+  canEdit: boolean;
+  onRename: (newName: string, confirmMerge: boolean) => Promise<void>;
+  t: Translations;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [saving, setSaving] = useState(false);
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editing) setDraft(value);
+  }, [value, editing]);
+
+  const submit = async (confirmMerge: boolean) => {
+    const trimmed = draft.trim();
+    if (!trimmed) {
+      toast.error(t.LATTICE_NAME_REQUIRED);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onRename(trimmed, confirmMerge);
+      setEditing(false);
+      setConflictMessage(null);
+      toast.success(t.LATTICE_RENAME_SUCCESS_TOAST);
+    } catch (error) {
+      if (isConflict(error)) {
+        setConflictMessage(extractApiErrorMessage(error, t.LATTICE_RENAME_FAILED));
+      } else {
+        toast.error(extractApiErrorMessage(error, t.LATTICE_RENAME_FAILED));
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <span className="inline-flex min-w-0 items-center gap-1.5">
+        <span className="break-words">{value}</span>
+        {canEdit && (
+          <button
+            type="button"
+            title={t.LATTICE_RENAME}
+            aria-label={t.LATTICE_RENAME}
+            className="shrink-0 p-0.5 text-base-content/40 transition-colors hover:text-primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDraft(value);
+              setEditing(true);
+            }}
+          >
+            <PencilIcon className="size-4" />
+          </button>
+        )}
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="inline-flex flex-col items-start gap-2"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span className="inline-flex items-center gap-1">
+        <input
+          type="text"
+          value={draft}
+          autoFocus
+          disabled={saving}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void submit(false);
+            if (e.key === "Escape") {
+              setEditing(false);
+              setConflictMessage(null);
+            }
+          }}
+          className="input input-xs input-bordered"
+        />
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void submit(false)}
+          aria-label={t.SAVE}
+        >
+          {saving ? (
+            <span className="loading loading-spinner loading-xs" />
+          ) : (
+            <CheckCircleIcon className="size-5 text-success" />
+          )}
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            setEditing(false);
+            setConflictMessage(null);
+          }}
+          aria-label={t.CANCEL}
+        >
+          <XCircleIcon className="size-5 text-error" />
+        </button>
+      </span>
+
+      {conflictMessage && (
+        <div className="alert alert-warning max-w-sm flex-col items-start gap-2 py-2 px-3 text-xs">
+          <p>{conflictMessage}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="btn btn-warning btn-xs"
+              disabled={saving}
+              onClick={() => void submit(true)}
+            >
+              {t.LATTICE_MERGE_CONFLICT_CONFIRM}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs"
+              disabled={saving}
+              onClick={() => setConflictMessage(null)}
+            >
+              {t.CANCEL}
+            </button>
+          </div>
+        </div>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Inline "add a new key/value pair" form shown in place of the empty-state message when a staged
+ * item has no properties yet — AttributesPanel's per-row edit can only change existing keys, so this
+ * is the only way to put properties on an item that started with none.
+ */
+function AddPropertyForm({
+  onSave,
+  onDone,
+}: {
+  onSave: (next: Record<string, unknown>) => Promise<void>;
+  onDone?: () => void;
+}) {
+  const { t } = useLanguage();
+  const [rows, setRows] = useState<{ key: string; value: string }[]>([{ key: "", value: "" }]);
+  const [saving, setSaving] = useState(false);
+
+  const updateRow = (index: number, field: "key" | "value", val: string) => {
+    setRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: val } : row)));
+  };
+
+  const addRow = () => setRows((prev) => [...prev, { key: "", value: "" }]);
+
+  const removeRow = (index: number) =>
+    setRows((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== index)));
+
+  const handleSave = async () => {
+    const properties: Record<string, string> = {};
+    for (const row of rows) {
+      const key = row.key.trim();
+      if (!key) continue;
+      properties[key] = row.value;
+    }
+
+    if (Object.keys(properties).length === 0) {
+      toast.error(t.translations.LATTICE_PROPERTY_KEY_REQUIRED);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(properties);
+      setRows([{ key: "", value: "" }]);
+      onDone?.();
+    } catch {
+      // Errors are surfaced via toast inside onSave; nothing further to do here.
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-2 flex flex-col gap-2 m-2">
+      {rows.map((row, index) => (
+        <div key={index} className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            placeholder={t.translations.LATTICE_PROPERTY_KEY_PLACEHOLDER}
+            value={row.key}
+            disabled={saving}
+            onChange={(e) => updateRow(index, "key", e.target.value)}
+            className="input input-sm input-bordered w-40"
+          />
+          <input
+            type="text"
+            placeholder={t.translations.LATTICE_PROPERTY_VALUE_PLACEHOLDER}
+            value={row.value}
+            disabled={saving}
+            onChange={(e) => updateRow(index, "value", e.target.value)}
+            className="input input-sm input-bordered min-w-[10rem] flex-1"
+          />
+          <button
+            type="button"
+            className="btn btn-ghost btn-xs"
+            disabled={saving || rows.length === 1}
+            onClick={() => removeRow(index)}
+            aria-label={t.translations.CANCEL}
+          >
+            <XCircleIcon className="size-4" />
+          </button>
+        </div>
+      ))}
+
+      <div className="mt-1 flex gap-2">
+        <button type="button" className="btn btn-outline btn-xs" disabled={saving} onClick={addRow}>
+          + {t.translations.LATTICE_ADD_PROPERTY}
+        </button>
+        <button type="button" className="btn btn-primary btn-xs" disabled={saving} onClick={() => void handleSave()}>
+          {saving ? <span className="loading loading-spinner loading-xs" /> : null}
+          {t.translations.SAVE}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Expandable, per-field-editable view of a staged item's free-form `attributes` JSON blob. Shared by
+ * records, classes, relationships, and edges now that all four expose the field. Edits are
+ * full-replace under the hood (the API has no PATCH-a-single-key semantics) — each field edit merges
+ * the new value into a local copy of the object and resubmits the whole thing.
+ */
+function AttributesPanel({
+  rawAttributes,
+  canEdit,
+  onSave,
+  title,
+  emptyMessage,
+}: {
+  rawAttributes: string | null;
+  canEdit: boolean;
+  onSave: (next: Record<string, unknown>) => Promise<void>;
+  title: string;
+  emptyMessage: string;
+}) {
+  const { t } = useLanguage();
+  const attrs = parseAttributes(rawAttributes);
+  const entries = attrs
+    ? Object.entries(attrs).filter(([key]) => key.toLowerCase() !== "tags")
+    : [];
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  // Adding a property always merges into whatever's already there (an empty object when there's
+  // nothing yet) — the API only supports full-replace, so this is the one place that builds the
+  // merged payload for both the empty-state and populated-state "add" paths.
+  const handleAddProperties = (newProps: Record<string, unknown>) =>
+    onSave({ ...(attrs ?? {}), ...newProps });
+
+  if (!attrs || entries.length === 0) {
+    return (
+      <div className="px-1 py-2">
+        <p className="text-sm italic text-base-content/50 px-2">{emptyMessage}</p>
+        {canEdit && <AddPropertyForm onSave={handleAddProperties} />}
+      </div>
+    );
+  }
+
+  const rows = entries.map(([key, value]) => {
+    const label = key
+      .split("_")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+
+    return {
+      label,
+      value: typeof value === "object" ? JSON.stringify(value) : String(value ?? ""),
+      editable: canEdit,
+      onEdit: canEdit
+        ? (newValue: string) => {
+            void onSave({ ...attrs, [key]: newValue }).catch(() => {
+              // Errors are surfaced via toast inside onSave; nothing further to do here.
+            });
+          }
+        : undefined,
+    };
+  });
+
+  return (
+    <div className="border-t border-base-300 px-4 py-5">
+      <PropertyTable title={title} rows={rows} />
+      {Array.isArray((attrs as Record<string, unknown>).tags) && (
+        <div className="mt-4 border-t border-base-300 px-4 py-5">
+          <h3 className="text-lg font-bold">{t.translations.TAGS}</h3>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {((attrs as Record<string, unknown>).tags as unknown[]).map((tag, index) => (
+              <span
+                key={index}
+                className="inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800"
+              >
+                {String(tag)}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+       {canEdit && (
+        <div className="mt-4 border-t border-base-300 pt-4">
+          {showAddForm ? (
+            <AddPropertyForm onSave={handleAddProperties} onDone={() => setShowAddForm(false)} />
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline btn-xs"
+              onClick={() => setShowAddForm(true)}
+            >
+              + {t.translations.LATTICE_ADD_PROPERTY}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Small chevron toggle for the class/relationship/edge cards, which (unlike RecordCard) aren't a single big click target. */
+function ExpandToggle({
+  expanded,
+  onToggle,
+}: {
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="shrink-0 rounded p-1 text-base-content/50 transition-colors hover:bg-base-300 hover:text-base-content"
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+    >
+      {expanded ? <ChevronUpIcon className="size-5" /> : <ChevronDownIcon className="size-5" />}
+    </button>
+  );
+}
+
 function DecisionButtons({
   isApproved,
   isRejected,
@@ -132,17 +587,73 @@ function DecisionButtons({
   );
 }
 
-function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
-  {
-    record: StagedRecordDTO;
-    isApproved: boolean;
-    isRejected: boolean;
-    onToggle: (action: "approve" | "reject") => void;
-    locked: boolean;
-  }) {
+function ValidationBadge({
+  itemType,
+  status,
+}: {
+  itemType: LatticeItemType;
+  status: string | null;
+}) {
+  const { t } = useLanguage();
+
+  if (!status) return null;
+
+  const display = getValidationDisplayMetadata(
+    itemType,
+    status,
+    t.translations,
+  );
+
+  return <span className={`badge ${display.badgeClass}`}>{display.label}</span>;
+}
+
+function ValidationExplanation({
+  itemType,
+  status,
+}: {
+  itemType: LatticeItemType;
+  status: string | null;
+}) {
+  const { t } = useLanguage();
+
+  if (!status) return null;
+
+  const display = getValidationDisplayMetadata(
+    itemType,
+    status,
+    t.translations,
+  );
+
+  if (!display.explanation) return null;
+
+  return (
+    <p className="mt-2 text-xs text-base-content/65">{display.explanation}</p>
+  );
+}
+
+
+function RecordCard({
+  record,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+  editingEnabled,
+  onRename,
+  onUpdateProperties,
+}: {
+  record: StagedRecordDTO;
+  isApproved: boolean;
+  isRejected: boolean;
+  onToggle: (action: "approve" | "reject") => void;
+  locked: boolean;
+  editingEnabled: boolean;
+  onRename: (newName: string, confirmMerge: boolean) => Promise<void>;
+  onUpdateProperties: (next: Record<string, unknown>) => Promise<void>;
+}) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
-  const attrs = parseAttributes(record.attributes);
+  const canEdit = editingEnabled && !locked;
 
   return (
     <section className="rounded-2xl border border-base-300 bg-base-100 shadow-sm">
@@ -154,7 +665,9 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-lg font-semibold break-words">{record.name}</p>
+              <p className="text-lg font-semibold break-words">
+                <EditableName value={record.name} canEdit={canEdit} onRename={onRename} t={t.translations} />
+              </p>
 
               <span className="badge badge-outline">{t.translations.ID_LABEL}{record.id}</span>
 
@@ -162,12 +675,10 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
                 <span className="badge badge-outline">{record.class_name}</span>
               )}
 
-              {record.validation_status && (
-                <span className={`badge ${validationBadgeClass(record.validation_status)}`}>
-                  {record.validation_status}
-                </span>
-              )}
+              <ValidationBadge itemType="record" status={record.validation_status} />
             </div>
+
+            <ValidationExplanation itemType="record" status={record.validation_status} />
 
             {record.description && (
               <p className="mt-1 text-sm text-base-content/70">{record.description}</p>
@@ -210,56 +721,57 @@ function RecordCard({ record, isApproved, isRejected, onToggle, locked }:
         )}
       </button>
 
-      {expanded && attrs ? (
-        <div className="border-t border-base-300 px-4 py-5">
-          <PropertyTable
-            title={t.translations.LATTICE_PROPERTIES_TITLE}
-            rows={parseNestedRows(attrs)}
-          />
-          {attrs.tags !== undefined && Array.isArray(attrs.tags) && (
-            <div className="border-t border-base-300 px-4 py-5 mt-4">
-              <h3 className="text-lg font-bold">{t.translations.TAGS}</h3>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {attrs.tags.map((tag, index) => (
-                  <span
-                    key={index}
-                    className="inline-block bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+      {expanded ? (
+        <AttributesPanel
+          rawAttributes={record.attributes}
+          canEdit={canEdit}
+          onSave={onUpdateProperties}
+          title={t.translations.LATTICE_PROPERTIES_TITLE}
+          emptyMessage={t.translations.LATTICE_NO_PROPERTIES}
+        />
       ) : null}
     </section>
   );
 }
 
-function ClassCard({ cls, isApproved, isRejected, onToggle, locked }:
-  {
-    cls: StagedClassDTO; isApproved: boolean;
-    isRejected: boolean;
-    onToggle: (action: "approve" | "reject") => void;
-    locked: boolean;
-  }) {
+function ClassCard({
+  cls,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+  editingEnabled,
+  onRename,
+  onUpdateProperties,
+}: {
+  cls: StagedClassDTO;
+  isApproved: boolean;
+  isRejected: boolean;
+  onToggle: (action: "approve" | "reject") => void;
+  locked: boolean;
+  editingEnabled: boolean;
+  onRename: (newName: string, confirmMerge: boolean) => Promise<void>;
+  onUpdateProperties: (next: Record<string, unknown>) => Promise<void>;
+}) {
   const { t } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const canEdit = editingEnabled && !locked;
+
   return (
     <div className="rounded-2xl border border-base-300 bg-base-200/50 p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold break-words">{cls.name}</p>
+            <p className="font-semibold break-words">
+              <EditableName value={cls.name} canEdit={canEdit} onRename={onRename} t={t.translations} />
+            </p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{cls.id}</span>
 
-            {cls.validation_status && (
-              <span className={`badge ${validationBadgeClass(cls.validation_status)}`}>
-                {cls.validation_status}
-              </span>
-            )}
+            <ValidationBadge itemType="class" status={cls.validation_status} />
           </div>
+
+          <ValidationExplanation itemType="class" status={cls.validation_status} />
 
           {cls.ontology_class_id && (
             <p className="mt-2 text-xs text-base-content/60">
@@ -268,34 +780,57 @@ function ClassCard({ cls, isApproved, isRejected, onToggle, locked }:
           )}
         </div>
 
-        <div className="flex justify-end sm:ml-4 shrink-0">
-          {cls.ontology_class_id ? (
-            <span className="badge badge-info badge-outline">
-              {t.translations.LATTICE_ALREADY_IN_PROJECT}
-            </span>
-          ) : cls.promoted_id ? (
-            <span className="badge badge-success badge-outline">
-              {t.translations.LATTICE_APPROVED}
-            </span>
-          ) : cls.rejected ? (
-            <span className="badge badge-error badge-outline">
-              {t.translations.LATTICE_REJECTED}
-            </span>
-          ) : (
-            <DecisionButtons
-              isApproved={isApproved}
-              isRejected={isRejected}
-              onToggle={onToggle}
-            />
-          )}
+        <div className="flex items-start gap-1 sm:ml-4 shrink-0">
+          <div className="flex justify-end">
+            {cls.ontology_class_id ? (
+              <span className="badge badge-info badge-outline">
+                {t.translations.LATTICE_ALREADY_IN_PROJECT}
+              </span>
+            ) : cls.promoted_id ? (
+              <span className="badge badge-success badge-outline">
+                {t.translations.LATTICE_APPROVED}
+              </span>
+            ) : cls.rejected ? (
+              <span className="badge badge-error badge-outline">
+                {t.translations.LATTICE_REJECTED}
+              </span>
+            ) : (
+              <DecisionButtons
+                isApproved={isApproved}
+                isRejected={isRejected}
+                onToggle={onToggle}
+              />
+            )}
+          </div>
+          <ExpandToggle expanded={expanded} onToggle={() => setExpanded((prev) => !prev)} />
         </div>
       </div>
+
+      {expanded ? (
+        <AttributesPanel
+          rawAttributes={cls.properties}
+          canEdit={canEdit}
+          onSave={onUpdateProperties}
+          title={t.translations.LATTICE_PROPERTIES_TITLE}
+          emptyMessage={t.translations.LATTICE_NO_PROPERTIES}
+        />
+      ) : null}
     </div>
   );
 }
 
 
-function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejected, onToggle, locked }: {
+function EdgeCard({
+  edge,
+  originRecord,
+  destinationRecord,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+  editingEnabled,
+  onUpdateProperties,
+}: {
   edge: StagedEdgeDTO;
   originRecord?: StagedRecordDTO;
   destinationRecord?: StagedRecordDTO;
@@ -303,8 +838,12 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
   isRejected: boolean;
   onToggle: (action: "approve" | "reject") => void;
   locked: boolean;
+  editingEnabled: boolean;
+  onUpdateProperties: (next: Record<string, unknown>) => Promise<void>;
 }) {
   const { t } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const canEdit = editingEnabled && !locked;
 
   const formatRecord = (record: StagedRecordDTO | undefined, fallbackName: string | null) => {
     const recordName = record?.name ?? fallbackName ?? "?";
@@ -326,12 +865,10 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{edge.id}</span>
 
-            {edge.validation_status && (
-              <span className={`badge ${validationBadgeClass(edge.validation_status)}`}>
-                {edge.validation_status}
-              </span>
-            )}
+            <ValidationBadge itemType="edge" status={edge.validation_status} />
           </div>
+
+          <ValidationExplanation itemType="edge" status={edge.validation_status} />
 
           <div className="mt-2 flex flex-wrap gap-2 text-xs text-base-content/60">
             <span className="rounded-full bg-base-200 px-3 py-1">
@@ -344,50 +881,79 @@ function EdgeCard({ edge, originRecord, destinationRecord, isApproved, isRejecte
           </div>
         </div>
 
-        <div className="flex justify-end sm:ml-4 shrink-0">
-          {edge.promoted_id ? (
-            <span className="badge badge-success badge-outline">
-              {t.translations.LATTICE_APPROVED}
-            </span>
-          ) : edge.rejected ? (
-            <span className="badge badge-error badge-outline">
-              {t.translations.LATTICE_REJECTED}
-            </span>
-          ) : (
-            <DecisionButtons
-              isApproved={isApproved}
-              isRejected={isRejected}
-              onToggle={onToggle}
-            />
-          )}
+        <div className="flex items-start gap-1 sm:ml-4 shrink-0">
+          <div className="flex justify-end">
+            {edge.promoted_id ? (
+              <span className="badge badge-success badge-outline">
+                {t.translations.LATTICE_APPROVED}
+              </span>
+            ) : edge.rejected ? (
+              <span className="badge badge-error badge-outline">
+                {t.translations.LATTICE_REJECTED}
+              </span>
+            ) : (
+              <DecisionButtons
+                isApproved={isApproved}
+                isRejected={isRejected}
+                onToggle={onToggle}
+              />
+            )}
+          </div>
+          <ExpandToggle expanded={expanded} onToggle={() => setExpanded((prev) => !prev)} />
         </div>
       </div>
+
+      {expanded ? (
+        <AttributesPanel
+          rawAttributes={edge.properties}
+          canEdit={canEdit}
+          onSave={onUpdateProperties}
+          title={t.translations.LATTICE_PROPERTIES_TITLE}
+          emptyMessage={t.translations.LATTICE_NO_PROPERTIES}
+        />
+      ) : null}
     </div>
   );
 }
 
-function RelationshipCard({ rel, isApproved, isRejected, onToggle, locked }: {
-  rel: StagedRelationshipDTO; isApproved: boolean;
+function RelationshipCard({
+  rel,
+  isApproved,
+  isRejected,
+  onToggle,
+  locked,
+  editingEnabled,
+  onRename,
+  onUpdateProperties,
+}: {
+  rel: StagedRelationshipDTO;
+  isApproved: boolean;
   isRejected: boolean;
   onToggle: (action: "approve" | "reject") => void;
   locked: boolean;
+  editingEnabled: boolean;
+  onRename: (newName: string, confirmMerge: boolean) => Promise<void>;
+  onUpdateProperties: (next: Record<string, unknown>) => Promise<void>;
 }) {
   const { t } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const canEdit = editingEnabled && !locked;
+
   return (
     <div className="rounded-2xl border border-base-300 bg-base-200/50 p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold break-words">{rel.name}</p>
+            <p className="font-semibold break-words">
+              <EditableName value={rel.name} canEdit={canEdit} onRename={onRename} t={t.translations} />
+            </p>
 
             <span className="badge badge-outline">{t.translations.ID_LABEL}{rel.id}</span>
 
-            {rel.validation_status && (
-              <span className={`badge ${validationBadgeClass(rel.validation_status)}`}>
-                {rel.validation_status}
-              </span>
-            )}
+            <ValidationBadge itemType="relationship" status={rel.validation_status} />
           </div>
+
+          <ValidationExplanation itemType="relationship" status={rel.validation_status} />
 
           {rel.ontology_relationship_id && (
             <p className="mt-2 text-xs text-base-content/60">
@@ -420,28 +986,41 @@ function RelationshipCard({ rel, isApproved, isRejected, onToggle, locked }: {
           )}
         </div>
 
-        <div className="flex justify-end sm:ml-4 shrink-0">
-          {rel.ontology_relationship_id ? (
-            <span className="badge badge-info badge-outline">
-              {t.translations.LATTICE_ALREADY_IN_PROJECT}
-            </span>
-          ) : rel.promoted_id ? (
-            <span className="badge badge-success badge-outline">
-              {t.translations.LATTICE_APPROVED}
-            </span>
-          ) : rel.rejected ? (
-            <span className="badge badge-error badge-outline">
-              {t.translations.LATTICE_REJECTED}
-            </span>
-          ) : (
-            <DecisionButtons
-              isApproved={isApproved}
-              isRejected={isRejected}
-              onToggle={onToggle}
-            />
-          )}
+        <div className="flex items-start gap-1 sm:ml-4 shrink-0">
+          <div className="flex justify-end">
+            {rel.ontology_relationship_id ? (
+              <span className="badge badge-info badge-outline">
+                {t.translations.LATTICE_ALREADY_IN_PROJECT}
+              </span>
+            ) : rel.promoted_id ? (
+              <span className="badge badge-success badge-outline">
+                {t.translations.LATTICE_APPROVED}
+              </span>
+            ) : rel.rejected ? (
+              <span className="badge badge-error badge-outline">
+                {t.translations.LATTICE_REJECTED}
+              </span>
+            ) : (
+              <DecisionButtons
+                isApproved={isApproved}
+                isRejected={isRejected}
+                onToggle={onToggle}
+              />
+            )}
+          </div>
+          <ExpandToggle expanded={expanded} onToggle={() => setExpanded((prev) => !prev)} />
         </div>
       </div>
+
+      {expanded ? (
+        <AttributesPanel
+          rawAttributes={rel.properties}
+          canEdit={canEdit}
+          onSave={onUpdateProperties}
+          title={t.translations.LATTICE_PROPERTIES_TITLE}
+          emptyMessage={t.translations.LATTICE_NO_PROPERTIES}
+        />
+      ) : null}
     </div>
   );
 }
@@ -788,6 +1367,87 @@ function ExtractionDetailPanel({
     }
   }, [staging?.status, fetchStaging]);
 
+  // --- Staged item editing: rename + full-replace properties -------------------------------------
+  // These intentionally do NOT catch errors themselves (aside from properties edits, which have no
+  // conflict flow) — EditableName needs the raw rejection to tell a 409 merge-conflict apart from any
+  // other failure, so it does its own try/catch around the call.
+
+  const handleRenameClass = useCallback(async (classId: number, newName: string, confirmMerge: boolean) => {
+    await renameExtractionClass(organizationId, projectId, currentExtractionId, classId, {
+      new_name: newName,
+      confirm_merge: confirmMerge,
+    });
+    await fetchStaging();
+  }, [organizationId, projectId, currentExtractionId, fetchStaging]);
+
+  const handleRenameRelationship = useCallback(async (relationshipId: number, newName: string, confirmMerge: boolean) => {
+    await renameExtractionRelationship(organizationId, projectId, currentExtractionId, relationshipId, {
+      new_name: newName,
+      confirm_merge: confirmMerge,
+    });
+    await fetchStaging();
+  }, [organizationId, projectId, currentExtractionId, fetchStaging]);
+
+  const handleRenameRecord = useCallback(async (recordId: number, newName: string) => {
+    await renameExtractionRecord(organizationId, projectId, currentExtractionId, recordId, {
+      new_name: newName,
+      confirm_merge: false,
+    });
+    await fetchStaging();
+  }, [organizationId, projectId, currentExtractionId, fetchStaging]);
+
+  const handleUpdateClassProperties = useCallback(async (classId: number, next: Record<string, unknown>) => {
+    try {
+      await updateExtractionClassProperties(organizationId, projectId, currentExtractionId, classId, {
+        properties: JSON.stringify(next),
+      });
+      await fetchStaging();
+      toast.success(t.translations.LATTICE_PROPERTIES_SAVED_TOAST);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, t.translations.LATTICE_PROPERTIES_UPDATE_FAILED));
+      await fetchStaging();
+    }
+  }, [organizationId, projectId, currentExtractionId, fetchStaging, t.translations]);
+
+  const handleUpdateRelationshipProperties = useCallback(async (relationshipId: number, next: Record<string, unknown>) => {
+    try {
+      await updateExtractionRelationshipProperties(organizationId, projectId, currentExtractionId, relationshipId, {
+        properties: JSON.stringify(next),
+      });
+      await fetchStaging();
+      toast.success(t.translations.LATTICE_PROPERTIES_SAVED_TOAST);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, t.translations.LATTICE_PROPERTIES_UPDATE_FAILED));
+      await fetchStaging();
+    }
+  }, [organizationId, projectId, currentExtractionId, fetchStaging, t.translations]);
+
+  const handleUpdateRecordProperties = useCallback(async (recordId: number, next: Record<string, unknown>) => {
+    try {
+      await updateExtractionRecordProperties(organizationId, projectId, currentExtractionId, recordId, {
+        properties: JSON.stringify(next),
+      });
+      await fetchStaging();
+      toast.success(t.translations.LATTICE_PROPERTIES_SAVED_TOAST);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, t.translations.LATTICE_PROPERTIES_UPDATE_FAILED));
+      await fetchStaging();
+    }
+  }, [organizationId, projectId, currentExtractionId, fetchStaging, t.translations]);
+
+  const handleUpdateEdgeProperties = useCallback(async (edgeId: number, next: Record<string, unknown>) => {
+    try {
+      await updateExtractionEdgeProperties(organizationId, projectId, currentExtractionId, edgeId, {
+        properties: JSON.stringify(next),
+      });
+      await fetchStaging();
+      toast.success(t.translations.LATTICE_PROPERTIES_SAVED_TOAST);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, t.translations.LATTICE_PROPERTIES_UPDATE_FAILED));
+      await fetchStaging();
+    }
+  }, [organizationId, projectId, currentExtractionId, fetchStaging, t.translations]);
+
   const handleSave = async () => {
     if (!staging) return;
     try {
@@ -851,18 +1511,7 @@ function ExtractionDetailPanel({
       setApproved({ records: new Set(), classes: new Set(), edges: new Set(), relationships: new Set() });
       setRejected({ records: new Set(), classes: new Set(), edges: new Set(), relationships: new Set() });
     } catch (error: any) {
-      const data = error?.response?.data;
-
-      const apiMessage =
-        data?.message ??
-        data?.detail ??
-        data?.title ??
-        (Array.isArray(data?.errors) ? data.errors.join("\n") : undefined) ??
-        (typeof data === "string" ? data : undefined) ??
-        error?.message ??
-        t.translations.LATTICE_PROCESS_FAILED;
-
-      toast.error(apiMessage);
+      toast.error(extractApiErrorMessage(error, t.translations.LATTICE_PROCESS_FAILED));
     } finally {
       setIsPromoting(false);
     }
@@ -890,6 +1539,9 @@ function ExtractionDetailPanel({
   const canDecide =
     staging.status === "complete" ||
     staging.status === "partially_promoted";
+  // Rename/property edits share the same backend gate as promote/reject (LoadExtractionForEditing
+  // requires "complete" or "partially_promoted"), and should also pause while a bulk save is in flight.
+  const editingEnabled = canDecide && !isPromoting;
   const tabs: DetailTab[] = ["classes", "relationships", "records", "edges"];
 
   const tabLabels: Record<DetailTab, string> = {
@@ -1019,12 +1671,12 @@ function ExtractionDetailPanel({
 
               <button
                 type="button"
-                className={`btn btn-outline btn-error btn-sm ${isAllApproved("invalid_schema") ? "bg-red-400 text-white border-red-400" : ""}`}
+                className={`btn btn-outline btn-sm border-[oklch(68%_0.13_224)] text-[oklch(68%_0.13_224)] hover:bg-[oklch(68%_0.13_224)] hover:border-[oklch(68%_0.13_224)] hover:text-black ${isAllApproved("invalid_schema") ? "bg-[oklch(68%_0.13_224)] text-black border-[oklch(68%_0.13_224)]" : ""}`}
                 onClick={() => toggleApproveByStatus("invalid_schema")}
                 disabled={isPromoting || invalidSchemaCount === 0}
               >
                 <CheckCircleIcon className="size-4" />
-                {t.translations.OAUTH_DEVICE_APPROVE} {t.translations.LATTICE_INVALID_SCHEMA_ITEMS} ({invalidSchemaCount})
+                {t.translations.OAUTH_DEVICE_APPROVE} {t.translations.LATTICE_SUGGESTED_SCHEMA_ADDITIONS} ({invalidSchemaCount})
               </button>
 
               <button
@@ -1110,8 +1762,11 @@ function ExtractionDetailPanel({
                   record={record}
                   isApproved={approved.records.has(record.id)}
                   isRejected={rejected.records.has(record.id)}
-                  locked={!!record.promoted_id || record.rejected}
+                  locked={isRecordLocked(record)}
+                  editingEnabled={editingEnabled}
                   onToggle={(action) => toggleItem("records", record.id, action)}
+                  onRename={(newName) => handleRenameRecord(record.id, newName)}
+                  onUpdateProperties={(next) => handleUpdateRecordProperties(record.id, next)}
                 />
               ))
             ))}
@@ -1120,10 +1775,19 @@ function ExtractionDetailPanel({
             (visibleClasses.length === 0 ? (
               <EmptyState message={t.translations.LATTICE_NO_CLASSES_STAGED} />
             ) : (
-              visibleClasses.map((cls) => <ClassCard key={cls.id} cls={cls} isApproved={approved.classes.has(cls.id)}
-                isRejected={rejected.classes.has(cls.id)}
-                locked={!!cls.promoted_id || cls.rejected}
-                onToggle={(action) => toggleItem("classes", cls.id, action)} />)
+              visibleClasses.map((cls) => (
+                <ClassCard
+                  key={cls.id}
+                  cls={cls}
+                  isApproved={approved.classes.has(cls.id)}
+                  isRejected={rejected.classes.has(cls.id)}
+                  locked={isClassLocked(cls)}
+                  editingEnabled={editingEnabled}
+                  onToggle={(action) => toggleItem("classes", cls.id, action)}
+                  onRename={(newName, confirmMerge) => handleRenameClass(cls.id, newName, confirmMerge)}
+                  onUpdateProperties={(next) => handleUpdateClassProperties(cls.id, next)}
+                />
+              ))
             ))}
 
           {activeTab === "edges" &&
@@ -1141,8 +1805,10 @@ function ExtractionDetailPanel({
                     destinationRecord={destinationRecord}
                     isApproved={approved.edges.has(edge.id)}
                     isRejected={rejected.edges.has(edge.id)}
-                    locked={!!edge.promoted_id || edge.rejected}
+                    locked={isEdgeLocked(edge)}
+                    editingEnabled={editingEnabled}
                     onToggle={(action) => toggleItem("edges", edge.id, action)}
+                    onUpdateProperties={(next) => handleUpdateEdgeProperties(edge.id, next)}
                   />
                 );
               })
@@ -1155,10 +1821,17 @@ function ExtractionDetailPanel({
               />
             ) : (
               visibleRelationships.map((rel) => (
-                <RelationshipCard key={rel.id} rel={rel} isApproved={approved.relationships.has(rel.id)}
+                <RelationshipCard
+                  key={rel.id}
+                  rel={rel}
+                  isApproved={approved.relationships.has(rel.id)}
                   isRejected={rejected.relationships.has(rel.id)}
-                  locked={!!rel.promoted_id || rel.rejected}
-                  onToggle={(action) => toggleItem("relationships", rel.id, action)} />
+                  locked={isRelationshipLocked(rel)}
+                  editingEnabled={editingEnabled}
+                  onToggle={(action) => toggleItem("relationships", rel.id, action)}
+                  onRename={(newName, confirmMerge) => handleRenameRelationship(rel.id, newName, confirmMerge)}
+                  onUpdateProperties={(next) => handleUpdateRelationshipProperties(rel.id, next)}
+                />
               ))
             ))}
         </div>
@@ -1357,9 +2030,9 @@ export default function LatticeDecisionsPage() {
               </span>{" "}
               {t.translations.LATTICE_NOVEL_DISCOVERY_DESCRIPTION}{" "}
               <span className="font-medium">
-                {t.translations.LATTICE_INVALID_SCHEMA_LABEL}
+                {t.translations.LATTICE_SUGGESTED_SCHEMA_ADDITION_LABEL}
               </span>{" "}
-              {t.translations.LATTICE_INVALID_SCHEMA_DESCRIPTION}{" "}
+              {t.translations.LATTICE_SUGGESTED_SCHEMA_ADDITION_DESCRIPTION}{" "}
               {t.translations.LATTICE_APPROVE_PROMOTES_ALL}
             </p>
           </div>

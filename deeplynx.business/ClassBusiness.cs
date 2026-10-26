@@ -4,6 +4,7 @@ using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.helpers.exceptions;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,7 @@ public class ClassBusiness : IClassBusiness
     private readonly IRecordBusiness _recordBusiness;
     private readonly IProjectRolePermissionService _projectRolePermissionService;
     private readonly IAdminService _adminService;
+    private readonly IMessagePublisher _messageBus;
 
     private readonly IRelationshipBusiness _relationshipBusiness;
     private readonly ILogger<ClassBusiness>? _logger;
@@ -31,6 +33,7 @@ public class ClassBusiness : IClassBusiness
     /// <param name="eventBusiness">Used for logging events during create, update, and delete Operations.</param>
     /// <param name="projectRolePermissionService">Used to get permissions allowed for a user</param>
     /// <param name="adminService">Used to check level the user is</param>
+    /// <param name="messageBus">Used to publish class events</param>
     /// <param name="logger">Used for uniformity in logging</param>
 
     public ClassBusiness(
@@ -40,6 +43,7 @@ public class ClassBusiness : IClassBusiness
         IEventBusiness eventBusiness,
         IProjectRolePermissionService projectRolePermissionService,
         IAdminService adminService,
+        IMessagePublisher messageBus,
         ILogger<ClassBusiness>? logger = null
     )
     {
@@ -49,6 +53,7 @@ public class ClassBusiness : IClassBusiness
         _eventBusiness = eventBusiness;
         _projectRolePermissionService = projectRolePermissionService;
         _adminService = adminService;
+        _messageBus = messageBus;
         _logger = logger;
     }
 
@@ -62,6 +67,7 @@ public class ClassBusiness : IClassBusiness
     /// <param name="hideArchived">Flag indicating whether to hide archived classes from the result</param>
     /// <param name="isSysAdmin">Flag indicating whether you are a system admin</param>
     /// <param name="isOrgAdmin">Flag indicating whether you are an organization admin</param>
+    /// <param name="includeProperties">When false, the (potentially large) properties JSON is not read or returned</param>
     /// <returns>A paginated list of classes, or all classes if no pagination is specified</returns>
     public async Task<PaginatedResponse<ClassResponseDto>> GetAllClassesPaginated(
         long currentUserId,
@@ -70,45 +76,11 @@ public class ClassBusiness : IClassBusiness
         PaginatedRequestDto paginatedRequestDto,
         bool hideArchived = true,
         bool isSysAdmin = false,
-        bool isOrgAdmin = false)
+        bool isOrgAdmin = false,
+        bool includeProperties = true)
     {
-        var userProjectAdminStatus = new Dictionary<long, bool>();
-
-        if (projectIds?.Length > 0)
-        {
-            var adminProjectIds = await _context.ProjectMembers
-                .Where(pm =>
-                    pm.IsProjectAdmin &&
-                    projectIds.Contains(pm.ProjectId) &&
-                    (
-                        (pm.UserId != null && pm.UserId == currentUserId) ||
-                        pm.Group!.Users.Any(u => u.Id == currentUserId)
-                    ))
-                .Select(pm => pm.ProjectId)
-                .Distinct()
-                .ToHashSetAsync();
-
-            foreach (var projectId in projectIds)
-            {
-                userProjectAdminStatus[projectId] = adminProjectIds.Contains(projectId);
-            }
-        }
-
-        var authorizedProjectIds = new List<long>();
-        foreach (var projectId in projectIds ?? [])
-        {
-            if (isSysAdmin || isOrgAdmin || userProjectAdminStatus.GetValueOrDefault(projectId, false))
-            {
-                authorizedProjectIds.Add(projectId);
-                continue;
-            }
-
-            var hasPermission = await _projectRolePermissionService.PermissionInProject(
-                currentUserId, projectId, "read", "class");
-
-            if (hasPermission)
-                authorizedProjectIds.Add(projectId);
-        }
+        var authorizedProjectIds = await GetAuthorizedProjectIdsAsync(
+            currentUserId, projectIds ?? [], isSysAdmin, isOrgAdmin);
 
         if (projectIds != null && authorizedProjectIds.Count == 0)
         {
@@ -141,7 +113,107 @@ public class ClassBusiness : IClassBusiness
 
         var orderedQuery = query.OrderBy(c => c.Id);
 
+        if (!includeProperties)
+        {
+            // Projected in SQL so the properties column is never read from the database.
+            return await orderedQuery
+                .Select(c => new ClassResponseDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Uuid = c.Uuid,
+                    Properties = null,
+                    ProjectId = c.ProjectId,
+                    OrganizationId = c.OrganizationId,
+                    LastUpdatedAt = c.LastUpdatedAt,
+                    LastUpdatedBy = c.LastUpdatedBy,
+                    IsArchived = c.IsArchived
+                })
+                .ToPaginatedAsync(paginatedRequestDto);
+        }
+
         return await orderedQuery.Select(c => ClassToResponse(c)).ToPaginatedAsync(paginatedRequestDto);
+    }
+
+    /// <summary>
+    ///     Filters the requested projects down to those in which the user may read classes
+    /// </summary>
+    /// <param name="currentUserId">The ID of the user</param>
+    /// <param name="projectIds">The requested project IDs</param>
+    /// <param name="isSysAdmin">Flag indicating whether you are a system admin</param>
+    /// <param name="isOrgAdmin">Flag indicating whether you are an organization admin</param>
+    /// <returns>The project IDs the user is allowed to read classes from</returns>
+    private async Task<List<long>> GetAuthorizedProjectIdsAsync(
+        long currentUserId, long[] projectIds, bool isSysAdmin, bool isOrgAdmin)
+    {
+        // Sys/org admins read every project, so no per-project lookups are needed.
+        if (isSysAdmin || isOrgAdmin)
+            return projectIds.ToList();
+
+        var adminProjectIds = new HashSet<long>();
+        if (projectIds.Length > 0)
+        {
+            adminProjectIds = await _context.ProjectMembers
+                .Where(pm =>
+                    pm.IsProjectAdmin &&
+                    projectIds.Contains(pm.ProjectId) &&
+                    (
+                        (pm.UserId != null && pm.UserId == currentUserId) ||
+                        pm.Group!.Users.Any(u => u.Id == currentUserId)
+                    ))
+                .Select(pm => pm.ProjectId)
+                .Distinct()
+                .ToHashSetAsync();
+        }
+
+        var authorizedProjectIds = new List<long>();
+        foreach (var projectId in projectIds)
+        {
+            if (adminProjectIds.Contains(projectId) ||
+                await _projectRolePermissionService.PermissionInProject(currentUserId, projectId, "read", "class"))
+            {
+                authorizedProjectIds.Add(projectId);
+            }
+        }
+
+        return authorizedProjectIds;
+    }
+
+    /// <summary>
+    ///     Retrieves the distinct names of the classes visible to the user, without any other class data
+    /// </summary>
+    /// <param name="currentUserId">The ID of the user</param>
+    /// <param name="organizationId">The ID of the organization to which the classes belong</param>
+    /// <param name="projectIds">(optional) The ID(s) of the project(s) to include classes from</param>
+    /// <param name="hideArchived">Flag indicating whether to hide archived classes</param>
+    /// <param name="isSysAdmin">Flag indicating whether you are a system admin</param>
+    /// <param name="isOrgAdmin">Flag indicating whether you are an organization admin</param>
+    /// <returns>The distinct class names in alphabetical order</returns>
+    public async Task<List<string>> GetClassNames(
+        long currentUserId,
+        long organizationId,
+        long[]? projectIds,
+        bool hideArchived = true,
+        bool isSysAdmin = false,
+        bool isOrgAdmin = false)
+    {
+        var authorizedProjectIds = await GetAuthorizedProjectIdsAsync(
+            currentUserId, projectIds ?? [], isSysAdmin, isOrgAdmin);
+
+        if (projectIds != null && authorizedProjectIds.Count == 0)
+            return [];
+
+        var query = _context.Classes.Where(c => c.OrganizationId == organizationId);
+
+        query = projectIds is { Length: > 0 }
+            ? query.Where(c => !c.ProjectId.HasValue || authorizedProjectIds.Contains(c.ProjectId.Value))
+            : query.Where(c => c.ProjectId == null);
+
+        if (hideArchived)
+            query = query.Where(c => !c.IsArchived);
+
+        return await query.Select(c => c.Name).Distinct().OrderBy(name => name).ToListAsync();
     }
 
     /// <summary>
@@ -242,6 +314,9 @@ public class ClassBusiness : IClassBusiness
                 DataSourceId = null,
                 Properties = JsonSerializer.Serialize(new { newClass.Name })
             });
+
+        // external event system message
+        await PublishClassMessage("create", currentUserId, newClass);
 
         return new ClassResponseDto
         {
@@ -350,6 +425,9 @@ public class ClassBusiness : IClassBusiness
         };
         await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, result.Count);
 
+        // external event system messages: one per class
+        await PublishClassMessages("create", currentUserId, result);
+
         return result;
     }
 
@@ -406,6 +484,8 @@ public class ClassBusiness : IClassBusiness
                 DataSourceId = null,
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
+
+        await PublishClassMessage("update", currentUserId, returnedClass);
 
         return new ClassResponseDto
         {
@@ -474,6 +554,9 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { deletedName })
             }
         );
+
+        // remove this class downstream
+        await PublishClassMessage("delete", currentUserId, returnedClass);
 
         return true;
     }
@@ -552,6 +635,9 @@ public class ClassBusiness : IClassBusiness
                 DataSourceId = null,
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             });
+
+        // Remove the class downstream on archive
+        await PublishClassMessage("delete", currentUserId, returnedClass);
 
         return true;
     }
@@ -632,6 +718,9 @@ public class ClassBusiness : IClassBusiness
                 Properties = JsonSerializer.Serialize(new { returnedClass.Name })
             }
         );
+        
+        // Store the class downstream again when unarchived
+        await PublishClassMessage("create", currentUserId, returnedClass);
 
         return true;
     }
@@ -808,5 +897,51 @@ public class ClassBusiness : IClassBusiness
             LastUpdatedBy = c.LastUpdatedBy,
             IsArchived = c.IsArchived
         };
+    }
+
+    /// <summary>
+    ///     Publishes a <see cref="ClassMessage"/> for a created, updated, or deleted class.
+    /// </summary>
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="c">The class the operation was performed on.</param>
+    private Task PublishClassMessage(string operation, long currentUserId, Class c)
+    {
+        return PublishClassMessages(operation, currentUserId, [ClassToResponse(c)]);
+    }
+
+    /// <summary>
+    ///     Publishes one <see cref="ClassMessage"/> per class. Failures are logged rather than
+    ///     propagated so they never fail the class operation.
+    /// </summary>
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="classes">The classes the operation was performed on.</param>
+    private async Task PublishClassMessages(string operation, long currentUserId,
+        IReadOnlyCollection<ClassResponseDto> classes)
+    {
+        foreach (var c in classes)
+        {
+            try
+            {
+                await _messageBus.PublishAsync(new ClassMessage
+                {
+                    Operation = operation,
+                    ClassId = c.Id,
+                    OrganizationId = c.OrganizationId,
+                    ProjectId = c.ProjectId,
+                    UserId = currentUserId,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Properties = c.Properties,
+                    Uuid = c.Uuid
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Failed to publish class {Operation} event for class {ClassId}",
+                    operation, c.Id);
+            }
+        }
     }
 }

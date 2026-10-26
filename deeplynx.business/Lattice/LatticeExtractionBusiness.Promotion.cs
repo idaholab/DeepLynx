@@ -532,6 +532,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             .Select(g => new Class
             {
                 Name = g.Key,
+                Properties = g.First().Properties,
                 OrganizationId = organizationId,
                 ProjectId = projectId,
                 IsArchived = false,
@@ -558,13 +559,15 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
 
     /// <summary>
     ///     Promotes extraction records into deeplynx.records.
-    ///     Records already matched to a KG entity (deeplynx_record_id set) are linked rather than re-created.
-    ///     When SourceRecordId is available, it is injected into the promoted record's Properties JSONB
-    ///     as "originId" for provenance tracking. This value is authoritative and overwrites any
-    ///     LLM-produced "originId" key.
-    ///     Returns a map of ExtractionRecord.Id → deeplynx Record id, and the count of newly created records.
+    ///     Records already matched to a KG entity (deeplynx_record_id set) are linked rather than re-created;
+    ///     their Properties are left untouched since they predate this extraction.
+    ///     Newly created records have their Properties JSONB stamped with "extractionId" (the extraction
+    ///     that created them) and, when SourceRecordId is available, "originId" for provenance tracking.
+    ///     These values are authoritative and overwrite any LLM-produced keys of the same name.
+    ///     Returns a map of ExtractionRecord.Id → deeplynx Record id, the set of promoted ids that were
+    ///     newly created, and the count of newly created records.
     /// </summary>
-    private async Task<(Dictionary<long, long> RecordIdMap, int NewRecordCount, List<RecordTagLinkDto> RecordTagLinks)> PromoteRecords(
+    private async Task<(Dictionary<long, long> RecordIdMap, HashSet<long> NewlyCreatedPromotedIds, int NewRecordCount, List<RecordTagLinkDto> RecordTagLinks)> PromoteRecords(
         List<ExtractionRecord> stagingRecords,
         HashSet<long> selectedRecordIds,
         Dictionary<long, long?> classIdMap,
@@ -588,15 +591,16 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             {
                 classIdMap.TryGetValue(sr.ExtractionClassId, out var resolvedClassId);
 
-                // Inject originId into Properties for provenance tracking.
-                // Parse the LLM-produced attributes into a mutable object, set originId
-                // (overwriting any LLM-produced value — ours is authoritative), then serialize back.
+                // Inject originId and extractionId into Properties for provenance tracking.
+                // Parse the LLM-produced attributes into a mutable object, set the provenance keys 
+                // (overwriting any LLM-produced values — ours are authoritative), then serialize back.
                 var sProperties = sr.Attributes;
+                var jsonObj = string.IsNullOrWhiteSpace(sProperties)
+                    ? []
+                    : JsonNode.Parse(sProperties)?.AsObject() ?? [];
+
                 if (sr.SourceRecordId.HasValue)
                 {
-                    var jsonObj = string.IsNullOrWhiteSpace(sProperties)
-                        ? []
-                        : JsonNode.Parse(sProperties)?.AsObject() ?? [];
                     jsonObj["originId"] = sr.SourceRecordId.Value;
                     var tagsNode = jsonObj["tags"];
                     if (tagsNode is JsonArray tagsArray)
@@ -614,10 +618,10 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                         }
                         jsonObj.Remove("tags");
                     }
-
-                    sProperties = jsonObj.ToJsonString();
                 }
-                sProperties ??= "{}";
+
+                jsonObj["extractionId"] = extractionId;
+                sProperties = jsonObj.ToJsonString();
 
                 return (sr, new Record
                 {
@@ -674,7 +678,12 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             .Where(r => r.PromotedId.HasValue)
             .ToDictionary(r => r.Id, r => r.PromotedId!.Value);
 
-        return (recordIdMap, toCreate.Count, recordTagLinks);
+        var newlyCreatedPromotedIds = toCreate
+            .Where(sr => sr.PromotedId.HasValue)
+            .Select(sr => sr.PromotedId!.Value)
+            .ToHashSet();
+
+        return (recordIdMap, newlyCreatedPromotedIds, toCreate.Count, recordTagLinks);
     }
 
     /// <summary>
@@ -736,6 +745,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 return new Relationship
                 {
                     Name = first.Name,
+                    Properties = first.Properties,
                     OriginId = originClassId,
                     DestinationId = destClassId,
                     OrganizationId = organizationId,
@@ -846,6 +856,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     OriginId = originRecordId,
                     DestinationId = destRecordId,
                     RelationshipId = relId,
+                    Properties = se.Properties,
                     DataSourceId = se.DataSourceId,
                     ProjectId = projectId,
                     OrganizationId = organizationId,

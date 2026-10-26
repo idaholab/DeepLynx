@@ -20,6 +20,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
     private const string FailureStageStaging = "staging";
     private const int RequiredOntologyClassCount = 2;
     private const int RequiredOntologyRelationshipCount = 1;
+    private const string ExtractedFromRelationshipName = "Extracted From";
     private static readonly ConcurrentDictionary<string, string> _promptTemplateCache = new();
     private static readonly string[] DefaultOntologyClassNames = { "File", "Report", "Timeseries" };
 
@@ -60,17 +61,22 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
     /// <param name="projectId">The ID of the project.</param>
     /// <param name="recordId">The ID of the document record to extract from.</param>
     /// <param name="mode">Extraction mode: "discovery" (infer schema) or "strict" (map to existing ontology).</param>
+    /// <param name="confidenceThreshold">Minimum ensemble score (0.0-1.0) a staged record/edge must meet to be kept.</param>
     /// <returns>The ID of the created Extraction record.</returns>
     public async Task<long> TriggerLatticeExtraction(
         long currentUserId,
         long organizationId,
         long projectId,
         long recordId,
-        string mode)
+        string mode,
+        double? confidenceThreshold = null)
     {
         if (mode != ExtractionMode.Strict && mode != ExtractionMode.Discovery)
             throw new InvalidOperationException(
                 $"Extraction mode must be '{ExtractionMode.Strict}' or '{ExtractionMode.Discovery}'.");
+
+        if (confidenceThreshold.HasValue && (confidenceThreshold.Value < 0.0 || confidenceThreshold.Value > 1.0))
+            throw new InvalidOperationException("Confidence threshold must be between 0.0 and 1.0.");
 
         var record = await _context.Records
                          .Where(r =>
@@ -96,6 +102,14 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             ProjectId = projectId,
             SourceRecordId = recordId
         };
+
+        if (confidenceThreshold.HasValue)
+        {
+            var extractionProperties = GetExtractionProperties(extraction.Properties);
+            extractionProperties["confidence_threshold"] = confidenceThreshold.Value;
+            extraction.Properties = extractionProperties.ToJsonString();
+        }
+
         _context.Extractions.Add(extraction);
         await _context.SaveChangesAsync();
 
@@ -290,6 +304,11 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             var mode = extraction.Mode
                        ?? throw new InvalidOperationException($"Extraction {extractionId} has no mode set.");
 
+            var confidenceThreshold = GetExtractionProperties(extraction.Properties)
+                .TryGetPropertyValue("confidence_threshold", out var thresholdNode)
+                ? thresholdNode?.GetValue<double>()
+                : null;
+
             failureStage = FailureStageValidation;
             var (dedupedRecords, dedupedEdges) = Deduplicate(dto);
 
@@ -309,9 +328,9 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             try
             {
                 var classes = await StageClasses(extraction.Id, allClassTypes, classSimilarities, organizationId, projectId);
-                var records = await StageRecords(extraction.Id, dedupedRecords, classSimilarities, ontologyPatterns, classes, organizationId, projectId, dataSourceId);
+                var records = await StageRecords(extraction.Id, dedupedRecords, classSimilarities, ontologyPatterns, classes, organizationId, projectId, dataSourceId, confidenceThreshold);
                 var relationships = await StageRelationships(extraction.Id, dedupedEdges, classSimilarities, relSimilarities, ontologyPatterns, classes, organizationId, projectId, mode);
-                var edgeCount = await StageEdges(extraction.Id, dedupedEdges, relSimilarities, ontologyPatterns, records, relationships, organizationId, projectId, dataSourceId);
+                var edgeCount = await StageEdges(extraction.Id, dedupedEdges, relSimilarities, ontologyPatterns, records, relationships, organizationId, projectId, dataSourceId, confidenceThreshold);
 
                 await transaction.CommitAsync();
 
@@ -603,11 +622,26 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 extractionId, currentUserId, now);
             var relIdMap = await PromoteRelationships(stagingRelationships, selectedRelIds, classIdMap, organizationId,
                 projectId, extractionId, currentUserId, now);
-            var (RecordIdMap, NewRecordCount, RecordTagLinks) = await PromoteRecords(stagingRecords, selectedRecordIds, classIdMap, organizationId,
+            var (RecordIdMap, NewlyCreatedPromotedIds, NewRecordCount, RecordTagLinks) = await PromoteRecords(stagingRecords, selectedRecordIds, classIdMap, organizationId,
                 projectId, extractionId, currentUserId, now);
             await PromoteEdges(stagingEdges, selectedEdgeIds, RecordIdMap, relIdMap, organizationId,
                 projectId,
                 extractionId, currentUserId, now);
+
+            if (extraction.SourceRecordId.HasValue && NewlyCreatedPromotedIds.Count > 0)
+            {
+                var sourceRecord = await _context.Records.FindAsync(extraction.SourceRecordId.Value);
+                if (sourceRecord != null)
+                {
+                    var extractedFromRelationshipId = await EnsureExtractedFromRelationship(organizationId, projectId, currentUserId, now);
+                    await CreateSourceRecordEdges(
+                        extraction.SourceRecordId.Value,
+                        NewlyCreatedPromotedIds,
+                        extractedFromRelationshipId,
+                        organizationId, projectId, extractionId,
+                        sourceRecord.DataSourceId, currentUserId, now);
+                }
+            }
 
             await deepLynxTransaction.CommitAsync();
             await latticeTransaction.CommitAsync();
@@ -874,7 +908,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 ValidationStatus = c.ValidationStatus,
                 OntologyClassId = c.OntologyClassId,
                 PromotedId = c.PromotedId,
-                Rejected = c.Rejected
+                Rejected = c.Rejected,
+                Properties = c.Properties
             }).ToList(),
             Records = records.Select(r => new StagedRecordDto
             {
@@ -902,7 +937,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 ValidationStatus = r.ValidationStatus,
                 OntologyRelationshipId = r.OntologyRelationshipId,
                 PromotedId = r.PromotedId,
-                Rejected = r.Rejected
+                Rejected = r.Rejected,
+                Properties = r.Properties
             }).ToList(),
             Edges = edges.Select(e => new StagedEdgeDto
             {
@@ -917,7 +953,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 EnsembleScore = e.EnsembleScore,
                 Frequency = e.Frequency,
                 PromotedId = e.PromotedId,
-                Rejected = e.Rejected
+                Rejected = e.Rejected, 
+                Properties = e.Properties
             }).ToList()
         };
     }
@@ -1261,6 +1298,85 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 extraction.Id,
                 stage,
                 message);
+    }
+
+    /// <summary>
+    ///     Returns the id of the project's "Extracted From" relationship, creating it if it does not
+    ///     already exist. This is a system-generated relationship (no fixed origin/destination class)
+    ///     used to link an extraction's source record to the records it newly created.
+    /// </summary>
+    private async Task<long> EnsureExtractedFromRelationship(
+        long organizationId, long projectId, long currentUserId, DateTime now)
+    {
+        var existing = await _context.Relationships
+            .Where(r => r.ProjectId == projectId && r.Name == ExtractedFromRelationshipName)
+            .Select(r => r.Id)
+            .FirstOrDefaultAsync();
+
+        if (existing != 0) return existing;
+
+        var relationship = new Relationship
+        {
+            Name = ExtractedFromRelationshipName,
+            OrganizationId = organizationId,
+            ProjectId = projectId,
+            IsArchived = false,
+            LastUpdatedAt = now,
+            LastUpdatedBy = currentUserId
+        };
+
+        _context.Relationships.Add(relationship);
+        await _context.SaveChangesAsync();
+
+        return relationship.Id;
+    }
+
+    /// <summary>
+    ///     Creates edges from an extraction's source record to each newly-created promoted record,
+    ///     using the project's "Extracted From" relationship. Records matched to an existing KG
+    ///     record are not linked because they predate this extraction.
+    /// </summary>
+    private async Task CreateSourceRecordEdges(
+        long sourceRecordId,
+        HashSet<long> newlyCreatedPromotedIds,
+        long relationshipId,
+        long organizationId, long projectId, long extractionId,
+        long dataSourceId, long currentUserId, DateTime now)
+    {
+        var newEdges = new List<Edge>();
+
+        foreach (var promotedRecordId in newlyCreatedPromotedIds)
+        {
+            if (promotedRecordId == sourceRecordId) continue;
+
+            var existingEdge = await _context.Edges.FirstOrDefaultAsync(e =>
+                e.ProjectId == projectId &&
+                e.OriginId == sourceRecordId &&
+                e.DestinationId == promotedRecordId &&
+                e.RelationshipId == relationshipId);
+
+            if (existingEdge != null) continue;
+
+            newEdges.Add(new Edge
+            {
+                OriginId = sourceRecordId,
+                DestinationId = promotedRecordId,
+                RelationshipId = relationshipId,
+                DataSourceId = dataSourceId,
+                ProjectId = projectId,
+                OrganizationId = organizationId,
+                IsArchived = false,
+                LastUpdatedAt = now,
+                LastUpdatedBy = currentUserId,
+                ExtractionId = extractionId
+            });
+        }
+
+        if (newEdges.Count > 0)
+        {
+            _context.Edges.AddRange(newEdges);
+            await _context.SaveChangesAsync();
+        }
     }
 
     private static ExtractionListItemDto ExtractionToResponse(Extraction e)

@@ -149,7 +149,8 @@ public class FileFileSystemBusinessTests : IntegrationTestBase
           _mockRelationshipBusiness.Object,
           _eventBusiness,
           _mockPermissionService.Object,
-          _mockAdminService.Object);
+          _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
 

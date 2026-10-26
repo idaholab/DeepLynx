@@ -25,6 +25,9 @@ public class StagedClassDto
     [JsonPropertyName("ontology_class_id")] public long? OntologyClassId { get; set; }
     [JsonPropertyName("promoted_id")] public long? PromotedId { get; set; }
     [JsonPropertyName("rejected")] public bool Rejected { get; set; }
+    
+    [JsonPropertyName("attributes")] public string? Properties { get; set; }
+
 }
 
 public class StagedRecordDto
@@ -60,6 +63,8 @@ public class StagedRelationshipDto
     [JsonPropertyName("ontology_relationship_id")] public long? OntologyRelationshipId { get; set; }
     [JsonPropertyName("promoted_id")] public long? PromotedId { get; set; }
     [JsonPropertyName("rejected")] public bool Rejected { get; set; }
+    [JsonPropertyName("attributes")] public string? Properties { get; set; }
+
 }
 
 public class StagedEdgeDto
@@ -79,4 +84,6 @@ public class StagedEdgeDto
     [JsonPropertyName("source_record_id")] public long? SourceRecordId { get; set; }
     [JsonPropertyName("promoted_id")] public long? PromotedId { get; set; }
     [JsonPropertyName("rejected")] public bool Rejected { get; set; }
+    [JsonPropertyName("attributes")] public string? Properties { get; set; }
+
 }
