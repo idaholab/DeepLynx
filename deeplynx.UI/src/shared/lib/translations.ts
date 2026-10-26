@@ -1067,6 +1067,10 @@ export const translations = {
       LATTICE_MERGE_CONFLICT_CONFIRM: "Merge anyway",
       LATTICE_LOCKED_EDIT_TOOLTIP:
         "This item can't be edited — it's already promoted, rejected, or matched to an existing item.",
+      LATTICE_LABELS_TITLE: "Sensitivity Labels",
+      LATTICE_NO_LABELS: "No sensitivity labels inherited from the source record.",
+      LATTICE_LABEL_REMOVED_TOAST: "Label removed.",
+      LATTICE_LABEL_UPDATE_FAILED: "Failed to update labels.",
       LATTICE_NO_PROPERTIES: "No generated properties.",
       LAST_UPDATED_LABEL: "Last updated:",
       LEFT: "left",
@@ -3589,6 +3593,10 @@ export const translations = {
       LATTICE_LOCKED_EDIT_TOOLTIP:
         "Este elemento no se puede editar: ya está promovido, rechazado o coincide con un elemento existente.",
       LATTICE_NO_PROPERTIES: "Sin propiedades.",
+      LATTICE_LABELS_TITLE: "Etiquetas de sensibilidad",
+      LATTICE_NO_LABELS: "No se heredaron etiquetas de sensibilidad del registro de origen.",
+      LATTICE_LABEL_REMOVED_TOAST: "Etiqueta eliminada.",
+      LATTICE_LABEL_UPDATE_FAILED: "Error al actualizar las etiquetas.",
       LAST_UPDATED_LABEL: "Última actualización:",
       LEFT: "restantes",
       LIMIT: "Límite",

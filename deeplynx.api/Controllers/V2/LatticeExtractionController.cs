@@ -517,7 +517,31 @@ public class LatticeExtractionController : ControllerBase
         return Ok(result);
     }
 
-
+    /// <summary>
+    ///     Remove one or more inherited sensitivity labels from a staged record.
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization.</param>
+    /// <param name="projectId">The ID of the project.</param>
+    /// <param name="extractionId">The extraction the record belongs to.</param>
+    /// <param name="recordId">The staged record to edit.</param>
+    /// <param name="request">The label ids to keep (must be a subset of the record's current labels).</param>
+    /// <returns>200 OK with the refreshed extraction staging.</returns>
+    [HttpPatch("{extractionId:long}/records/{recordId:long}/labels", Name = "api_update_extraction_record_labels")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    public async Task<IActionResult> UpdateExtractionRecordLabels(
+        long organizationId,
+        long projectId,
+        long extractionId,
+        long recordId,
+        [FromBody] UpdateExtractionRecordLabelsRequestDto request)
+    {
+        var result = await _latticeExtractionBusiness.UpdateExtractionRecordLabels(
+            extractionId,
+            projectId,
+            recordId,
+            request.LabelIds);
+        return Ok(result);
+    }
 
     /// <summary>
     ///     Replace (full overwrite) a staged edge's properties.

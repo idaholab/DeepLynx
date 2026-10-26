@@ -56,6 +56,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         long organizationId,
         long projectId,
         long dataSourceId,
+        long? sourceRecordId,
         double? confidenceThreshold = null)
     {
         var validRecords = records
@@ -81,13 +82,13 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             .Where(r => r.ProjectId == projectId && recordNames.Contains(r.Name))
             .Select(r => new { r.Id, r.Name, r.Properties })
             .ToListAsync();
-        var nameToKg = kgMatches
-            .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                g => g.Key,
-                g => g.OrderByDescending(x => x.Id).First(),
-                StringComparer.OrdinalIgnoreCase);
-
+        
+        var sourceLabelIds = sourceRecordId.HasValue ? await _context.SensitivityLabels
+            .Where(l => l.Records.
+                Any(r => r.Id == sourceRecordId.Value))
+            .Select(l => l.Id).ToListAsync() : [];
+        var sourceLabelIdsJson = SerializeLabelIds(sourceLabelIds);
+        
         var extractionRecords = new List<ExtractionRecord>();
         var stagedRecordNames = new List<string>();
         var stagedRecordClasses = new List<string>();
@@ -181,7 +182,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                         EmbeddingPlausibility = embeddingPlausibility,
                         StatisticalFrequency = statFreq,
                         StructuralConsistency = structuralConsistency,
-                        EnsembleScore = ensembleScore
+                        EnsembleScore = ensembleScore, 
+                        LabelIds = sourceLabelIdsJson
                     });
 
                     stagedRecordNames.Add(recordName);
@@ -226,7 +228,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     EmbeddingPlausibility = embeddingPlausibility,
                     StatisticalFrequency = statFreq,
                     StructuralConsistency = structuralConsistency,
-                    EnsembleScore = ensembleScore
+                    EnsembleScore = ensembleScore,
+                    LabelIds = sourceLabelIdsJson
                 });
 
                 stagedRecordNames.Add(recordName);
