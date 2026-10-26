@@ -13,6 +13,7 @@ import {
 } from "@heroicons/react/24/outline";
 import React, { useRef, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   downloadFile,
   getStorageType,
@@ -21,11 +22,12 @@ import {
 import { getRecord } from "@/shared/api/recordServices";
 import { useLanguage } from "@/core/providers/Language";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+import { paths } from "@/core/router/paths";
 import axios from "axios";
 import toast from "react-hot-toast";
 import CopyToClipboardButton from "@/shared/components/CopyToClipboardButton";
 
-interface PropertyRow {
+export interface PropertyRow {
   label: string;
   value: React.ReactNode;
   editable?: boolean;
@@ -61,6 +63,75 @@ export function uriPermission(uri?: string | null, fileTransfers?: boolean): "do
   if (isUrl(uri)) return "redirect";
   if (fileTransfers) return "download";
   return "downloadBlocked";
+}
+
+/** @returns a flattened/nested set of PropertyRows built from an arbitrary properties object (e.g. a record's or class's `properties` jsonb column). */
+export function parseNestedProperties(
+  obj: JSON,
+  organizationId: number | null,
+  projectId: number,
+  viewRecordLabel: string,
+): PropertyRow[] {
+  if (!obj || typeof obj !== "object") {
+    return [];
+  }
+
+  const originId = (obj as unknown as Record<string, unknown>).originId;
+
+  return Object.entries(obj).map(([key, value]) => {
+    const label = key
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+
+    const isNestedObject =
+      value !== null && typeof value === "object" && !Array.isArray(value);
+
+    if (isNestedObject) {
+      return {
+        label,
+        value: "",
+        isNested: true,
+        nestedRows: parseNestedProperties(value, organizationId, projectId, viewRecordLabel),
+      };
+    } else {
+      const displayValue = Array.isArray(value)
+        ? JSON.stringify(value)
+        : String(value);
+
+      if (
+        key.toLowerCase() === "source_page" &&
+        (typeof originId === "number" || typeof originId === "string") &&
+        originId !== ""
+      ) {
+        return {
+          label,
+          value: (
+            <span className="inline-flex items-center gap-2">
+              <span>{displayValue}</span>
+              <Link
+                href={paths.record({
+                  orgId: organizationId ?? "",
+                  projectId,
+                  recordId: originId,
+                })}
+                className="text-blue-600 underline hover:text-blue-800 text-sm whitespace-nowrap"
+              >
+                {viewRecordLabel}
+              </Link>
+            </span>
+          ),
+          isNested: false,
+        };
+      }
+
+      return {
+        label,
+        value: displayValue,
+        isNested: false,
+      };
+    }
+  });
 }
 
 interface PropertyTableProps {
