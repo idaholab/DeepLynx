@@ -645,6 +645,10 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     LastUpdatedAt = now,
                     LastUpdatedBy = currentUserId,
                     ExtractionId = extractionId,
+                    Labels = labelIdsByRecord[sr.Id]
+                                            .Where(labelsById.ContainsKey)
+                                            .Select(id => labelsById[id])
+                                            .ToList()
                 });
             }).ToList();
 
