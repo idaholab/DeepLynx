@@ -133,7 +133,10 @@ function buildOpenSearchFilters({
     return null;
   }
 
-  const resolveIds = (names: string[], options: Array<{ id: number; name: string }>) => {
+  const resolveIds = (
+    names: string[],
+    options: Array<{ id: number; name: string }>,
+  ) => {
     const ids: number[] = [];
     for (const name of names) {
       const matches = options.filter((option) => option.name === name);
@@ -466,7 +469,9 @@ export default function DataCatalogClient({
             );
             result = {
               ...searchResult.results,
-              items: searchResult.results.items.map(mapSearchRecordToQueryRecord),
+              items: searchResult.results.items.map(
+                mapSearchRecordToQueryRecord,
+              ),
             };
           } catch (searchError) {
             console.warn(
@@ -1067,6 +1072,11 @@ export default function DataCatalogClient({
     setTagFacetQuery("");
   }, []);
 
+  const clearAllSearchCriteria = useCallback(() => {
+    clearAllFilters();
+    clearFacetFilters();
+  }, [clearAllFilters, clearFacetFilters]);
+
   // Clamp currentPage if totalPages shrinks below it (edge case when filters
   // reduce the result set to fewer pages than the user was on).
   useEffect(() => {
@@ -1272,6 +1282,15 @@ export default function DataCatalogClient({
                   <p className="max-w-md text-sm text-base-content/60">
                     {t.translations.NO_RECORDS}
                   </p>
+                  {(activeFilters.length > 0 || activeFacetCount > 0) && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary mt-4"
+                      onClick={clearAllSearchCriteria}
+                    >
+                      {t.translations.CLEAR_SEARCH}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="divide-y divide-base-200">

@@ -7,6 +7,8 @@ export interface StagedClassDTO {
   ontology_class_id: number | null;
   promoted_id: number | null;
   rejected: boolean;
+  /** Free-form JSON object (as a string) describing this staged class's properties. Full-replace on edit. */
+  properties: string | null;
 }
 
 export interface StagedRecordDTO {
@@ -26,13 +28,15 @@ export interface StagedRecordDTO {
 export interface StagedRelationshipDTO {
   id: number;
   name: string;
+  origin_class_id: number;
+  destination_class_id: number;
   origin_class_name: string | null;
   destination_class_name: string | null;
   validation_status: string | null;
   ontology_relationship_id: number | null;
   promoted_id: number | null;
   rejected: boolean;
-
+  properties: string | null;
 }
 
 export interface StagedEdgeDTO {
@@ -47,6 +51,8 @@ export interface StagedEdgeDTO {
   rejected: boolean;
   origin_record_id: number | null;
   destination_record_id: number | null;
+  extraction_relationship_id: number | null;
+  properties: string | null;
 }
 
 export interface ExtractionListItemDTO {
@@ -106,4 +112,22 @@ export interface RejectExtractionRequestDto {
   edge_ids: number[];
   reject_by_status: string[] | null;
   reject_all_remaining: boolean | null;
+}
+
+/** Body for the rename-staged-item endpoints (classes, relationships, records). */
+export interface RenameExtractionItemRequestDTO {
+  new_name: string;
+  /**
+   * Classes/relationships only: when a rename collides with an existing project class/relationship
+   * (by name, or by name + origin/destination class for relationships), the API responds 409 unless
+   * this is set to true, in which case the staged item is merged into the existing match instead.
+   * Records have no collision concept — this is ignored for record renames.
+   */
+  confirm_merge: boolean;
+}
+
+/** Body for the update-staged-item-properties endpoints (classes, relationships, records, edges). */
+export interface UpdateExtractionItemPropertiesRequestDTO {
+  /** A JSON object, serialized as a string. Full-replace semantics — overwrites whatever was there before. */
+  properties: string | null;
 }
