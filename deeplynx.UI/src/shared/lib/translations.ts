@@ -1649,6 +1649,7 @@ export const translations = {
       REFRESH: "Refresh",
       RUNNING: "Running",
       RECENT_ACTIVITY: "Recent Activity",
+      RECENT_SEARCHES: "Recent searches",
       RECENTLY_ADDED_RECORDS: "Recently Added Records",
       RECOMMENDED: "Recommended",
       RECOMMENDED_PNG_WITH_TRANSPARENT_BACKGROUND:
@@ -4191,6 +4192,7 @@ export const translations = {
       READY: "Listo",
       READ: "leer",
       RECENT_ACTIVITY: "Actividad reciente",
+      RECENT_SEARCHES: "Búsquedas recientes",
       RECENTLY_ADDED_RECORDS: "Registros añadidos recientemente",
       RECOMMENDED: "Recomendado",
       RECOMMENDED_PNG_WITH_TRANSPARENT_BACKGROUND:
