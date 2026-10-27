@@ -1,5 +1,7 @@
 # DeepLynx Nexus
 
+https://github.inl.gov/Digital-Engineering/Nexus/assets/638/d42351a3-34d1-4711-82e7-d4ca56ca7345
+
 ## Feature Requests and Bug Reporting
 
 - INL Users & Developers: Please use INL's Jira instance to submit both new feature requests and to report bugs

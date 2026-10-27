@@ -9,13 +9,15 @@ public interface ISensitivityLabelService
         long userId,
         long organizationId,
         long projectIds,
-        string action);
+        string action,
+        CancellationToken cancellationToken = default);
 
     Task<List<long>> GetAuthorizedSensitivityLabels(
         long userId,
         long organizationId,
         long[] projectIds,
-        string action);
+        string action,
+        CancellationToken cancellationToken = default);
 
     Task<bool> IsSensitivityLabelRequired(
         long organizationId,

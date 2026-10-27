@@ -21,6 +21,9 @@ public interface IQueryBusiness
         long organizationId, long[] projectIds, PaginatedRequestDto paginated, string? textSearch, bool isSysAdmin = false,
         bool isOrgAdmin = false);
 
+    Task<QueryRecordCountResponseDto> QueryBuilderCount(long currentUserId, CustomQueryDtos.CustomQueryRequestDto[] request,
+        long organizationId, long[] projectIds, string? textSearch = null, bool isSysAdmin = false, bool isOrgAdmin = false);
+
     Task<IEnumerable<QueryRecordViewResponseDto>> GetRecentlyAddedRecords(long currentUserId, long organizationId,
         long[] projectId, bool isSysAdmin = false, bool isOrgAdmin = false, bool isProjectAdmin = false);
 

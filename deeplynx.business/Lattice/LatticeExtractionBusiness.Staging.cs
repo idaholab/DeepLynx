@@ -55,7 +55,9 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         Dictionary<string, long> classTypeToId,
         long organizationId,
         long projectId,
-        long dataSourceId)
+        long dataSourceId,
+        long? sourceRecordId,
+        double? confidenceThreshold = null)
     {
         var validRecords = records
             .Where(record =>
@@ -80,16 +82,17 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             .Where(r => r.ProjectId == projectId && recordNames.Contains(r.Name))
             .Select(r => new { r.Id, r.Name, r.Properties })
             .ToListAsync();
-        var nameToKg = kgMatches
-            .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                g => g.Key,
-                g => g.OrderByDescending(x => x.Id).First(),
-                StringComparer.OrdinalIgnoreCase);
-
+        
+        var sourceLabelIds = sourceRecordId.HasValue ? await _context.SensitivityLabels
+            .Where(l => l.Records.
+                Any(r => r.Id == sourceRecordId.Value))
+            .Select(l => l.Id).ToListAsync() : [];
+        var sourceLabelIdsJson = SerializeLabelIds(sourceLabelIds);
+        
         var extractionRecords = new List<ExtractionRecord>();
         var stagedRecordNames = new List<string>();
         var stagedRecordClasses = new List<string>();
+        var filteredByThresholdCount = 0;
 
         foreach (var record in validRecords)
         {
@@ -105,9 +108,6 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     extractionId);
                 continue;
             }
-
-            stagedRecordNames.Add(recordName);
-            stagedRecordClasses.Add(classType);
 
             classSimilarities.TryGetValue(classType, out var classMatch);
             var normalizedClassName = classMatch?.OntologyEntityName;
@@ -153,12 +153,22 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
 
                     var embeddingPlausibility = classMatch?.Score ?? 0.0;
                     var statFreq = maxFrequency > 0 ? (double)record.Frequency / maxFrequency : 0.0;
+                    var ensembleScore = CalculateEnsembleScore(record.Confidence, embeddingPlausibility, statFreq, structuralConsistency);
+
+                    matchedKgRecord = true;
+
+                    if (confidenceThreshold.HasValue && ensembleScore < confidenceThreshold.Value)
+                    {
+                        filteredByThresholdCount++;
+                        break;
+                    }
 
                     extractionRecords.Add(new ExtractionRecord
                     {
                         ExtractionId = extractionId,
                         ExtractionClassId = extractionClassId,
                         Name = kgRecord?.Name ?? recordName,
+                        Description = record.Description,
                         Attributes = record.Attributes?.ToJsonString(),
                         OrganizationId = organizationId,
                         ProjectId = projectId,
@@ -173,11 +183,12 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                         EmbeddingPlausibility = embeddingPlausibility,
                         StatisticalFrequency = statFreq,
                         StructuralConsistency = structuralConsistency,
-                        EnsembleScore = CalculateEnsembleScore(
-                            record.Confidence, embeddingPlausibility, statFreq, structuralConsistency)
+                        EnsembleScore = ensembleScore, 
+                        LabelIds = sourceLabelIdsJson
                     });
 
-                    matchedKgRecord = true;
+                    stagedRecordNames.Add(recordName);
+                    stagedRecordClasses.Add(classType);
                     break;
                 }
             }
@@ -191,12 +202,20 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     : 0.0;
                 var embeddingPlausibility = classMatch?.Score ?? 0.0;
                 var statFreq = maxFrequency > 0 ? (double)record.Frequency / maxFrequency : 0.0;
+                var ensembleScore = CalculateEnsembleScore(record.Confidence, embeddingPlausibility, statFreq, structuralConsistency);
+
+                if (confidenceThreshold.HasValue && ensembleScore < confidenceThreshold.Value)
+                {
+                    filteredByThresholdCount++;
+                    continue;
+                }
 
                 extractionRecords.Add(new ExtractionRecord
                 {
                     ExtractionId = extractionId,
                     ExtractionClassId = extractionClassId,
                     Name = recordName,
+                    Description = record.Description,
                     Attributes = record.Attributes?.ToJsonString(),
                     OrganizationId = organizationId,
                     ProjectId = projectId,
@@ -211,10 +230,21 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     EmbeddingPlausibility = embeddingPlausibility,
                     StatisticalFrequency = statFreq,
                     StructuralConsistency = structuralConsistency,
-                    EnsembleScore = CalculateEnsembleScore(record.Confidence, embeddingPlausibility, statFreq, structuralConsistency)
+                    EnsembleScore = ensembleScore,
+                    LabelIds = sourceLabelIdsJson
                 });
+
+                stagedRecordNames.Add(recordName);
+                stagedRecordClasses.Add(classType);
             }
         }
+
+        if (filteredByThresholdCount > 0)
+            _logger.LogWarning(
+                "Filtered {FilteredCount} Lattice records below confidence threshold {Threshold} for extraction {ExtractionId}",
+                filteredByThresholdCount,
+                confidenceThreshold,
+                extractionId);
 
         _latticeContext.ExtractionRecords.AddRange(extractionRecords);
         await _latticeContext.SaveChangesAsync();
@@ -476,7 +506,8 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         Dictionary<string, long> relationshipKeyToId,
         long organizationId,
         long projectId,
-        long dataSourceId)
+        long dataSourceId,
+        double? confidenceThreshold = null)
     {
         if (!edges.Any()) return 0;
 
@@ -487,6 +518,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             .ToDictionaryAsync(r => r.Id, r => r.ValidationStatus);
 
         var extractionEdges = new List<ExtractionEdge>();
+        var filteredByThresholdCount = 0;
         foreach (var edge in edges)
         {
             // Skip edges whose subject or object wasn't staged as a record — this can happen when
@@ -504,6 +536,13 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             var embeddingPlausibility = relMatch?.Score ?? 0.0;
             var statFreq = maxFrequency > 0 ? (double)edge.Frequency / maxFrequency : 0.0;
             var structuralConsistency = validationStatus == ExtractionValidationStatus.Valid ? 1.0 : 0.0;
+            var ensembleScore = CalculateEnsembleScore(edge.Confidence, embeddingPlausibility, statFreq, structuralConsistency);
+
+            if (confidenceThreshold.HasValue && ensembleScore < confidenceThreshold.Value)
+            {
+                filteredByThresholdCount++;
+                continue;
+            }
 
             extractionEdges.Add(new ExtractionEdge
             {
@@ -521,10 +560,16 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 EmbeddingPlausibility = embeddingPlausibility,
                 StatisticalFrequency = statFreq,
                 StructuralConsistency = structuralConsistency,
-                EnsembleScore = CalculateEnsembleScore(
-                    edge.Confidence, embeddingPlausibility, statFreq, structuralConsistency)
+                EnsembleScore = ensembleScore
             });
         }
+
+        if (filteredByThresholdCount > 0)
+            _logger.LogWarning(
+                "Filtered {FilteredCount} Lattice edges below confidence threshold {Threshold} for extraction {ExtractionId}",
+                filteredByThresholdCount,
+                confidenceThreshold,
+                extractionId);
 
         _latticeContext.ExtractionEdges.AddRange(extractionEdges);
         await _latticeContext.SaveChangesAsync();

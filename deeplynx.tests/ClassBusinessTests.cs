@@ -6,6 +6,7 @@ using deeplynx.helpers.BigData;
 using deeplynx.helpers.Cache;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -31,13 +32,13 @@ public class ClassBusinessTests : IntegrationTestBase
     private IAdminService _adminService = null!;
     private IProjectRolePermissionService _permissionService = null!;
     private Mock<IObjectStorageBusiness> _objectStorageBusiness = null!;
-    private Mock<IOrganizationBusiness> _organizationBusiness = null!;
     private Mock<IFileBusinessFactory> _mockFileBusinessFactory = null!;
     private ProjectBusiness _projectBusiness = null!;
     private Mock<IRecordBusiness> _recordBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private Mock<IRoleBusiness> _roleBusiness = null!;
     private Mock<IBulkCopyUpsertExecutor> _bulkCopyUpsertExecutor = null!;
+    private Mock<IMessagePublisher> _mockMessageBus = null!;
 
     public long cid1; // class IDs
     public long cid2;
@@ -81,12 +82,13 @@ public class ClassBusinessTests : IntegrationTestBase
         _permissionService = new ProjectRolePermissionService(Context, _projectServiceLogger.Object);
         _adminService = new AdminService(Context, _adminServiceLogger.Object);
         _roleBusiness = new Mock<IRoleBusiness>();
-        _organizationBusiness = new Mock<IOrganizationBusiness>();
         _mockFileBusinessFactory = new Mock<IFileBusinessFactory>();
 
+        _mockMessageBus = new Mock<IMessagePublisher>();
         _classBusiness = new ClassBusiness(
             Context, _recordBusiness.Object,
-            _relationshipBusiness.Object, _eventBusiness, _permissionService, _adminService);
+            _relationshipBusiness.Object, _eventBusiness, _permissionService, _adminService,
+            _mockMessageBus.Object);
 
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
 
@@ -94,7 +96,8 @@ public class ClassBusinessTests : IntegrationTestBase
         _projectBusiness = new ProjectBusiness(
             Context, _mockLogger.Object,
             _classBusiness, _roleBusiness.Object, _dataSourceBusiness.Object,
-            _objectStorageBusiness.Object, _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object);
+            _objectStorageBusiness.Object, _eventBusiness, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            new UserBusiness(Context));
     }
 
     protected override async Task SeedTestDataAsync()
@@ -494,6 +497,80 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task CreateClass_PublishesCreateMessage()
+    {
+        // Arrange
+        var dto = new CreateClassRequestDto { Name = "Event Class", Description = "Event Description" };
+
+        // Act
+        var result = await _classBusiness.CreateClass(uid, oid, pid, dto);
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<ClassMessage>(e =>
+                e.Operation == "create" &&
+                e.ClassId == result.Id &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid &&
+                e.Name == "Event Class" &&
+                e.Description == "Event Description"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task BulkCreateClasses_PublishesOneMessagePerClass()
+    {
+        // Arrange
+        var bulkDto = new List<CreateClassRequestDto>
+        {
+            new() { Name = "Bulk Event 1" },
+            new() { Name = "Bulk Event 2" },
+            new() { Name = "Bulk Event 3" }
+        };
+
+        // Act
+        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
+
+        // Assert
+        Assert.Equal(3, result.Count);
+        foreach (var c in result)
+        {
+            _mockMessageBus.Verify(m => m.PublishAsync(
+                It.Is<ClassMessage>(e =>
+                    e.Operation == "create" &&
+                    e.ClassId == c.Id &&
+                    e.OrganizationId == oid &&
+                    e.ProjectId == pid &&
+                    e.UserId == uid &&
+                    e.Name == c.Name),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(3));
+    }
+
+    [Fact]
+    public async Task BulkCreateClasses_OnePublishFails_StillPublishesTheRest()
+    {
+        // Arrange
+        _mockMessageBus
+            .SetupSequence(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"))
+            .Returns(Task.CompletedTask);
+        var bulkDto = new List<CreateClassRequestDto> { new() { Name = "Partial 1" }, new() { Name = "Partial 2" } };
+
+        // Act
+        var result = await _classBusiness.BulkCreateClasses(uid, oid, pid, bulkDto);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
     public async Task CreateClass_Fails_IfDuplicateName()
     {
         // Arrange - Try to create duplicate of seeded class1
@@ -552,7 +629,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClasses_NonExistentProjectIds_ReturnsEmptyList()
     {
         // Act
-        var result = await _classBusiness.GetAllClasses(uid, oid, [999, 998], true, true);
+        var result = await _classBusiness.GetAllClasses(uid, oid, [long.MaxValue - 1, long.MaxValue - 2], true, true);
 
         // Assert
         Assert.Single(result);
@@ -601,7 +678,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClasses_NoProjectIds_ReturnsEmptyList_WhenUnauthorized()
     {
         // Act - passing a project ID array with no authorized projects
-        var result = await _classBusiness.GetAllClasses(uid, oid, [999], false, false, false);
+        var result = await _classBusiness.GetAllClasses(uid, oid, [long.MaxValue - 1], false, false, false);
 
         // Assert - old method returns a plain empty list, not a wrapper object
         Assert.NotNull(result);
@@ -665,7 +742,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClassesPaginated_NonExistentProjectIds_ReturnsEmptyList()
     {
         // Act
-        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [999, 998], DefaultPagination(), true, true);
+        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [long.MaxValue - 1, long.MaxValue - 2], DefaultPagination(), true, true);
 
         // Assert
         Assert.Single(result.Items);
@@ -712,6 +789,72 @@ public class ClassBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task GetAllClassesPaginated_IncludePropertiesFalse_OmitsPropertiesAndKeepsEverythingElse()
+    {
+        var withProps = await Context.Classes.FindAsync(cid1);
+        withProps!.Properties = "{\"color\": \"red\"}";
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var full = await _classBusiness.GetAllClassesPaginated(uid, oid, [pid], DefaultPagination(), true, true);
+        var slim = await _classBusiness.GetAllClassesPaginated(
+            uid, oid, [pid], DefaultPagination(), true, true, includeProperties: false);
+
+        Assert.Contains(full.Items, c => c.Properties != null);
+        Assert.All(slim.Items, c => Assert.Null(c.Properties));
+        Assert.Equal(full.TotalCount, slim.TotalCount);
+        Assert.Equal(full.Items.Select(c => c.Id), slim.Items.Select(c => c.Id));
+        Assert.Equal(full.Items.Select(c => c.Name), slim.Items.Select(c => c.Name));
+        Assert.Equal(full.Items.Select(c => c.Uuid), slim.Items.Select(c => c.Uuid));
+    }
+
+    [Fact]
+    public async Task GetClassNames_ReturnsDistinctSortedNames_IncludingOrgLevelClasses()
+    {
+        // pid holds Class 1 and 5 (Class 2 is archived, Class 3 is deleted by the fixture);
+        // an org-level class repeats the name "Class 5"
+        var names = await _classBusiness.GetClassNames(uid, oid, [pid], true, true);
+
+        Assert.Equal(["Class 1", "Class 5"], names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_HideArchivedFalse_IncludesArchivedClasses()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, [pid], false, true);
+
+        Assert.Contains("Class 2", names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_MatchesNamesFromPaginatedList()
+    {
+        long[] projects = [pid, pid2];
+
+        var names = await _classBusiness.GetClassNames(uid, oid, projects, true, true);
+        var list = await _classBusiness.GetAllClassesPaginated(
+            uid, oid, projects, DefaultPagination(pageSize: -1), true, true, includeProperties: false);
+
+        Assert.Equal(list.Items.Select(c => c.Name).Distinct().OrderBy(n => n), names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_NoProjects_ReturnsOnlyOrgLevelClassNames()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, null, true, true);
+
+        Assert.Equal(["Class 5"], names);
+    }
+
+    [Fact]
+    public async Task GetClassNames_NoAuthorizedProjects_ReturnsEmpty()
+    {
+        var names = await _classBusiness.GetClassNames(uid, oid, [long.MaxValue - 1], true, false, false);
+
+        Assert.Empty(names);
+    }
+
+    [Fact]
     public async Task GetAllClassesPaginated_Paginates_Correctly()
     {
         // Arrange - pid has class1, class3, class5 unarchived (3 total)
@@ -738,7 +881,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public async Task GetAllClassesPaginated_NoAuthorizedProjects_ReturnsEmptyPaginatedResponse()
     {
         // Act
-        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [999], DefaultPagination(), false, false, false);
+        var result = await _classBusiness.GetAllClassesPaginated(uid, oid, [long.MaxValue - 1], DefaultPagination(), false, false, false);
 
         // Assert
         Assert.NotNull(result);
@@ -786,7 +929,7 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Act - unauthorized project short-circuit should take priority over the "return all" sentinel
         var result = await _classBusiness.GetAllClassesPaginated(
-            uid, oid, [999], DefaultPagination(pageSize: -1), false, false, false);
+            uid, oid, [long.MaxValue - 1], DefaultPagination(pageSize: -1), false, false, false);
 
         // Assert
         Assert.NotNull(result);
@@ -1051,6 +1194,52 @@ public class ClassBusinessTests : IntegrationTestBase
         Assert.True(archivedClass.LastUpdatedAt >= beforeArchive);
     }
 
+    [Fact]
+    public async Task ArchiveClass_PublishesDeleteMessage_AndNoOtherMessage()
+    {
+        // Act
+        var archived = await _classBusiness.ArchiveClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(archived);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<ClassMessage>(e =>
+                e.Operation == "delete" &&
+                e.ClassId == cid1 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ArchiveClass_NotFound_DoesNotPublish()
+    {
+        // Act - class2 is already archived
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.ArchiveClass(uid, oid, pid, cid2));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ArchiveClass_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var archived = await _classBusiness.ArchiveClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(archived);
+    }
+
     #endregion
 
     #region DeleteClass Tests
@@ -1151,6 +1340,50 @@ public class ClassBusinessTests : IntegrationTestBase
         Assert.Empty(remainingRecords);
     }
 
+    [Fact]
+    public async Task DeleteClass_PublishesDeleteMessage()
+    {
+        // Act
+        var deleted = await _classBusiness.DeleteClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(deleted);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<ClassMessage>(e =>
+                e.Operation == "delete" &&
+                e.ClassId == cid1 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteClass_NotFound_DoesNotPublishDeleteMessage()
+    {
+        // Act - class3 was already deleted
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.DeleteClass(uid, oid, pid, cid3));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteClass_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var deleted = await _classBusiness.DeleteClass(uid, oid, pid, cid1);
+
+        // Assert
+        Assert.True(deleted);
+    }
+
     #endregion
 
     #region UnarchiveClass Tests
@@ -1196,6 +1429,53 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Act & Assert - class4 belongs to pid2
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.UnarchiveClass(uid, oid, pid, cid4));
+    }
+
+    [Fact]
+    public async Task UnarchiveClass_PublishesCreateMessage()
+    {
+        // Act
+        var result = await _classBusiness.UnarchiveClass(uid, oid, pid, cid2);
+
+        // Assert
+        Assert.True(result);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<ClassMessage>(e =>
+                e.Operation == "create" &&
+                e.ClassId == cid2 &&
+                e.OrganizationId == oid &&
+                e.ProjectId == pid &&
+                e.UserId == uid),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockMessageBus.Verify(m => m.PublishAsync(
+            It.Is<ClassMessage>(e => e.Operation == "delete"),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnarchiveClass_NotArchived_DoesNotPublish()
+    {
+        // Act - class1 is not archived
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.UnarchiveClass(uid, oid, pid, cid1));
+
+        // Assert
+        _mockMessageBus.Verify(m => m.PublishAsync(It.IsAny<ClassMessage>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnarchiveClass_PublisherThrows_StillReturnsTrue()
+    {
+        // Arrange
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<ClassMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        // Act
+        var result = await _classBusiness.UnarchiveClass(uid, oid, pid, cid2);
+
+        // Assert
+        Assert.True(result);
     }
 
     #endregion
@@ -1339,7 +1619,7 @@ public class ClassBusinessTests : IntegrationTestBase
 
         var dto = new CreateClassRequestDto
         {
-            Name = $"Project Stats Cache Invalidation Class {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Name = $"Stats Cache Class {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
             Description = "Verifies project stats cache invalidation on create"
         };
 
@@ -1357,12 +1637,12 @@ public class ClassBusinessTests : IntegrationTestBase
         {
             new()
             {
-                Name = $"Bulk Project Stats Cache Class 1 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Name = $"Bulk Stats Cache 1 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                 Description = "Bulk create project stats cache invalidation test"
             },
             new()
             {
-                Name = $"Bulk Project Stats Cache Class 2 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Name = $"Bulk Stats Cache 2 {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                 Description = "Bulk create project stats cache invalidation test"
             }
         };

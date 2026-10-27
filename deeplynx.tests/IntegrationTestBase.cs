@@ -10,6 +10,7 @@ using Pgvector.EntityFrameworkCore;
 using Pgvector.Npgsql;
 using Testcontainers.Azurite;
 using Testcontainers.PostgreSql;
+using Testcontainers.RabbitMq;
 using Testcontainers.Redis;
 
 // Fixture to allow setting up and breaking down what is needed for each test suite
@@ -17,6 +18,7 @@ public class TestSuiteFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgresContainer;
     private readonly RedisContainer _redisContainer;
+    private readonly RabbitMqContainer _rabbitMqContainer; 
 
     public TestSuiteFixture()
     {
@@ -27,10 +29,15 @@ public class TestSuiteFixture : IAsyncLifetime
         _redisContainer = new RedisBuilder()
             .WithImage("redis:7-alpine")
             .Build();
+
+        _rabbitMqContainer = new RabbitMqBuilder()
+            .WithImage("rabbitmq:3-management")
+            .Build();
     }
 
     public string PostgresConnectionString { get; private set; }
     public string RedisConnectionString { get; private set; }
+    public string RabbitMqConnectionString { get; private set; }  
     public NpgsqlDataSource PostgresDataSource { get; private set; }
 
     public DeeplynxContext DeeplynxContext { get; private set; }
@@ -44,6 +51,10 @@ public class TestSuiteFixture : IAsyncLifetime
             // Start containers
             await _postgresContainer.StartAsync();
             await _redisContainer.StartAsync();
+            await _rabbitMqContainer.StartAsync();
+
+            // RabbitMq integration test config
+            RabbitMqConnectionString = _rabbitMqContainer.GetConnectionString();
 
             // Set up configuration for redis cache tests
             RedisConnectionString = _redisContainer.GetConnectionString();
@@ -94,6 +105,7 @@ public class TestSuiteFixture : IAsyncLifetime
         if (LatticeContext != null) await LatticeContext.DisposeAsync();
         if (_postgresContainer != null) await _postgresContainer.DisposeAsync();
         if (_redisContainer != null) await _redisContainer.DisposeAsync();
+        if (_rabbitMqContainer != null) await _rabbitMqContainer.DisposeAsync();
     }
 }
 

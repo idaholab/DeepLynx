@@ -53,11 +53,19 @@ SOURCE PAGE RULES:
 6. If a chunk tag is missing page information for any reason, omit "source_page" for entities from that chunk rather
    than fabricating a value.
 
+DESCRIPTION RULE:
+
+1. Every extracted class MUST include a top-level "description" field: one concise sentence (200 characters or fewer)
+   summarizing what the entity is, based only on what the document text actually states.
+2. Do NOT speculate or invent details not present in the text. If little is stated about the entity, write a short,
+   literal description of what is known rather than guessing.
+3. Do NOT merely repeat the class name or class_type as the description.
+
 OUTPUT FORMAT: Return ONLY valid JSON (no markdown, no explanations), exactly this shape:
 {
 "classes": [
-{"class": "RAF Mildenhall", "class_type": "Air Force Base", "confidence": 0.95, "record_id": 1, "attributes": {"location": "United Kingdom", "unit": "100th Air Refueling Wing", "source_page": "3", "tags": ["strategic", "critical infrastructure"]}},
-{"class": "Tactical Operations Center", "class_type": "CommandControlFacility", "confidence": 0.72, "record_id": 1, "attributes": {"role": "command and control", "location": "operations center", "source_page": "4-5"}}
+{"class": "RAF Mildenhall", "class_type": "Air Force Base", "confidence": 0.95, "record_id": 1, "description": "A U.S. Air Force base in the United Kingdom hosting the 100th Air Refueling Wing.", "attributes": {"location": "United Kingdom", "unit": "100th Air Refueling Wing", "source_page": "3", "tags": ["strategic", "critical infrastructure"]}},
+{"class": "Tactical Operations Center", "class_type": "CommandControlFacility", "confidence": 0.72, "record_id": 1, "description": "A command and control facility located in the operations center.", "attributes": {"role": "command and control", "location": "operations center", "source_page": "4-5"}}
 ],
 "relationships": [
 {"subject": "100th Air Refueling Wing", "subject_type": "Military Organization",

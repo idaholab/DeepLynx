@@ -3,6 +3,7 @@ using Azure.Storage.Blobs;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.helpers.exceptions;
+using deeplynx.helpers.Search;
 using deeplynx.interfaces;
 using deeplynx.models;
 using DotNetEnv;
@@ -19,6 +20,8 @@ public class MaintenanceBusiness : IMaintenanceBusiness
     private readonly IObjectStorageBusiness _objectStorageBusiness;
     private readonly IRecordBusiness _recordBusiness;
     private readonly IDataSourceBusiness _dataSourceBusiness;
+    private readonly SearchReindexService? _searchReindexService;
+    private readonly SearchIndexManager? _searchIndexManager;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MetricsBusiness" /> class.
@@ -28,13 +31,17 @@ public class MaintenanceBusiness : IMaintenanceBusiness
     /// <param name="objectStorageBusiness">Business layer service used to retrieve and decrypt object storage configuration</param>
     /// <param name="recordBusiness">Business layer service used to bulk create records from scraped files</param>
     /// <param name="dataSourceBusiness">Business layer service used to retrieve the default data source of a project</param>
+    /// <param name="searchReindexService">Orchestrates full OpenSearch reindexes; null when ENABLE_SEARCH_SYNC is off</param>
+    /// <param name="searchIndexManager">Manages physical OpenSearch indexes/alias; null when ENABLE_SEARCH_SYNC is off</param>
     public MaintenanceBusiness(
         DeeplynxContext context,
         FileAzureBusiness fileAzureBusiness,
         IFileBusinessFactory fileBusinessFactory,
         IObjectStorageBusiness objectStorageBusiness,
         IRecordBusiness recordBusiness,
-        IDataSourceBusiness dataSourceBusiness)
+        IDataSourceBusiness dataSourceBusiness,
+        SearchReindexService? searchReindexService = null,
+        SearchIndexManager? searchIndexManager = null)
     {
         _context = context;
         _fileAzureBusiness = fileAzureBusiness;
@@ -42,6 +49,8 @@ public class MaintenanceBusiness : IMaintenanceBusiness
         _objectStorageBusiness = objectStorageBusiness;
         _recordBusiness = recordBusiness;
         _dataSourceBusiness = dataSourceBusiness;
+        _searchReindexService = searchReindexService;
+        _searchIndexManager = searchIndexManager;
     }
 
     /// <summary>
@@ -519,4 +528,44 @@ public class MaintenanceBusiness : IMaintenanceBusiness
         return sensitivityLabelIds;
     }
 
+    /// <summary>
+    /// Kicks off a full OpenSearch reindex (see <see cref="SearchReindexService"/>). Fire-and-forget:
+    /// returns immediately once started; the rebuild itself continues past request completion and
+    /// runs on its own independent cancellation token, not the caller's.
+    /// </summary>
+    public SearchReindexResponseDto StartSearchReindex()
+    {
+        if (_searchReindexService is null)
+        {
+            throw new InvalidOperationException("Search sync is not enabled (ENABLE_SEARCH_SYNC is not 'true').");
+        }
+
+        var started = _searchReindexService.TryStart();
+        return new SearchReindexResponseDto
+        {
+            Started = started,
+            Message = started
+                ? "Reindex started."
+                : "A reindex is already running on this instance."
+        };
+    }
+
+    /// <summary>
+    /// Deletes an old physical OpenSearch index. Refuses to delete the index the alias
+    /// currently points at.
+    /// </summary>
+    public async Task DeleteSearchIndex(string indexName, CancellationToken cancellationToken = default)
+    {
+        if (_searchIndexManager is null)
+        {
+            throw new InvalidOperationException("Search sync is not enabled (ENABLE_SEARCH_SYNC is not 'true').");
+        }
+
+        if (string.IsNullOrWhiteSpace(indexName))
+        {
+            throw new ArgumentException("Index name is required.", nameof(indexName));
+        }
+
+        await _searchIndexManager.DeleteIndexAsync(indexName, cancellationToken);
+    }
 }

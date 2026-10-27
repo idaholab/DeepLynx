@@ -30,14 +30,16 @@ public class SensitivityLabelService : ISensitivityLabelService
         long currentUserId,
         long organizationId,
         long projectId,
-        string userAction)
+        string userAction,
+        CancellationToken cancellationToken = default)
     {
         // Delegate to the multi-project version
         return await GetAuthorizedSensitivityLabels(
             currentUserId,
             organizationId,
             new[] { projectId },
-            userAction);
+            userAction,
+            cancellationToken);
     }
 
     /// <summary>
@@ -47,10 +49,11 @@ public class SensitivityLabelService : ISensitivityLabelService
         long currentUserId,
         long organizationId,
         long[] projectIds,
-        string userAction)
+        string userAction,
+        CancellationToken cancellationToken = default)
     {
         var sensitivityLabelPermissionAction = await _context.SensitivityLabelPermissionActions
-            .FirstOrDefaultAsync(sla => sla.Name == userAction);
+            .FirstOrDefaultAsync(sla => sla.Name == userAction, cancellationToken);
 
         if (sensitivityLabelPermissionAction is null)
         {
@@ -60,34 +63,10 @@ public class SensitivityLabelService : ISensitivityLabelService
         if (projectIds == null || projectIds.Length == 0)
             return new List<long>();
 
-        var distinctProjectIds = projectIds.Distinct().ToArray();
+        var distinctProjectIds = projectIds.Distinct().ToList();
         var authorizedLabelIds = new HashSet<long>();
-        var uncachedProjectIds = new List<long>();
 
-        // Check cache before querying db
-        foreach (long projectId in distinctProjectIds)
-        {
-            string cacheKey = CacheKeys.ProjectAuthorizedSensitivityLabels(projectId, currentUserId, userAction);
-
-            try
-            {
-                List<long> cachedLabels = await CacheService.Instance.GetAsync<List<long>>(cacheKey);
-
-                if (cachedLabels != null)
-                {
-                    authorizedLabelIds.UnionWith(cachedLabels);
-                    continue;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogWarning(ex, "Cache read failed for sensitivity labels, user {UserId}, project {ProjectId}", currentUserId, projectId);
-            }
-
-            uncachedProjectIds.Add(projectId);
-        }
-
-        if (uncachedProjectIds.Count == 0)
+        if (distinctProjectIds.Count == 0)
         {
             return authorizedLabelIds.ToList();
         }
@@ -95,9 +74,9 @@ public class SensitivityLabelService : ISensitivityLabelService
         // Labels in scope for the given organization/projects (org-level labels inherit into every project)
         var relevantLabels = await _context.SensitivityLabels
             .Where(l => l.OrganizationId == organizationId
-                        && (l.ProjectId == null || uncachedProjectIds.Contains(l.ProjectId.Value)))
+                        && (l.ProjectId == null || distinctProjectIds.Contains(l.ProjectId.Value)))
             .Select(l => new { l.Id, l.ProjectId })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         // Labels this user has been explicitly granted access to for this specific action,
         // either directly or through a group they belong to.
@@ -106,7 +85,7 @@ public class SensitivityLabelService : ISensitivityLabelService
                            || (slg.Group != null && slg.Group.Users.Any(u => u.Id == currentUserId)))
                           && slg.LabelPermission.Id == sensitivityLabelPermissionAction.Id)
             .Select(g => g.LabelId)
-            .ToHashSetAsync();
+            .ToHashSetAsync(cancellationToken);
 
         // A label is "authorized" for this action if the user has an explicit grant for it
         // (materialized as a HashSet above so this is an in-memory lookup, not a DB round trip)
@@ -117,7 +96,7 @@ public class SensitivityLabelService : ISensitivityLabelService
             .Select(l => l.Id)
             .ToHashSet();
 
-        foreach (long projectId in uncachedProjectIds)
+        foreach (long projectId in distinctProjectIds)
         {
             var projectAuthorized = new HashSet<long>(orgLevelAuthorized);
             projectAuthorized.UnionWith(relevantLabels.Where(l => l.ProjectId == projectId && IsAuthorized(l.Id)).Select(l => l.Id));

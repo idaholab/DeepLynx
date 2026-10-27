@@ -48,7 +48,7 @@ test.describe("Create Project Flow", () => {
       .fill("A test project");
     await modal.getByRole("button", { name: "Create" }).click();
 
-    await page.waitForURL(/\/project\/\d+/, { timeout: 30000 });
-    await expect(page).toHaveURL(/\/project\/\d+/);
+    await page.waitForURL(/\/organizations\/\d+\/projects\/\d+/, { timeout: 30000 });
+    await expect(page).toHaveURL(/\/organizations\/\d+\/projects\/\d+/);
   });
 });

@@ -10,6 +10,7 @@ using deeplynx.helpers.Cache;
 using deeplynx.helpers.exceptions;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -52,6 +53,7 @@ public class RecordBusinessTests : IntegrationTestBase
     private OlapBusiness _olapBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private ClassBusiness _classBusiness = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
     public long cid; // class ID
     public long did; // datasource ID
     public long did2;
@@ -94,10 +96,11 @@ public class RecordBusinessTests : IntegrationTestBase
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyUpsertExecutor);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
         _fileBusinessFactory = new Mock<IFileBusinessFactory>();
         _recordBusiness = new RecordBusiness(
             Context,
@@ -114,7 +117,8 @@ public class RecordBusinessTests : IntegrationTestBase
             _relationshipBusiness.Object,
             _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
         var realFileFilesystemBusiness =
@@ -142,8 +146,7 @@ public class RecordBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
-        );
+            protectProvider);
     }
 
     #region RecordResponseDto Tests
@@ -349,6 +352,14 @@ public class RecordBusinessTests : IntegrationTestBase
         Context.Organizations.Add(organization);
         await Context.SaveChangesAsync();
         organizationId = organization.Id;
+
+        var orgUser = new OrganizationUser
+        {
+            OrganizationId = organization.Id,
+            UserId = uid
+        }; 
+        Context.OrganizationUsers.Add(orgUser);
+        await Context.SaveChangesAsync();
 
         // Add projects
         var project = new Project
@@ -2093,6 +2104,44 @@ public class RecordBusinessTests : IntegrationTestBase
         // Ensure that no record create event was logged
         var eventList = await Context.Events.ToListAsync();
         Assert.Empty(eventList);
+    }
+
+    [Fact]
+    public async Task BulkCreateRecords_OriginalIdMatchesArchivedRecord_RevivesRecord()
+    {
+        // Arrange: archive the existing test record so its original_id is "taken" by an archived row
+        await _recordBusiness.ArchiveRecord(uid, organizationId, pid, rid);
+        Context.ChangeTracker.Clear();
+
+        var archivedBeforeUpload = await Context.Records.FindAsync(rid);
+        Assert.NotNull(archivedBeforeUpload);
+        Assert.True(archivedBeforeUpload!.IsArchived);
+
+        var records = new List<CreateRecordRequestDto>
+        {
+            new()
+            {
+                Name = "Revived Record",
+                Description = "Revived Record Description",
+                OriginalId = rogid,
+                Properties = (JsonObject)JsonNode.Parse(JsonSerializer.Serialize(new { TestProp = "Revived" }))!
+            }
+        };
+
+        // Act
+        var result = await _recordBusiness.BulkCreateRecords(uid, organizationId, pid, did, records);
+
+        // Assert: the upsert should revive the archived record rather than leaving it hidden
+        Assert.Single(result);
+        var revived = result[0];
+        Assert.Equal(rid, revived.Id);
+        Assert.False(revived.IsArchived);
+        Assert.Equal("Revived Record", revived.Name);
+
+        Context.ChangeTracker.Clear();
+        var dbRecord = await Context.Records.FindAsync(rid);
+        Assert.NotNull(dbRecord);
+        Assert.False(dbRecord!.IsArchived);
     }
 
     [Fact]
@@ -5406,7 +5455,7 @@ public class RecordBusinessTests : IntegrationTestBase
     public async Task GetInsightEligibleRecords_AllSupportedFileTypes_AreEligible()
     {
         // Arrange - one record per supported file type
-        var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp" };
+        var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp", "docx" };
 
         var records = supportedTypes.Select(ext => new Record
         {
@@ -5913,7 +5962,7 @@ public class RecordBusinessTests : IntegrationTestBase
         Assert.All(result.Items, r =>
         {
             var fileType = r.FileType?.ToLowerInvariant();
-            var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp" };
+            var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp", "docx" };
             Assert.Contains(fileType, supportedTypes);
         });
     }

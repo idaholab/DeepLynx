@@ -9,6 +9,7 @@ using deeplynx.helpers.BigData;
 using deeplynx.helpers.Cache;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,7 @@ public class FileBusinessTests : IntegrationTestBase
     private EncryptionHelper _encryptionHelper = null!;
     private ObjectStorageConfigDto _osConfig = null!;
     private ITimeLimitedDataProtector _downloadProtector = null!;
-
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
     public long did; // datasource ID
     public long oid; // organization ID
     public long osid; // object storage ID
@@ -101,11 +102,12 @@ public class FileBusinessTests : IntegrationTestBase
         _dataSourceBusiness = new DataSourceBusiness(Context, _edgeBusiness.Object, _recordBusiness,
             _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
 
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _sensitivityLabelService = new SensitivityLabelService(Context);
         _recordBusiness = new RecordBusiness(
             Context,
@@ -123,7 +125,8 @@ public class FileBusinessTests : IntegrationTestBase
         _relationshipBusiness.Object,
         _eventBusiness,
         _mockPermissionService.Object,
-        _mockAdminService.Object);
+        _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         var protectProvider = new EphemeralDataProtectionProvider();
         _downloadProtector = protectProvider
@@ -135,7 +138,7 @@ public class FileBusinessTests : IntegrationTestBase
         _fileBusinessFactory
             .Setup(x => x.CreateFileBusiness("filesystem"))
             .Returns(realFileFilesystemBusiness);
-
+        
         _fileBusiness = new FileBusiness(
             Context,
             _fileBusinessFactory.Object,
@@ -147,8 +150,7 @@ public class FileBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
-        );
+            protectProvider        );
     }
 
     protected override async Task SeedTestDataAsync()
@@ -1889,6 +1891,24 @@ public class FileBusinessTests : IntegrationTestBase
     #endregion
 
     #region DeleteFile Tests
+
+    [Fact]
+    public async Task DeleteFile_EmitsFileDeletedMessageOnce()
+    {
+        var file = CreateTestCsvFile(CsvHeaders, "delete-message-test.csv");
+        var record = await _fileBusiness.UploadFile(uid, oid, pid, did, osid, file);
+
+        var result = await _fileBusiness.DeleteFile(uid, oid, pid, record.Id);
+
+        Assert.True(result);
+        _insightBusiness.Verify(
+            insight => insight.EmitFileDeletedMessage(
+                It.Is<FileDeletedMessage>(message =>
+                    message.RecordId == record.Id &&
+                    message.OrganizationId == oid &&
+                    message.ProjectId == pid)),
+            Times.Once);
+    }
 
     [Fact]
     public async Task DeleteFile_WorksWithProjectDefault()

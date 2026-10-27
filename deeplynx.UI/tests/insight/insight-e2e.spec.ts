@@ -133,15 +133,15 @@ test.describe("Insight E2E", () => {
     }
 
     orgId = await getOrgIdByName(request, ORG_NAME);
-    await page.getByTestId("project-select").click();
+    await page.getByTestId("project-select-header").click();
 
     await page
       .getByRole("button", { name: "PW Project X", exact: true })
       .click();
 
-    await expect(page).toHaveURL(/\/project\/\d+/);
+    await expect(page).toHaveURL(/\/projects\/\d+/);
 
-    const match = page.url().match(/\/project\/(\d+)/);
+    const match = page.url().match(/\/projects\/(\d+)/);
     expect(match).not.toBeNull();
     projectId = match![1];
   });

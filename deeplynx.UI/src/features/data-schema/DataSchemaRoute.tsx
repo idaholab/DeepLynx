@@ -1,0 +1,16 @@
+// page.tsx today reads organizationId from the org cookie (falling back to
+// auth() session, which has no browser equivalent — the cookie is always
+// populated by the time this route is reachable via OrganizationSessionProvider,
+// so the fallback path is unreachable in practice) and renders
+// <DataSchema mode="tabs" organizationId={organizationId} />.
+import DataSchema from "@/features/data-schema/components/DataSchema";
+import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
+
+export default function DataSchemaRoute() {
+  const { organization } = useOrganizationSession();
+  const organizationId = organization
+    ? Number(organization.organizationId)
+    : undefined;
+
+  return <DataSchema mode="tabs" organizationId={organizationId} />;
+}

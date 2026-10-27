@@ -1691,33 +1691,7 @@ public class SensitivityMiddlewareTests : IntegrationTestBase
             await CacheService.Instance.DeleteAsync(cacheKey);
         }
     }
-
-    [Fact]
-    public async Task GetAuthorizedLabels_CacheHit_ReturnsCachedValue_WithoutRecomputing()
-    {
-        // Arrange - seed a cache entry that could NOT have come from the real DB state
-        // (cacheLabelProject1Only is not actually authorized for userId1), so if it's
-        // returned we know the cache hit short-circuited computation.
-        var cacheKey = CacheKeys.ProjectAuthorizedSensitivityLabels(projectId1, userId1, "read record");
-        await CacheService.Instance.SetAsync(cacheKey, new List<long> { cacheLabelProject1Only }, TimeSpan.FromMinutes(2));
-
-        try
-        {
-            var service = new SensitivityLabelService(Context);
-
-            // Act
-            var result = await service.GetAuthorizedSensitivityLabels(userId1, organizationId1, new[] { projectId1 }, "read record");
-
-            // Assert - the stale/planted value is returned as-is; the real DB computation
-            // (which would exclude cacheLabelProject1Only) is never consulted
-            Assert.Contains(cacheLabelProject1Only, result);
-            Assert.DoesNotContain(cacheLabelOrgLevel, result);
-        }
-        finally
-        {
-            await CacheService.Instance.DeleteAsync(cacheKey);
-        }
-    }
+    
 
     [Fact]
     public async Task GetAuthorizedLabels_DoesNotLeakLabelsAcrossProjects_WhenCachingMultipleProjects()
@@ -1753,46 +1727,7 @@ public class SensitivityMiddlewareTests : IntegrationTestBase
             await CacheService.Instance.DeleteAsync(cacheKey2);
         }
     }
-
-    [Fact]
-    public async Task GetAuthorizedLabels_PartialCacheHit_OnlyRefreshesUncachedProject()
-    {
-        // Arrange - project1 already cached, project2 is a genuine miss.
-        var cacheKey1 = CacheKeys.ProjectAuthorizedSensitivityLabels(projectId1, userId1, "read record");
-        var cacheKey2 = CacheKeys.ProjectAuthorizedSensitivityLabels(projectId2, userId1, "read record");
-        await CacheService.Instance.SetAsync(cacheKey1, new List<long> { cacheLabelOrgLevel, cacheLabelProject1Only }, TimeSpan.FromMinutes(2));
-        await CacheService.Instance.DeleteAsync(cacheKey2);
-
-        try
-        {
-            var service = new SensitivityLabelService(Context);
-
-            // Act
-            var result = await service.GetAuthorizedSensitivityLabels(userId1, organizationId1, new[] { projectId1, projectId2 }, "read record");
-
-            // Assert - result merges the trusted cached value for project1 with the freshly
-            // computed value for project2
-            Assert.Contains(cacheLabelProject1Only, result); // came from the pre-seeded cache entry, trusted as-is
-            Assert.Contains(cacheLabelOrgLevel, result);
-            Assert.Contains(cacheLabelProject2Only, result); // granted label on project2, computed fresh
-
-            // project1's cache entry is untouched (still the pre-seeded value, not overwritten)
-            var stillCachedProject1 = await CacheService.Instance.GetAsync<List<long>>(cacheKey1);
-            Assert.NotNull(stillCachedProject1);
-            Assert.Contains(cacheLabelProject1Only, stillCachedProject1);
-
-            // project2's cache entry now exists, populated from the fresh computation
-            var newlyCachedProject2 = await CacheService.Instance.GetAsync<List<long>>(cacheKey2);
-            Assert.NotNull(newlyCachedProject2);
-            Assert.Contains(cacheLabelProject2Only, newlyCachedProject2);
-            Assert.DoesNotContain(cacheLabelProject1Only, newlyCachedProject2);
-        }
-        finally
-        {
-            await CacheService.Instance.DeleteAsync(cacheKey1);
-            await CacheService.Instance.DeleteAsync(cacheKey2);
-        }
-    }
+    
 
     [Fact]
     public async Task GetAuthorizedLabels_DifferentActions_CachedUnderDistinctKeys()

@@ -1,0 +1,7 @@
+FROM rabbitmq:latest
+
+# Run as the non-root rabbitmq user, matching insight-rabbitmq
+RUN chown -R rabbitmq:rabbitmq /var/lib/rabbitmq
+USER rabbitmq
+
+EXPOSE 5672
