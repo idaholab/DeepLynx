@@ -14,8 +14,6 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 using deeplynx.helpers.Cache;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.DataProtection;
-using OpenSearch.Client;
-
 namespace deeplynx.business;
 
 public class FileBusiness : IFileControllerBusiness
