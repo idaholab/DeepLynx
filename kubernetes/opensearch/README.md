@@ -27,7 +27,7 @@ The Kustomize layers have these responsibilities:
 - `base/` defines the OpenSearch StatefulSet and Services.
 - `base/dashboards.yaml` defines the version-matched OpenSearch Dashboards
   Deployment and internal Service.
-- `overlays/single-node/` defines the shared one-node resource sizing and 50Gi
+- `overlays/single-node/` defines the shared one-node resource sizing and 100Gi
   `ReadWriteOnce` volume.
 - `overlays/development/` selects the `deeplynxv3-dev` namespace.
 - `overlays/test/` selects the `deeplynx-test` namespace.

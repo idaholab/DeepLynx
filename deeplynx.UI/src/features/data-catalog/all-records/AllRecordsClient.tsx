@@ -51,6 +51,7 @@ import {
 import Skeleton from "react-loading-skeleton";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import { getAllClassesOrg, getClassNamesOrg } from "@/shared/api/classServices";
+import { useRecentSearches } from "@/shared/hooks/useRecentSearches";
 
 /* ─── Autocomplete settings ──────────────────────────────────────────────── */
 
@@ -133,7 +134,10 @@ function buildOpenSearchFilters({
     return null;
   }
 
-  const resolveIds = (names: string[], options: Array<{ id: number; name: string }>) => {
+  const resolveIds = (
+    names: string[],
+    options: Array<{ id: number; name: string }>,
+  ) => {
     const ids: number[] = [];
     for (const name of names) {
       const matches = options.filter((option) => option.name === name);
@@ -215,6 +219,12 @@ export default function DataCatalogClient({
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const suggestionRequestIdRef = useRef(0);
+  const {
+    recentSearches,
+    addRecentSearch,
+    removeRecentSearch,
+    clearRecentSearches,
+  } = useRecentSearches(organization?.organizationId);
 
   // loading determines if the records are loading
   const [loading, setLoading] = useState(false);
@@ -466,7 +476,9 @@ export default function DataCatalogClient({
             );
             result = {
               ...searchResult.results,
-              items: searchResult.results.items.map(mapSearchRecordToQueryRecord),
+              items: searchResult.results.items.map(
+                mapSearchRecordToQueryRecord,
+              ),
             };
           } catch (searchError) {
             console.warn(
@@ -603,14 +615,15 @@ export default function DataCatalogClient({
   const handleSearch = useCallback(
     async (value: string) => {
       const trimmed = value.trim();
+      if (!trimmed) return;
+
+      addRecentSearch(trimmed);
+
       if (
-        !trimmed ||
         activeFilters.some(
           (filter) => filter.term.toLowerCase() === trimmed.toLowerCase(),
         )
-      ) {
-        return;
-      }
+      ) return;
 
       const newFilter = { id: nextFilterId, term: trimmed };
       const nextFilters = [...activeFilters, newFilter];
@@ -620,7 +633,7 @@ export default function DataCatalogClient({
       setSearchTerm("");
       setCurrentPage(1);
     },
-    [activeFilters, nextFilterId],
+    [activeFilters, addRecentSearch, nextFilterId],
   );
 
   useEffect(() => {
@@ -793,6 +806,15 @@ export default function DataCatalogClient({
       handleSearch(suggestion).catch((error) => {
         console.error("Failed to run suggested search", error);
       });
+    },
+    [handleSearch],
+  );
+
+  const handleRecentSearchSelect = useCallback(
+    (term: string) => {
+      handleSearch(term).catch((error) =>
+        console.error("Failed to run recent search:", error),
+      );
     },
     [handleSearch],
   );
@@ -1067,6 +1089,11 @@ export default function DataCatalogClient({
     setTagFacetQuery("");
   }, []);
 
+  const clearAllSearchCriteria = useCallback(() => {
+    clearAllFilters();
+    clearFacetFilters();
+  }, [clearAllFilters, clearFacetFilters]);
+
   // Clamp currentPage if totalPages shrinks below it (edge case when filters
   // reduce the result set to fewer pages than the user was on).
   useEffect(() => {
@@ -1119,6 +1146,10 @@ export default function DataCatalogClient({
               suggestions={suggestions}
               onSuggestionSelect={handleSuggestionSelect}
               isLoadingSuggestions={isLoadingSuggestions}
+              recentSearches={recentSearches}
+              onRecentSearchSelect={handleRecentSearchSelect}
+              onRecentSearchRemove={removeRecentSearch}
+              onRecentSearchesClear={clearRecentSearches}
               className="w-full lg:max-w-xl"
             />
           </div>
@@ -1272,6 +1303,15 @@ export default function DataCatalogClient({
                   <p className="max-w-md text-sm text-base-content/60">
                     {t.translations.NO_RECORDS}
                   </p>
+                  {(activeFilters.length > 0 || activeFacetCount > 0) && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary mt-4"
+                      onClick={clearAllSearchCriteria}
+                    >
+                      {t.translations.CLEAR_SEARCH}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="divide-y divide-base-200">

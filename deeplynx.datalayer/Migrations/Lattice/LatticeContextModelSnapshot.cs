@@ -229,6 +229,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                         .HasColumnType("integer")
                         .HasColumnName("frequency");
 
+                    b.Property<string>("LabelIds")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("label_ids");
+
                     b.Property<double>("LlmScore")
                         .HasColumnType("double precision")
                         .HasColumnName("llm_score");

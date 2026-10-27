@@ -587,6 +587,13 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         var extractedTags = new List<Tag>();
         if (toCreate.Count > 0)
         {
+            var labelIdsByRecord = toCreate.ToDictionary(sr => sr.Id, sr => DeserializeLabelIds(sr.LabelIds));
+            var allLabelIds = labelIdsByRecord.Values.SelectMany(ids => ids).Distinct().ToList();
+            var labelsById = allLabelIds.Count > 0 ? (await _context.SensitivityLabels
+            .Where(l => allLabelIds.Contains(l.Id))
+            .ToListAsync())
+            .ToDictionary(l => l.Id) : new Dictionary<long, SensitivityLabel>();
+            
             var newRecords = toCreate.Select(sr =>
             {
                 classIdMap.TryGetValue(sr.ExtractionClassId, out var resolvedClassId);
@@ -638,6 +645,10 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                     LastUpdatedAt = now,
                     LastUpdatedBy = currentUserId,
                     ExtractionId = extractionId,
+                    Labels = labelIdsByRecord[sr.Id]
+                                            .Where(labelsById.ContainsKey)
+                                            .Select(id => labelsById[id])
+                                            .ToList()
                 });
             }).ToList();
 

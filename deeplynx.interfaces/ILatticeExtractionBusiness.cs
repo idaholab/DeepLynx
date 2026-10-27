@@ -39,11 +39,7 @@ public interface ILatticeExtractionBusiness
     Task<PaginatedResponse<ExtractionListItemDto>> ListExtractionsByProjectPaginated(
         long projectId,
         PaginatedRequestDto paginatedRequestDto);
-
-    Task<List<OntologySimilarityResultDto>> SearchOntologySimilarity(
-        long recordId,
-        long projectId,
-        long limit);
+    
 
     Task<long> TriggerLatticeExtraction(
         long currentUserId,
@@ -115,6 +111,16 @@ public interface ILatticeExtractionBusiness
         long projectId,
         long recordId,
         string? properties);
+    
+    /// <summary>
+    ///     Removes one or more inherited sensitivity labels from a staged record. Only removal is
+    ///     supported — a label id not already inherited from the source record is rejected.
+    /// </summary>
+    Task<ExtractionStagingResponseDto> UpdateExtractionRecordLabels(
+        long extractionId,
+        long projectId,
+        long recordId,
+        List<long> labelIds);
 
     /// <summary>Replaces (full overwrite) a staged edge's free-form properties.</summary>
     Task<ExtractionStagingResponseDto> UpdateExtractionEdgeProperties(

@@ -1,4 +1,7 @@
-import { List } from "echarts";
+export interface RecordLabelDTO {
+  id: number;
+  name: string;
+}
 
 export interface StagedClassDTO {
   id: number;
@@ -24,6 +27,7 @@ export interface StagedRecordDTO {
   promoted_id: number | null;
   rejected: boolean;
   extraction_class_id: number | null;
+  labels: RecordLabelDTO[];
 }
 
 export interface StagedRelationshipDTO {
@@ -131,4 +135,8 @@ export interface RenameExtractionItemRequestDTO {
 export interface UpdateExtractionItemPropertiesRequestDTO {
   /** A JSON object, serialized as a string. Full-replace semantics — overwrites whatever was there before. */
   properties: string | null;
+}
+
+export interface UpdateExtractionRecordLabelsRequestDTO {
+  label_ids: number[];
 }
