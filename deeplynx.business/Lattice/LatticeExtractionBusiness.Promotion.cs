@@ -634,7 +634,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 {
                     Name = sr.Name,
                     OriginalId = Guid.NewGuid().ToString(),
-                    Description = string.Empty,
+                    Description = sr.Description ?? string.Empty,
                     Properties = sProperties,
                     ClassId = resolvedClassId,
                     DataSourceId = sr.DataSourceId,

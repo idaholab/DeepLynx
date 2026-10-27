@@ -19,6 +19,9 @@ public class ExtractionRecord
     [Column("name")]
     public string Name { get; set; } = null!;
 
+    [Column("description")]
+    public string? Description { get; set; }
+
     [Column("attributes", TypeName = "jsonb")]
     public string? Attributes { get; set; }
 

@@ -38,6 +38,7 @@ public class StagedRecordDto
     /// <summary>Staging class this record depends on — used by the UI to cascade enable/disable.</summary>
     [JsonPropertyName("extraction_class_id")] public long ExtractionClassId { get; set; }
     [JsonPropertyName("class_name")] public string? ClassName { get; set; }
+    [JsonPropertyName("description")] public string? Description { get; set; }
     [JsonPropertyName("attributes")] public string? Attributes { get; set; }
     [JsonPropertyName("validation_status")] public string? ValidationStatus { get; set; }
     [JsonPropertyName("ensemble_score")] public double EnsembleScore { get; set; }

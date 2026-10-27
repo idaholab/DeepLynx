@@ -8,6 +8,7 @@ public record DedupedRecord(
     double Confidence,
     JsonObject? Attributes,
     int Frequency,
-    long? RecordId);
+    long? RecordId,
+    string? Description);
 
 
