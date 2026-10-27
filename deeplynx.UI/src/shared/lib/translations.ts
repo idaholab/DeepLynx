@@ -1067,6 +1067,10 @@ export const translations = {
       LATTICE_MERGE_CONFLICT_CONFIRM: "Merge anyway",
       LATTICE_LOCKED_EDIT_TOOLTIP:
         "This item can't be edited — it's already promoted, rejected, or matched to an existing item.",
+      LATTICE_LABELS_TITLE: "Sensitivity Labels",
+      LATTICE_NO_LABELS: "No sensitivity labels inherited from the source record.",
+      LATTICE_LABEL_REMOVED_TOAST: "Label removed.",
+      LATTICE_LABEL_UPDATE_FAILED: "Failed to update labels.",
       LATTICE_NO_PROPERTIES: "No generated properties.",
       LATTICE_ADDITIONAL_INFO: "Additional Info",
       LATTICE_HELP_APPROVE_REJECT_TITLE: "Approve/Reject",
@@ -1663,6 +1667,7 @@ export const translations = {
       REFRESH: "Refresh",
       RUNNING: "Running",
       RECENT_ACTIVITY: "Recent Activity",
+      RECENT_SEARCHES: "Recent searches",
       RECENTLY_ADDED_RECORDS: "Recently Added Records",
       RECOMMENDED: "Recommended",
       RECOMMENDED_PNG_WITH_TRANSPARENT_BACKGROUND:
@@ -3602,6 +3607,10 @@ export const translations = {
       LATTICE_LOCKED_EDIT_TOOLTIP:
         "Este elemento no se puede editar: ya está promovido, rechazado o coincide con un elemento existente.",
       LATTICE_NO_PROPERTIES: "Sin propiedades.",
+      LATTICE_LABELS_TITLE: "Etiquetas de sensibilidad",
+      LATTICE_NO_LABELS: "No se heredaron etiquetas de sensibilidad del registro de origen.",
+      LATTICE_LABEL_REMOVED_TOAST: "Etiqueta eliminada.",
+      LATTICE_LABEL_UPDATE_FAILED: "Error al actualizar las etiquetas.",
       LATTICE_ADDITIONAL_INFO: "Información adicional",
       LATTICE_HELP_APPROVE_REJECT_TITLE: "Aprobar/Rechazar",
       LATTICE_HELP_APPROVE_DESC: "Aprobar un elemento ontológico, como una clase o una relación, lo agrega al esquema de datos del proyecto. Aprobar una instancia de un elemento ontológico, como un registro o una arista, lo agrega al grafo de conocimiento del proyecto.",
@@ -4222,6 +4231,7 @@ export const translations = {
       READY: "Listo",
       READ: "leer",
       RECENT_ACTIVITY: "Actividad reciente",
+      RECENT_SEARCHES: "Búsquedas recientes",
       RECENTLY_ADDED_RECORDS: "Registros añadidos recientemente",
       RECOMMENDED: "Recomendado",
       RECOMMENDED_PNG_WITH_TRANSPARENT_BACKGROUND:

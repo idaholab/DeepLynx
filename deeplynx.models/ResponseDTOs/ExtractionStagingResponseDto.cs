@@ -46,6 +46,9 @@ public class StagedRecordDto
     [JsonPropertyName("source_record_id")] public long? SourceRecordId { get; set; }
     [JsonPropertyName("promoted_id")] public long? PromotedId { get; set; }
     [JsonPropertyName("rejected")] public bool Rejected { get; set; }
+    [JsonPropertyName("labels")] public List<RecordLabelDto> Labels { get; set; } = [];
+
+
 }
 
 public class StagedRelationshipDto

@@ -10,7 +10,9 @@ import {
   ChevronUpIcon,
   PencilIcon,
   XCircleIcon,
+  XMarkIcon
 } from "@heroicons/react/24/outline";
+import ConfirmUnattachLabelModal from "@/features/records/components/ConfirmUnattachLabelModal";
 import PropertyTable from "@/shared/components/PropertyTable";
 import { useOrganizationSession } from "@/core/providers/OrganizationSessionProvider";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
@@ -27,6 +29,7 @@ import {
   updateExtractionEdgeProperties,
   updateExtractionRecordProperties,
   updateExtractionRelationshipProperties,
+  updateExtractionRecordLabels
 } from "@/shared/api/latticeServices";
 import {
   ExtractionListItemDTO,
@@ -35,6 +38,7 @@ import {
   StagedEdgeDTO,
   StagedRecordDTO,
   StagedRelationshipDTO,
+  RecordLabelDTO
 } from "@/shared/types/latticeDTOs";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/core/providers/Language";
@@ -173,24 +177,6 @@ function parseAttributes(raw: string | null): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-function parseNestedRows(
-  obj: Record<string, unknown>,
-): { label: string; value: React.ReactNode }[] {
-  return Object.entries(obj)
-    .filter(([key]) => key.toLowerCase() !== "tags")
-    .map(([key, value]) => {
-      const label = key
-        .split("_")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ");
-      return {
-        label,
-        value:
-          typeof value === "object" ? JSON.stringify(value) : String(value ?? ""),
-      };
-    });
 }
 
 /**
@@ -487,10 +473,10 @@ function AttributesPanel({
       editable: canEdit,
       onEdit: canEdit
         ? (newValue: string) => {
-            void onSave({ ...attrs, [key]: newValue }).catch(() => {
-              // Errors are surfaced via toast inside onSave; nothing further to do here.
-            });
-          }
+          void onSave({ ...attrs, [key]: newValue }).catch(() => {
+            // Errors are surfaced via toast inside onSave; nothing further to do here.
+          });
+        }
         : undefined,
     };
   });
@@ -513,7 +499,7 @@ function AttributesPanel({
           </div>
         </div>
       )}
-       {canEdit && (
+      {canEdit && (
         <div className="mt-4 border-t border-base-300 pt-4">
           {showAddForm ? (
             <AddPropertyForm onSave={handleAddProperties} onDone={() => setShowAddForm(false)} />
@@ -528,6 +514,70 @@ function AttributesPanel({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function LabelsPanel({
+  labels,
+  canEdit,
+  onRemove,
+}: {
+  labels: RecordLabelDTO[];
+  canEdit: boolean;
+  onRemove: (labelId: number) => Promise<void>;
+}) {
+  const { t } = useLanguage();
+  const [labelPendingRemoval, setLabelPendingRemoval] = useState<RecordLabelDTO | null>(null);
+  const [removing, setRemoving] = useState(false);
+
+  const confirmRemove = async () => {
+    if (!labelPendingRemoval) return;
+    setRemoving(true);
+    try {
+      await onRemove(labelPendingRemoval.id);
+    } finally {
+      setRemoving(false);
+      setLabelPendingRemoval(null);
+    }
+  };
+
+  return (
+    <div className="border-t border-base-300 px-4 py-5">
+      <h3 className="text-lg font-bold">{t.translations.LATTICE_LABELS_TITLE}</h3>
+
+      {labels.length === 0 ? (
+        <p className="mt-2 text-sm italic text-base-content/50">{t.translations.LATTICE_NO_LABELS}</p>
+      ) : (
+        <div className="mt-2 space-y-2">
+          {labels.map((label) => (
+            <div
+              key={label.id}
+              className="flex items-center justify-between gap-3 rounded-lg bg-base-200/60 px-3 py-1.5 hover:bg-base-200"
+            >
+              <span className="badge badge-secondary badge-outline badge-sm">{label.name}</span>
+              {canEdit && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-xs gap-1 text-error"
+                  onClick={() => setLabelPendingRemoval(label)}
+                >
+                  <XMarkIcon className="size-3" />
+                  <span className="hidden sm:inline">{t.translations.REMOVE}</span>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ConfirmUnattachLabelModal
+        isOpen={!!labelPendingRemoval}
+        labelName={labelPendingRemoval?.name ?? ""}
+        loading={removing}
+        onClose={() => setLabelPendingRemoval(null)}
+        onConfirm={() => void confirmRemove()}
+      />
     </div>
   );
 }
@@ -642,6 +692,7 @@ function RecordCard({
   editingEnabled,
   onRename,
   onUpdateProperties,
+  onRemoveLabel
 }: {
   record: StagedRecordDTO;
   isApproved: boolean;
@@ -651,6 +702,7 @@ function RecordCard({
   editingEnabled: boolean;
   onRename: (newName: string, confirmMerge: boolean) => Promise<void>;
   onUpdateProperties: (next: Record<string, unknown>) => Promise<void>;
+  onRemoveLabel: (labelId: number) => Promise<void>;
 }) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
@@ -726,13 +778,16 @@ function RecordCard({
       </button>
 
       {expanded ? (
-        <AttributesPanel
-          rawAttributes={record.attributes}
-          canEdit={canEdit}
-          onSave={onUpdateProperties}
-          title={t.translations.LATTICE_PROPERTIES_TITLE}
-          emptyMessage={t.translations.LATTICE_NO_PROPERTIES}
-        />
+        <>
+          <LabelsPanel labels={record.labels} canEdit={canEdit} onRemove={onRemoveLabel} />
+          <AttributesPanel
+            rawAttributes={record.attributes}
+            canEdit={canEdit}
+            onSave={onUpdateProperties}
+            title={t.translations.LATTICE_PROPERTIES_TITLE}
+            emptyMessage={t.translations.LATTICE_NO_PROPERTIES}
+          />
+        </>
       ) : null}
     </section>
   );
@@ -1439,6 +1494,24 @@ function ExtractionDetailPanel({
     }
   }, [organizationId, projectId, currentExtractionId, fetchStaging, t.translations]);
 
+  const handleRemoveRecordLabel = useCallback(async (recordId: number, labelId: number) => {
+    const record = staging?.records.find((r) => r.id === recordId);
+    const remainingLabelIds = (record?.labels ?? [])
+      .filter((label) => label.id !== labelId)
+      .map((label) => label.id);
+
+    try {
+      await updateExtractionRecordLabels(organizationId, projectId, currentExtractionId, recordId, {
+        label_ids: remainingLabelIds,
+      });
+      await fetchStaging();
+      toast.success(t.translations.LATTICE_LABEL_REMOVED_TOAST);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, t.translations.LATTICE_LABEL_UPDATE_FAILED));
+      await fetchStaging();
+    }
+  }, [staging, organizationId, projectId, currentExtractionId, fetchStaging, t.translations]);
+
   const handleUpdateEdgeProperties = useCallback(async (edgeId: number, next: Record<string, unknown>) => {
     try {
       await updateExtractionEdgeProperties(organizationId, projectId, currentExtractionId, edgeId, {
@@ -1821,6 +1894,7 @@ function ExtractionDetailPanel({
                   onToggle={(action) => toggleItem("records", record.id, action)}
                   onRename={(newName) => handleRenameRecord(record.id, newName)}
                   onUpdateProperties={(next) => handleUpdateRecordProperties(record.id, next)}
+                  onRemoveLabel={(labelId) => handleRemoveRecordLabel(record.id, labelId)}
                 />
               ))
             ))}
