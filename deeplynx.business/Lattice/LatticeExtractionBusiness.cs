@@ -328,7 +328,7 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             try
             {
                 var classes = await StageClasses(extraction.Id, allClassTypes, classSimilarities, organizationId, projectId);
-                var records = await StageRecords(extraction.Id, dedupedRecords, classSimilarities, ontologyPatterns, classes, organizationId, projectId, dataSourceId, confidenceThreshold);
+                var records = await StageRecords(extraction.Id, dedupedRecords, classSimilarities, ontologyPatterns, classes, organizationId, projectId, dataSourceId, extraction.SourceRecordId, confidenceThreshold);
                 var relationships = await StageRelationships(extraction.Id, dedupedEdges, classSimilarities, relSimilarities, ontologyPatterns, classes, organizationId, projectId, mode);
                 var edgeCount = await StageEdges(extraction.Id, dedupedEdges, relSimilarities, ontologyPatterns, records, relationships, organizationId, projectId, dataSourceId, confidenceThreshold);
 
@@ -608,11 +608,6 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         await ValidateDependencies(stagingClasses, stagingRecords, stagingRelationships, stagingEdges,
             selectedClassIds, selectedRecordIds, selectedRelIds, selectedEdgeIds);
 
-        var classesPromotedBefore = stagingClasses.Where(c => c.PromotedId.HasValue).Select(c => c.Id).ToHashSet();
-        var recordsPromotedBefore = stagingRecords.Where(r => r.PromotedId.HasValue).Select(r => r.Id).ToHashSet();
-        var relsPromotedBefore = stagingRelationships.Where(r => r.PromotedId.HasValue).Select(r => r.Id).ToHashSet();
-        var edgesPromotedBefore = stagingEdges.Where(e => e.PromotedId.HasValue).Select(e => e.Id).ToHashSet();
-
         await using var deepLynxTransaction = await _context.Database.BeginTransactionAsync();
         await using var latticeTransaction = await _latticeContext.Database.BeginTransactionAsync();
 
@@ -877,6 +872,12 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
         var records = await _latticeContext.ExtractionRecords
             .Where(r => r.ExtractionId == extractionId)
             .ToListAsync();
+        
+        var recordLabelIds = records.ToDictionary(r => r.Id, r => DeserializeLabelIds(r.LabelIds));
+        var allLabelIds = recordLabelIds.Values.SelectMany(ids => ids).Distinct().ToList();
+        var labelNameMap = allLabelIds.Count > 0 ? await _context.SensitivityLabels
+                                                       .Where(l => allLabelIds
+                                                           .Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Name) : new Dictionary<long, string>();
 
         var relationships = await _latticeContext.ExtractionRelationships
             .Where(r => r.ExtractionId == extractionId)
@@ -923,7 +924,10 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
                 Frequency = r.Frequency,
                 DeeplynxRecordId = r.DeeplynxRecordId,
                 PromotedId = r.PromotedId,
-                Rejected = r.Rejected
+                Rejected = r.Rejected,
+                Labels = recordLabelIds[r.Id]
+                    .Where(labelNameMap.ContainsKey)
+                    .Select(id => new RecordLabelDto { Id = id, Name = labelNameMap[id] }).ToList()
             }).ToList(),
             Relationships = relationships.Select(r => new StagedRelationshipDto
             {

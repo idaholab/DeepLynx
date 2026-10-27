@@ -169,7 +169,7 @@ export default function AdditionalPropertiesEditor({
     if (isOpen) {
       setEditedProperties(properties);
     }
-  }, [isOpen]);
+  }, [isOpen, properties]);
 
   if (!isOpen) return null;
 

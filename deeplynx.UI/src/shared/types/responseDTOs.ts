@@ -5,6 +5,7 @@ export type ClassResponseDto = {
   name: string;
   description: string | null;
   uuid: string | null;
+  properties?: string | null;
   projectid: number;
   lastUpdatedAt: string | null;
   lastUpdatedBy: string | null;
@@ -479,6 +480,7 @@ export type RelationshipResponseDto = {
   name: string;
   description?: string;
   uuid?: string;
+  properties?: string | null;
   projectId: number;
   lastUpdatedAt: string;
   lastUpdatedBy?: number;

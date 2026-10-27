@@ -11,6 +11,7 @@ import {
   RejectExtractionRequestDto,
   RenameExtractionItemRequestDTO,
   UpdateExtractionItemPropertiesRequestDTO,
+  UpdateExtractionRecordLabelsRequestDTO,
 } from "@/shared/types/latticeDTOs";
 import api from "@/core/api/api";
 
@@ -191,6 +192,20 @@ export async function updateExtractionRecordProperties(
 ): Promise<ExtractionStagingResponseDTO> {
   const res = await api.patch(
     `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/records/${recordId}/properties`,
+    dto,
+  );
+  return res.data;
+}
+
+export async function updateExtractionRecordLabels(
+  organizationId: number,
+  projectId: number,
+  extractionId: number,
+  recordId: number,
+  dto: UpdateExtractionRecordLabelsRequestDTO,
+): Promise<ExtractionStagingResponseDTO> {
+  const res = await api.patch(
+    `/organizations/${organizationId}/projects/${projectId}/extractions/${extractionId}/records/${recordId}/labels`,
     dto,
   );
   return res.data;

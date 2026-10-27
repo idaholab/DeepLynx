@@ -34,6 +34,12 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
 
         return parsed.ToJsonString();
     }
+    
+    /// <summary>Deserializes a staged record's label-ids JSON column. Null/blank yields an empty list.</summary>
+    private static List<long> DeserializeLabelIds(string? labelIds) => string.IsNullOrWhiteSpace(labelIds) ? [] : JsonSerializer.Deserialize<List<long>>(labelIds) ?? [];
+    
+    /// <summary>Serializes a set of label ids back to the JSON form stored on ExtractionRecord.LabelIds.</summary>
+    private static string SerializeLabelIds(IEnumerable<long> labelIds) => JsonSerializer.Serialize(labelIds.ToList());
 
     /// <summary>
     ///     Replaces a staged class's free-form properties. Unlike rename, this never conflicts with
@@ -118,7 +124,48 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
 
         return await GetExtractionStaging(extraction);
     }
+    
+    /// <summary>
+    ///     Removes one or more inherited sensitivity labels from a staged record. Labels are seeded from
+    ///     the extraction's source document when the record is first staged and can only be narrowed here
+    ///     — a label id the record didn't already carry is rejected, since staged records can't be
+    ///     assigned sensitivity labels that didn't come from their source. Blocked once the record is
+    ///     promoted, rejected, or already matched to an existing knowledge-graph record.
+    /// </summary>
+    public async Task<ExtractionStagingResponseDto> UpdateExtractionRecordLabels(
+        long extractionId,
+        long projectId,
+        long recordId,
+        List<long> labelIds)
+    {
+        var extraction = await LoadExtractionForEditing(extractionId, projectId);
 
+        var stagingRecord = await _latticeContext.ExtractionRecords
+                                .FirstOrDefaultAsync(r => r.Id == recordId && r.ExtractionId == extractionId)
+                            ?? throw new InvalidOperationException(
+                                $"Record {recordId} not found in extraction {extractionId}.");
+
+        if (RecordLocked(stagingRecord))
+            throw new InvalidOperationException(
+                $"Record '{stagingRecord.Name}' (id {recordId}) cannot be edited — it is already promoted, " +
+                "rejected, or matched to an existing record.");
+
+        var currentLabelIds = DeserializeLabelIds(stagingRecord.LabelIds);
+        var requestedLabelIds = (labelIds ?? []).Distinct().ToList();
+
+        var notInherited = requestedLabelIds.Except(currentLabelIds).ToList();
+        if (notInherited.Count > 0)
+            throw new InvalidOperationException(
+                "Cannot add sensitivity labels to a staged record — only removing an already-inherited " +
+                $"label is allowed. Label id(s) {string.Join(", ", notInherited)} were not inherited from " +
+                "the source record.");
+
+        stagingRecord.LabelIds = SerializeLabelIds(requestedLabelIds);
+        await _latticeContext.SaveChangesAsync();
+
+        return await GetExtractionStaging(extraction);
+    }
+    
     /// <summary>
     ///     Replaces a staged edge's free-form properties. Edges have no "matched" concept, so the only
     ///     guard is that the edge isn't already promoted or rejected.
