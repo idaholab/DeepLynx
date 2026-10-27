@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -37,6 +38,8 @@ import ArchiveClassModal from "./ArchiveClassModal";
 import { queryBuilder } from "@/shared/api/queryServices";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
+import PropertyTable, { parseNestedProperties } from "@/shared/components/PropertyTable";
+import AdditionalPropertiesEditor from "@/shared/components/AdditionalPropertiesEditor";
 
 type LayoutMode = "tabs";
 
@@ -54,6 +57,19 @@ function statusClass(isArchived: boolean) {
   return isArchived
     ? "badge badge-outline badge-warning"
     : "badge badge-outline badge-success";
+}
+
+function parsePropertiesValue(value: unknown): Record<string, unknown> {
+  if (!value) return {};
+  if (typeof value === "object") return value as Record<string, unknown>;
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  return {};
 }
 
 function emptyState(message: string) {
@@ -75,9 +91,9 @@ function ModalShell({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-2xl rounded-2xl border border-base-300/50 bg-base-100 shadow-2xl">
+      <div className="max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-base-300/50 bg-base-100 shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-base-300/50 px-6 py-5">
           <div>
             <h3 className="text-xl font-semibold text-base-content">{title}</h3>
@@ -94,7 +110,8 @@ function ModalShell({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -118,6 +135,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
     name: "",
     description: "",
     uuid: "",
+    properties: {} as Record<string, unknown>,
   });
   const [isCreateClassModalOpen, setIsCreateClassModalOpen] = useState(false);
   const [isCreatingClass, setIsCreatingClass] = useState(false);
@@ -133,11 +151,19 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
     name: "",
     description: "",
     uuid: "",
+    properties: {} as Record<string, unknown>,
   });
+  const [classPropertiesText, setClassPropertiesText] = useState("");
+  const [classPropertiesError, setClassPropertiesError] = useState<string | null>(null);
+  const [isClassPropertiesEditorOpen, setIsClassPropertiesEditorOpen] =
+    useState(false);
+  const [isSavingClassProperties, setIsSavingClassProperties] =
+    useState(false);
   const [relationshipDraft, setRelationshipDraft] = useState({
     name: "",
     description: "",
     uuid: "",
+    properties: {} as Record<string, unknown>,
     originId: null as number | null,
     destinationId: null as number | null,
   });
@@ -150,9 +176,18 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
     name: "",
     description: "",
     uuid: "",
+    properties: {} as Record<string, unknown>,
     originId: null as number | null,
     destinationId: null as number | null,
   });
+  const [relationshipPropertiesText, setRelationshipPropertiesText] = useState("");
+  const [relationshipPropertiesError, setRelationshipPropertiesError] = useState<string | null>(null);
+  const [
+    isRelationshipPropertiesEditorOpen,
+    setIsRelationshipPropertiesEditorOpen,
+  ] = useState(false);
+  const [isSavingRelationshipProperties, setIsSavingRelationshipProperties] =
+    useState(false);
 
   const projectId = project?.projectId ? Number(project.projectId) : null;
 
@@ -273,6 +308,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
       name: selectedClass.name,
       description: selectedClass.description ?? "",
       uuid: selectedClass.uuid ?? "",
+      properties: parsePropertiesValue(selectedClass.properties),
     });
   }, [selectedClass]);
 
@@ -282,6 +318,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
         name: "Unassigned",
         description: "",
         uuid: "",
+        properties: {},
         originId: null,
         destinationId: null,
       });
@@ -292,6 +329,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
       name: selectedRelationship.name ?? "Unassigned",
       description: selectedRelationship.description ?? "",
       uuid: selectedRelationship.uuid ?? "",
+      properties: parsePropertiesValue(selectedRelationship.properties),
       originId: selectedRelationship.originId ?? null,
       destinationId: selectedRelationship.destinationId ?? null,
     });
@@ -382,12 +420,36 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
     setActiveTab("Relationships");
   };
 
+  const onClassPropertiesChange = (value: string) => {
+    setClassPropertiesText(value);
+
+    if (!value.trim()) {
+      setClassPropertiesError(null);
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(value);
+
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        setClassPropertiesError(t.translations.MUST_BE_SINGLE_JSON_OBJECT);
+      } else {
+        setClassPropertiesError(null);
+      }
+    } catch {
+      setClassPropertiesError(t.translations.INVALID_JASON);
+    }
+  };
+
   const openCreateClassModal = () => {
     setNewClassDraft({
       name: "",
       description: "",
       uuid: "",
+      properties: {},
     });
+    setClassPropertiesText("");
+    setClassPropertiesError(null);
     setIsCreateClassModalOpen(true);
   };
 
@@ -403,12 +465,30 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
       return;
     }
 
+    let properties: Record<string, unknown> | undefined;
+    if (classPropertiesText.trim()) {
+      try {
+        const parsed = JSON.parse(classPropertiesText);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error(t.translations.MUST_BE_SINGLE_JSON_OBJECT);
+        }
+        properties = parsed;
+        setClassPropertiesError(null);
+      } catch (error) {
+        setClassPropertiesError(
+          error instanceof Error ? error.message : t.translations.INVALID_JASON,
+        );
+        return;
+      }
+    }
+
     try {
       setIsCreatingClass(true);
       const dto = {
         name: normalizedName,
         description: newClassDraft.description.trim(),
         uuid: newClassDraft.uuid.trim() || undefined,
+        properties,
       };
 
       const createdClass = await createClass(projectId, dto);
@@ -420,7 +500,10 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
         name: "",
         description: "",
         uuid: "",
+        properties: {},
       });
+      setClassPropertiesText("");
+      setClassPropertiesError(null);
       setIsCreateClassModalOpen(false);
       toast.success(t.translations.CLASS_CREATED);
     } catch (error) {
@@ -453,6 +536,32 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
       toast.error("Failed to update class.");
     } finally {
       setIsUpdatingClass(false);
+    }
+  };
+
+  const handleSaveClassProperties = async (newProperties: any) => {
+    if (!projectId || !selectedClass) return;
+
+    try {
+      setIsSavingClassProperties(true);
+      const updatedClass = await updateClass(projectId, selectedClass.id, {
+        name: selectedClass.name,
+        description: selectedClass.description ?? "",
+        properties: newProperties,
+      });
+
+      setClasses((previous) =>
+        previous.map((item) =>
+          item.id === selectedClass.id ? updatedClass : item,
+        ),
+      );
+      toast.success(t.translations.PROPERTIES_UPDATED_SUCCESSFULLY);
+      setIsClassPropertiesEditorOpen(false);
+    } catch (error) {
+      console.error("Failed to update class properties from data schema:", error);
+      toast.error(t.translations.FAILED_TO_UPDATE_PROPERTIES);
+    } finally {
+      setIsSavingClassProperties(false);
     }
   };
 
@@ -515,15 +624,39 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
     }
   };
 
+  const onRelationshipPropertiesChange = (value: string) => {
+    setRelationshipPropertiesText(value);
+
+    if (!value.trim()) {
+      setRelationshipPropertiesError(null);
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(value);
+
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        setRelationshipPropertiesError(t.translations.MUST_BE_SINGLE_JSON_OBJECT);
+      } else {
+        setRelationshipPropertiesError(null);
+      }
+    } catch {
+      setRelationshipPropertiesError(t.translations.INVALID_JASON);
+    }
+  };
+
   const openCreateRelationshipModal = () => {
 
     setNewRelationshipDraft({
       name: "",
       description: "",
       uuid: "",
+      properties: {},
       originId: null,
       destinationId: null,
     });
+    setRelationshipPropertiesText("");
+    setRelationshipPropertiesError(null);
     setIsCreateRelationshipModalOpen(true);
   };
 
@@ -539,12 +672,30 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
       return;
     }
 
+    let properties: Record<string, unknown> | undefined;
+    if (relationshipPropertiesText.trim()) {
+      try {
+        const parsed = JSON.parse(relationshipPropertiesText);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error(t.translations.MUST_BE_SINGLE_JSON_OBJECT);
+        }
+        properties = parsed;
+        setRelationshipPropertiesError(null);
+      } catch (error) {
+        setRelationshipPropertiesError(
+          error instanceof Error ? error.message : t.translations.INVALID_JASON,
+        );
+        return;
+      }
+    }
+
     try {
       setIsCreatingRelationship(true);
       const dto: CreateRelationshipRequestDto = {
         name: normalizedName,
         description: newRelationshipDraft.description.trim(),
         uuid: newRelationshipDraft.uuid.trim() || undefined,
+        properties,
         origin_id: newRelationshipDraft.originId ?? undefined,
         destination_id: newRelationshipDraft.destinationId ?? undefined,
       };
@@ -558,9 +709,12 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
         name: "",
         description: "",
         uuid: "",
+        properties: {},
         originId: null,
         destinationId: null,
       });
+      setRelationshipPropertiesText("");
+      setRelationshipPropertiesError(null);
       setIsCreateRelationshipModalOpen(false);
       toast.success(t.translations.RELATIONSHIP_CREATED);
     } catch (error) {
@@ -600,6 +754,41 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
       toast.error("Failed to update relationship.");
     } finally {
       setIsUpdatingRelationship(false);
+    }
+  };
+
+  const handleSaveRelationshipProperties = async (newProperties: any) => {
+    if (!projectId || !selectedRelationship) return;
+
+    try {
+      setIsSavingRelationshipProperties(true);
+      const updatedRelationship = await updateRelationship(
+        projectId,
+        selectedRelationship.id,
+        {
+          name: selectedRelationship.name,
+          description: selectedRelationship.description ?? "",
+          origin_id: selectedRelationship.originId ?? null,
+          destination_id: selectedRelationship.destinationId ?? null,
+          properties: newProperties,
+        },
+      );
+
+      setRelationships((previous) =>
+        previous.map((item) =>
+          item.id === selectedRelationship.id ? updatedRelationship : item,
+        ),
+      );
+      toast.success(t.translations.PROPERTIES_UPDATED_SUCCESSFULLY);
+      setIsRelationshipPropertiesEditorOpen(false);
+    } catch (error) {
+      console.error(
+        "Failed to update relationship properties from data schema:",
+        error,
+      );
+      toast.error(t.translations.FAILED_TO_UPDATE_PROPERTIES);
+    } finally {
+      setIsSavingRelationshipProperties(false);
     }
   };
 
@@ -675,6 +864,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               <table className="table">
                 <thead className="bg-base-200">
                   <tr>
+                    <th className="sticky top-0 z-10 bg-base-200">{t.translations.DATA_CATALOG_ID}</th>
                     <th className="sticky top-0 z-10 bg-base-200">{t.translations.NAME}</th>
                     <th className="sticky top-0 z-10 bg-base-200">{t.translations.STATUS}</th>
                     <th className="sticky top-0 z-10 bg-base-200">{t.translations.UPDATED}</th>
@@ -692,6 +882,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                           }`}
                         onClick={() => focusClass(item.id)}
                       >
+                        <td className="text-sm text-base-content/70">{item.id}</td>
                         <td>
                           <div className="font-medium">{item.name}</div>
                         </td>
@@ -764,6 +955,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               <table className="table">
                 <thead className="bg-base-200">
                   <tr>
+                    <th className="sticky top-0 z-10 bg-base-200">{t.translations.DATA_CATALOG_ID}</th>
                     <th className="sticky top-0 z-10 bg-base-200">{t.translations.NAME}</th>
                     <th className="sticky top-0 z-10 bg-base-200">{t.translations.DIRECTION}</th>
                     <th className="sticky top-0 z-10 bg-base-200">{t.translations.STATUS}</th>
@@ -782,6 +974,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
                           }`}
                         onClick={() => focusRelationship(item.id)}
                       >
+                        <td className="text-sm text-base-content/70">{item.id}</td>
                         <td>
                           <div className="font-medium">{item.name}</div>
                         </td>
@@ -840,6 +1033,16 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
         <div className="grid gap-4 md:grid-cols-2">
           <label className="form-control">
             <span className="mb-2 block text-sm font-medium text-base-content">
+              {t.translations.DATA_CATALOG_ID}
+            </span>
+            <input
+              className="input input-bordered bg-base-200/50"
+              value={selectedClass.id}
+              readOnly
+            />
+          </label>
+          <label className="form-control">
+            <span className="mb-2 block text-sm font-medium text-base-content">
               {t.translations.NAME}
             </span>
             <input
@@ -860,17 +1063,18 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               {classDraft.name.length}/50
             </span>
           </label>
-          <label className="form-control">
-            <span className="mb-2 block text-sm font-medium text-base-content">
-              UUID
-            </span>
-            <input
-              className="input input-bordered bg-base-200/50"
-              value={classDraft.uuid}
-              readOnly
-            />
-          </label>
         </div>
+
+        <label className="form-control">
+          <span className="mb-2 block text-sm font-medium text-base-content">
+            UUID
+          </span>
+          <input
+            className="input input-bordered bg-base-200/50"
+            value={classDraft.uuid}
+            readOnly
+          />
+        </label>
 
         <label className="form-control">
           <span className="mb-2 block text-sm font-medium text-base-content">
@@ -894,6 +1098,17 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
             {classDraft.description.length}/250
           </span>
         </label>
+
+        <PropertyTable
+          title={t.translations.ADDITIONAL_PROPERTIES}
+          rows={parseNestedProperties(
+            classDraft.properties as unknown as JSON,
+            organizationId ?? null,
+            projectId ?? 0,
+            t.translations.VIEW_RECORD,
+          )}
+          onEditProperties={() => setIsClassPropertiesEditorOpen(true)}
+        />
 
         <div className="grid gap-3">
           <div className="rounded-lg border border-base-300/50 bg-base-200/50 p-3">
@@ -972,6 +1187,16 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
         <div className="grid gap-4 md:grid-cols-2">
           <label className="form-control">
             <span className="mb-2 block text-sm font-medium text-base-content">
+              {t.translations.DATA_CATALOG_ID}
+            </span>
+            <input
+              className="input input-bordered bg-base-200/50"
+              value={selectedRelationship.id}
+              readOnly
+            />
+          </label>
+          <label className="form-control">
+            <span className="mb-2 block text-sm font-medium text-base-content">
               {t.translations.NAME}
             </span>
             <input
@@ -985,17 +1210,18 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               }
             />
           </label>
-          <label className="form-control">
-            <span className="mb-2 block text-sm font-medium text-base-content">
-              {t.translations.UUID}
-            </span>
-            <input
-              className="input input-bordered bg-base-200/50"
-              value={relationshipDraft.uuid}
-              readOnly
-            />
-          </label>
         </div>
+
+        <label className="form-control">
+          <span className="mb-2 block text-sm font-medium text-base-content">
+            {t.translations.UUID}
+          </span>
+          <input
+            className="input input-bordered bg-base-200/50"
+            value={relationshipDraft.uuid}
+            readOnly
+          />
+        </label>
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="form-control">
@@ -1061,6 +1287,17 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
             }
           />
         </label>
+
+        <PropertyTable
+          title={t.translations.ADDITIONAL_PROPERTIES}
+          rows={parseNestedProperties(
+            relationshipDraft.properties as unknown as JSON,
+            organizationId ?? null,
+            projectId ?? 0,
+            t.translations.VIEW_RECORD,
+          )}
+          onEditProperties={() => setIsRelationshipPropertiesEditorOpen(true)}
+        />
 
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-lg border border-base-300/50 bg-base-200/50 p-3">
@@ -1347,6 +1584,20 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               </span>
             </label>
 
+            <label className="form-control">
+              <span className="mb-2 mt-4 block text-sm font-medium text-base-content">
+                {t.translations.ADDITIONAL_PROPERTIES}
+              </span>
+              <textarea
+                placeholder={t.translations.PROPERTIES_EXAMPLE}
+                className="textarea textarea-primary h-40 w-full font-mono"
+                value={classPropertiesText}
+                onChange={(event) => onClassPropertiesChange(event.target.value)}
+              />
+              {classPropertiesError && (
+                <p className="mt-1 text-sm text-error">{classPropertiesError}</p>
+              )}
+            </label>
           </div>
 
           <div className="flex justify-end gap-3 border-t border-base-200 px-6 py-4">
@@ -1480,7 +1731,22 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
               />
             </label>
 
-            <div className="rounded-xl border border-base-300 bg-base-200/40 p-4 text-sm text-base-content/70">
+            <label className="form-control">
+              <span className="mb-2 block text-sm font-medium text-base-content">
+                {t.translations.ADDITIONAL_PROPERTIES}
+              </span>
+              <textarea
+                placeholder={t.translations.PROPERTIES_EXAMPLE}
+                className="textarea textarea-primary h-40 w-full font-mono"
+                value={relationshipPropertiesText}
+                onChange={(event) => onRelationshipPropertiesChange(event.target.value)}
+              />
+              {relationshipPropertiesError && (
+                <p className="mt-1 text-sm text-error">{relationshipPropertiesError}</p>
+              )}
+            </label>
+
+            <div className="mt-4 rounded-xl border border-base-300 bg-base-200/40 p-4 text-sm text-base-content/70">
               {t.translations.PREVIEW}:
               <span className="ml-2 font-medium text-base-content">
                 {(newRelationshipDraft.originId &&
@@ -1531,6 +1797,20 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
         onArchive={toggleArchiveClass}
         recordsForClass={recordsNumber}
         relationshipCount={relationshipCount}
+      />
+      <AdditionalPropertiesEditor
+        isOpen={isClassPropertiesEditorOpen}
+        onClose={() => setIsClassPropertiesEditorOpen(false)}
+        properties={classDraft.properties}
+        onSave={handleSaveClassProperties}
+        isSaving={isSavingClassProperties}
+      />
+      <AdditionalPropertiesEditor
+        isOpen={isRelationshipPropertiesEditorOpen}
+        onClose={() => setIsRelationshipPropertiesEditorOpen(false)}
+        properties={relationshipDraft.properties}
+        onSave={handleSaveRelationshipProperties}
+        isSaving={isSavingRelationshipProperties}
       />
     </main>
   );

@@ -102,12 +102,14 @@ export type CreateClassRequestDto = {
   name: string;
   description: string;
   uuid?: string;
+  properties?: Record<string, unknown>;
 };
 
 export type UpdateClassRequestDto = {
   name: string;
   description: string;
   uuid?: string;
+  properties?: Record<string, unknown>;
 };
 
 export type CreateDataSourceRequestDto = {
@@ -264,6 +266,7 @@ export type CreateRelationshipRequestDto = {
   name: string;
   description?: string;
   uuid?: string;
+  properties?: Record<string, unknown>;
   origin_id?: number;
   destination_id?: number;
 };
@@ -272,6 +275,7 @@ export type UpdateRelationshipRequestDto = {
   name?: string;
   description?: string;
   uuid?: string;
+  properties?: Record<string, unknown>;
   origin_id: number | null;
   destination_id: number | null;
 };
