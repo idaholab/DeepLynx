@@ -32,220 +32,175 @@ interface Props {
   steps?: GuideStep[];
 }
 
-// Placeholder content - replace with real instructions (or pass `steps` from the caller).
-// A function rather than a constant so sections can link into project pages.
+type Translations = ReturnType<typeof useLanguage>["t"]["translations"];
+
+// Pages the guide text can link to via {{page:label}}
+type GuidePage = "decisions" | "relationships" | "schema";
+type GuideLinks = Record<GuidePage, string | null>;
+
+// Matches **bold** and {{page:label}} markers inside a translation string
+const RICH_TOKEN = /(\*\*[^*]+\*\*|\{\{[a-z]+:[^}]+\}\})/g;
+
+/**
+ * Renders a translation string with light markup: "\n" becomes a line break,
+ * **text** becomes bold, and {{page:label}} becomes a link (plain text when the
+ * org/project IDs aren't available).
+ */
+function renderRich(text: string, links: GuideLinks, onNavigate: () => void): React.ReactNode {
+  return text.split("\n").map((line, lineIndex) => (
+    <React.Fragment key={lineIndex}>
+      {lineIndex > 0 && <br />}
+      {line.split(RICH_TOKEN).map((part, i) => {
+        if (part.startsWith("**") && part.endsWith("**")) {
+          return <strong key={i}>{part.slice(2, -2)}</strong>;
+        }
+        const link = part.match(/^\{\{([a-z]+):([^}]+)\}\}$/);
+        if (link) {
+          const to = links[link[1] as GuidePage];
+          return to ? (
+            <Link key={i} to={to} onClick={onNavigate} className="link link-primary">
+              {link[2]}
+            </Link>
+          ) : (
+            link[2]
+          );
+        }
+        return part;
+      })}
+    </React.Fragment>
+  ));
+}
+
+// All copy lives in translations.ts (ONTOLOGICAL_GUIDE_* keys). A function rather than a
+// constant so the text can pick up the active language and link into project pages.
 function buildDefaultSteps(
-  schemaPath: string | null,
-  decisionsPath: string | null,
+  tr: Translations,
+  links: GuideLinks,
   onNavigate: () => void,
 ): GuideStep[] {
-  // Falls back to plain text when the org/project IDs aren't available
-  const guideLink = (to: string | null, label: string) =>
-    to ? (
-      <Link to={to} onClick={onNavigate} className="link link-primary">
-        {label}
-      </Link>
-    ) : (
-      label
-    );
+  const rich = (text: string) => renderRich(text, links, onNavigate);
 
   return [
     {
-      title: "Relationships",
+      title: tr.ONTOLOGICAL_GUIDE_RELATIONSHIPS_TITLE,
       sections: [
         {
-          heading: "What is a relationship?",
-          text: (
-            <>
-              A relationship describes how two classes can be connected. When it is used to connect
-              two specific records, the result is called an edge, and the relationship name is the
-              edge&apos;s label.
-              <br />
-              <br />
-              For example, take a class called <strong>Cat</strong> and a class called{" "}
-              <strong>Animal</strong>. A relationship named <strong>&ldquo;is a&rdquo;</strong>{" "}
-              lets them be linked like this: <strong>Cat → is a → Animal</strong>.
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_WHAT_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_WHAT_TEXT),
         },
         {
-          heading: "Defining a relationship does not create an edge",
-          text: "Defining a relationship only makes it available to use. No edge exists until the relationship is attached to two records. The next step explains how.",
+          heading: tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_NO_EDGE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_NO_EDGE_TEXT),
         },
         {
-          heading: "Naming a relationship",
-          text: (
-            <>
-              A relationship connects two classes, so it needs an origin class and a destination
-              class. Its name describes how they are related. Common examples are{" "}
-              <strong>&ldquo;is a&rdquo;</strong>, <strong>&ldquo;has a&rdquo;</strong>,{" "}
-              <strong>&ldquo;installed on&rdquo;</strong> and <strong>&ldquo;contains&rdquo;</strong>.
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_NAMING_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_NAMING_TEXT),
         },
         {
-          heading: "Relationships suggested by Lattice",
-          text: (
-            <>
-              Lattice can analyze a record, along with its classes and relationships, and either
-              suggest new relationships or apply ones that already exist in your project. To learn
-              how to approve or reject these suggestions, see the About section on the{" "}
-              {guideLink(decisionsPath, "knowledge graph page")}.
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_LATTICE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_LATTICE_TEXT),
         },
         {
-          heading: "Defining a relationship yourself",
-          text: (
-            <>
-              Go to the{" "}
-              {guideLink(schemaPath && `${schemaPath}?tab=relationships`, "relationships page")}{" "}
-              and choose the <strong>origin class</strong> and the <strong>destination class</strong>.
-              Then enter a <strong>relationship name</strong>. This name is used as the label on any
-              edge that uses this relationship.
-            </>
-          ),
-          image: { src: "/assets/guideImages/relationshipEx.png", alt: "Relationship creation page" },
+          heading: tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_TEXT),
+          image: {
+            src: "/assets/guideImages/relationshipEx.png",
+            alt: tr.ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_IMAGE_ALT,
+          },
         },
       ],
     },
     {
-      title: "Edges",
+      title: tr.ONTOLOGICAL_GUIDE_EDGES_TITLE,
       sections: [
         {
-          heading: "What is an edge?",
-          text: (
-            <>
-              An edge is a connection between two records (also called nodes) in the knowledge
-              graph. Each edge uses a relationship as its label.
-              <br />
-              <br />
-              For example, the record <strong>charles-the-cat</strong> (a Cat) connects to the record{" "}
-              <strong>Animal</strong> (an Animal) through an <strong>&ldquo;is a&rdquo;</strong>{" "}
-              edge.
-            </>
-          ),
-          image: { src: "/assets/guideImages/edgeEx.png", alt: "Example graph showing two records joined by an edge" },
+          heading: tr.ONTOLOGICAL_GUIDE_EDGE_WHAT_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_EDGE_WHAT_TEXT),
+          image: {
+            src: "/assets/guideImages/edgeEx.png",
+            alt: tr.ONTOLOGICAL_GUIDE_EDGE_WHAT_IMAGE_ALT,
+          },
         },
         {
-          heading: "Edges suggested by Lattice",
-          text: "Lattice reads the content of your extracted record, along with your classes and relationships, and suggests likely connections to other records.",
+          heading: tr.ONTOLOGICAL_GUIDE_EDGE_LATTICE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_EDGE_LATTICE_TEXT),
         },
         {
-          heading: "Attaching edges with Lattice",
-          text: (
-            <>
-              Click <strong>Approve</strong> on a suggested edge to attach it. For details, see the
-              Additional Info section on the{" "}
-              {guideLink(decisionsPath, "knowledge graph page")}.
-            </>
-          ),
-          image: { src: "/assets/guideImages/latticeEdgeEx.png", alt: "A Lattice-suggested edge with the Approve button" },
+          heading: tr.ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_TEXT),
+          image: {
+            src: "/assets/guideImages/latticeEdgeEx.png",
+            alt: tr.ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_IMAGE_ALT,
+          },
         },
         {
-          heading: "Attaching edges manually",
-          text: (
-            <>
-              Open a record and go to its <strong>Edges</strong> section. Choose the direction
-              (incoming or outgoing), the relationship name, and the record to connect to.
-            </>
-          ),
-          image: { src: "/assets/guideImages/attatchEdgeEx.jpg", alt: "The Edges section of a record, used to attach an edge manually" },
+          heading: tr.ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_TEXT),
+          image: {
+            src: "/assets/guideImages/attatchEdgeEx.jpg",
+            alt: tr.ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_IMAGE_ALT,
+          },
         },
       ],
     },
     {
-      title: "Records and nodes",
+      title: tr.ONTOLOGICAL_GUIDE_RECORDS_TITLE,
       sections: [
         {
-          heading: "What is a record?",
-          text: "A record is a file or object that has been uploaded or created in your project.",
+          heading: tr.ONTOLOGICAL_GUIDE_RECORD_WHAT_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RECORD_WHAT_TEXT),
         },
         {
-          heading: "What is a node?",
-          text: "A node is how a record appears on the knowledge graph. Nodes are joined to each other by edges.",
-          image: {src: "/assets/guideImages/nodeEx.png", alt: ""}
+          heading: tr.ONTOLOGICAL_GUIDE_NODE_WHAT_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_NODE_WHAT_TEXT),
+          image: {
+            src: "/assets/guideImages/nodeEx.png",
+            alt: tr.ONTOLOGICAL_GUIDE_NODE_WHAT_IMAGE_ALT,
+          },
         },
         {
-          heading: "Viewing a record's knowledge graph",
-          text: (
-            <>
-              Open the record and click <strong>Graph</strong>.
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_RECORD_GRAPH_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RECORD_GRAPH_TEXT),
         },
         {
-          heading: "Filling out the graph",
-          text: "A node only connects to other nodes through edges. To build out the graph, add more records, classes and relationships, then attach edges between records. The other steps in this guide cover each of these.",
+          heading: tr.ONTOLOGICAL_GUIDE_RECORD_FILL_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RECORD_FILL_TEXT),
         },
         {
-          heading: "Creating a record with Lattice",
-          text: (
-            <>
-              After an extraction runs, Lattice can suggest records to create. To approve or reject
-              them, see the About section on the{" "}
-              {guideLink(decisionsPath, "knowledge graph page")}.
-            </>
-          ),
-          image: {src: "/assets/guideImages/latticeClassEx.png", alt: ""}
+          heading: tr.ONTOLOGICAL_GUIDE_RECORD_LATTICE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RECORD_LATTICE_TEXT),
+          image: {
+            src: "/assets/guideImages/latticeClassEx.png",
+            alt: tr.ONTOLOGICAL_GUIDE_RECORD_LATTICE_IMAGE_ALT,
+          },
         },
         {
-          heading: "Creating a record by upload",
-          text: "Go to the upload page and upload your file. Once the upload finishes, the record appears in the project dashboard.",
+          heading: tr.ONTOLOGICAL_GUIDE_RECORD_UPLOAD_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_RECORD_UPLOAD_TEXT),
         },
       ],
     },
     {
-      title: "Classes",
+      title: tr.ONTOLOGICAL_GUIDE_CLASSES_TITLE,
       sections: [
         {
-          heading: "What is a class?",
-          text: (
-            <>
-              A class describes what kind of thing a record is. For example, a record for{" "}
-              <strong>Denny&apos;s</strong> would be assigned the class <strong>Restaurant</strong>.
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_CLASS_WHAT_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_CLASS_WHAT_TEXT),
         },
         {
-          heading: "Classes and relationships",
-          text: (
-            <>
-              When you define a relationship, its classes set where the relationship starts and
-              where it ends.
-              <br />
-              <br />
-              For example, with the classes <strong>Car</strong>, <strong>Vehicle</strong> and{" "}
-              <strong>Wheel</strong>, you could define:
-              <br />
-              <strong>Car → is a → Vehicle</strong>
-              <br />
-              <strong>Car → has a → Wheel</strong>
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_CLASS_RELATIONSHIPS_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_CLASS_RELATIONSHIPS_TEXT),
         },
         {
-          heading: "Creating a class with Lattice",
-          text: (
-            <>
-              After an extraction runs, Lattice can suggest classes to create. To approve or reject
-              them, see the About section on the{" "}
-              {guideLink(decisionsPath, "knowledge graph page")}.
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_CLASS_LATTICE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_CLASS_LATTICE_TEXT),
         },
         {
-          heading: "Creating a class yourself",
-          text: (
-            <>
-              Open the{" "}
-              {guideLink(schemaPath, "Classes and Relationships page")}, switch to the{" "}
-              <strong>Classes</strong> tab, and click <strong>New</strong>.
-            </>
-          ),
+          heading: tr.ONTOLOGICAL_GUIDE_CLASS_CREATE_HEADING,
+          text: rich(tr.ONTOLOGICAL_GUIDE_CLASS_CREATE_TEXT),
         },
       ],
-    }
+    },
   ];
 }
 
@@ -261,8 +216,12 @@ const OntologicalGuide: React.FC<Props> = ({
 
   const hasIds = orgId !== undefined && projectId !== undefined;
   const schemaPath = hasIds ? paths.dataSchema({ orgId, projectId }) : null;
-  const decisionsPath = hasIds ? paths.latticeDecisions({ orgId, projectId }) : null;
-  const steps = stepsProp ?? buildDefaultSteps(schemaPath, decisionsPath, onClose);
+  const links: GuideLinks = {
+    schema: schemaPath,
+    relationships: schemaPath && `${schemaPath}?tab=relationships`,
+    decisions: hasIds ? paths.latticeDecisions({ orgId, projectId }) : null,
+  };
+  const steps = stepsProp ?? buildDefaultSteps(t.translations, links, onClose);
 
   // Always start from the first step when the modal is reopened
   useEffect(() => {

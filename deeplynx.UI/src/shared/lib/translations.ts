@@ -2472,6 +2472,74 @@ export const translations = {
       LATTICE_PROPERTY_KEY_PLACEHOLDER: "Key",
       LATTICE_PROPERTY_VALUE_PLACEHOLDER: "Value",
       LATTICE_PROPERTY_KEY_REQUIRED: "Enter at least one property key before saving.",
+      // Ontological guide. **text** renders bold; {{page:label}} renders a link
+      // (page is one of: decisions, relationships, schema).
+      ONTOLOGICAL_GUIDE_RELATIONSHIPS_TITLE: "Relationships",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_WHAT_HEADING: "What is a relationship?",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_WHAT_TEXT:
+        "A relationship describes how two classes can be connected. When it is used to connect two specific records, the result is called an edge, and the relationship name is the edge's label.\n\nFor example, take a class called **Cat** and a class called **Animal**. A relationship named **“is a”** lets them be linked like this: **Cat → is a → Animal**.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NO_EDGE_HEADING: "Defining a relationship does not create an edge",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NO_EDGE_TEXT:
+        "Defining a relationship only makes it available to use. No edge exists until the relationship is attached to two records. The next step explains how.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NAMING_HEADING: "Naming a relationship",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NAMING_TEXT:
+        "A relationship connects two classes, so it needs an origin class and a destination class. Its name describes how they are related. Common examples are **“is a”**, **“has a”**, **“installed on”** and **“contains”**.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_LATTICE_HEADING: "Relationships suggested by Lattice",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_LATTICE_TEXT:
+        "Lattice can analyze a record, along with its classes and relationships, and either suggest new relationships or apply ones that already exist in your project. To learn how to approve or reject these suggestions, see the About section on the {{decisions:knowledge graph page}}.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_HEADING: "Defining a relationship yourself",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_TEXT:
+        "Go to the {{relationships:relationships page}} and choose the **origin class** and the **destination class**. Then enter a **relationship name**. This name is used as the label on any edge that uses this relationship.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_IMAGE_ALT: "Relationship creation page",
+      ONTOLOGICAL_GUIDE_EDGES_TITLE: "Edges",
+      ONTOLOGICAL_GUIDE_EDGE_WHAT_HEADING: "What is an edge?",
+      ONTOLOGICAL_GUIDE_EDGE_WHAT_TEXT:
+        "An edge is a connection between two records (also called nodes) in the knowledge graph. Each edge uses a relationship as its label.\n\nFor example, the record **charles-the-cat** (a Cat) connects to the record **Animal** (an Animal) through an **“is a”** edge.",
+      ONTOLOGICAL_GUIDE_EDGE_WHAT_IMAGE_ALT: "Example graph showing two records joined by an edge",
+      ONTOLOGICAL_GUIDE_EDGE_LATTICE_HEADING: "Edges suggested by Lattice",
+      ONTOLOGICAL_GUIDE_EDGE_LATTICE_TEXT:
+        "Lattice reads the content of your extracted record, along with your classes and relationships, and suggests likely connections to other records.",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_HEADING: "Attaching edges with Lattice",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_TEXT:
+        "Click **Approve** on a suggested edge to attach it. For details, see the Additional Info section on the {{decisions:knowledge graph page}}.",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_IMAGE_ALT: "A Lattice-suggested edge with the Approve button",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_HEADING: "Attaching edges manually",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_TEXT:
+        "Open a record and go to its **Edges** section. Choose the direction (incoming or outgoing), the relationship name, and the record to connect to.",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_IMAGE_ALT: "The Edges section of a record, used to attach an edge manually",
+      ONTOLOGICAL_GUIDE_RECORDS_TITLE: "Records and nodes",
+      ONTOLOGICAL_GUIDE_RECORD_WHAT_HEADING: "What is a record?",
+      ONTOLOGICAL_GUIDE_RECORD_WHAT_TEXT:
+        "A record is a file or object that has been uploaded or created in your project.",
+      ONTOLOGICAL_GUIDE_NODE_WHAT_HEADING: "What is a node?",
+      ONTOLOGICAL_GUIDE_NODE_WHAT_TEXT:
+        "A node is how a record appears on the knowledge graph. Nodes are joined to each other by edges.",
+      ONTOLOGICAL_GUIDE_NODE_WHAT_IMAGE_ALT: "A single node on the knowledge graph representing a record",
+      ONTOLOGICAL_GUIDE_RECORD_GRAPH_HEADING: "Viewing a record's knowledge graph",
+      ONTOLOGICAL_GUIDE_RECORD_GRAPH_TEXT: "Open the record and click **Graph**.",
+      ONTOLOGICAL_GUIDE_RECORD_FILL_HEADING: "Filling out the graph",
+      ONTOLOGICAL_GUIDE_RECORD_FILL_TEXT:
+        "A node only connects to other nodes through edges. To build out the graph, add more records, classes and relationships, then attach edges between records. The other steps in this guide cover each of these.",
+      ONTOLOGICAL_GUIDE_RECORD_LATTICE_HEADING: "Creating a record with Lattice",
+      ONTOLOGICAL_GUIDE_RECORD_LATTICE_TEXT:
+        "After an extraction runs, Lattice can suggest records to create. To approve or reject them, see the About section on the {{decisions:knowledge graph page}}.",
+      ONTOLOGICAL_GUIDE_RECORD_LATTICE_IMAGE_ALT: "A Lattice-suggested record with Approve and Reject buttons",
+      ONTOLOGICAL_GUIDE_RECORD_UPLOAD_HEADING: "Creating a record by upload",
+      ONTOLOGICAL_GUIDE_RECORD_UPLOAD_TEXT:
+        "Go to the upload page and upload your file. Once the upload finishes, the record appears in the project dashboard.",
+      ONTOLOGICAL_GUIDE_CLASSES_TITLE: "Classes",
+      ONTOLOGICAL_GUIDE_CLASS_WHAT_HEADING: "What is a class?",
+      ONTOLOGICAL_GUIDE_CLASS_WHAT_TEXT:
+        "A class describes what kind of thing a record is. For example, a record for **Denny's** would be assigned the class **Restaurant**.",
+      ONTOLOGICAL_GUIDE_CLASS_RELATIONSHIPS_HEADING: "Classes and relationships",
+      ONTOLOGICAL_GUIDE_CLASS_RELATIONSHIPS_TEXT:
+        "When you define a relationship, its classes set where the relationship starts and where it ends.\n\nFor example, with the classes **Car**, **Vehicle** and **Wheel**, you could define:\n**Car → is a → Vehicle**\n**Car → has a → Wheel**",
+      ONTOLOGICAL_GUIDE_CLASS_LATTICE_HEADING: "Creating a class with Lattice",
+      ONTOLOGICAL_GUIDE_CLASS_LATTICE_TEXT:
+        "After an extraction runs, Lattice can suggest classes to create. To approve or reject them, see the About section on the {{decisions:knowledge graph page}}.",
+      ONTOLOGICAL_GUIDE_CLASS_CREATE_HEADING: "Creating a class yourself",
+      ONTOLOGICAL_GUIDE_CLASS_CREATE_TEXT:
+        "Open the {{schema:Classes and Relationships page}}, switch to the **Classes** tab, and click **New**.",
     },
   },
   es: {
@@ -5081,6 +5149,74 @@ export const translations = {
       LATTICE_PROPERTY_KEY_PLACEHOLDER: "Clave",
       LATTICE_PROPERTY_VALUE_PLACEHOLDER: "Valor",
       LATTICE_PROPERTY_KEY_REQUIRED: "Ingrese al menos una clave de propiedad antes de guardar.",
+      // Guía ontológica. **texto** se muestra en negrita; {{page:etiqueta}} se muestra como enlace
+      // (page es uno de: decisions, relationships, schema).
+      ONTOLOGICAL_GUIDE_RELATIONSHIPS_TITLE: "Relaciones",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_WHAT_HEADING: "¿Qué es una relación?",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_WHAT_TEXT:
+        "Una relación describe cómo pueden conectarse dos clases. Cuando se usa para conectar dos registros específicos, el resultado se llama arista, y el nombre de la relación es la etiqueta de la arista.\n\nPor ejemplo, tome una clase llamada **Gato** y una clase llamada **Animal**. Una relación llamada **“es un”** permite vincularlas así: **Gato → es un → Animal**.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NO_EDGE_HEADING: "Definir una relación no crea una arista",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NO_EDGE_TEXT:
+        "Definir una relación solo la deja disponible para usarse. No existe ninguna arista hasta que la relación se asocia a dos registros. El siguiente paso explica cómo hacerlo.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NAMING_HEADING: "Nombrar una relación",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_NAMING_TEXT:
+        "Una relación conecta dos clases, por lo que necesita una clase de origen y una clase de destino. Su nombre describe cómo se relacionan. Algunos ejemplos comunes son **“es un”**, **“tiene un”**, **“instalado en”** y **“contiene”**.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_LATTICE_HEADING: "Relaciones sugeridas por Lattice",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_LATTICE_TEXT:
+        "Lattice puede analizar un registro, junto con sus clases y relaciones, y sugerir relaciones nuevas o aplicar relaciones que ya existen en su proyecto. Para saber cómo aprobar o rechazar estas sugerencias, consulte la sección Información adicional en la {{decisions:página del grafo de conocimiento}}.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_HEADING: "Definir una relación usted mismo",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_TEXT:
+        "Vaya a la {{relationships:página de relaciones}} y elija la **clase de origen** y la **clase de destino**. Luego ingrese un **nombre de relación**. Este nombre se usa como etiqueta de cualquier arista que use esta relación.",
+      ONTOLOGICAL_GUIDE_RELATIONSHIP_DEFINE_IMAGE_ALT: "Página de creación de relaciones",
+      ONTOLOGICAL_GUIDE_EDGES_TITLE: "Aristas",
+      ONTOLOGICAL_GUIDE_EDGE_WHAT_HEADING: "¿Qué es una arista?",
+      ONTOLOGICAL_GUIDE_EDGE_WHAT_TEXT:
+        "Una arista es una conexión entre dos registros (también llamados nodos) en el grafo de conocimiento. Cada arista usa una relación como etiqueta.\n\nPor ejemplo, el registro **charles-the-cat** (un Gato) se conecta con el registro **Animal** (un Animal) mediante una arista **“es un”**.",
+      ONTOLOGICAL_GUIDE_EDGE_WHAT_IMAGE_ALT: "Grafo de ejemplo con dos registros unidos por una arista",
+      ONTOLOGICAL_GUIDE_EDGE_LATTICE_HEADING: "Aristas sugeridas por Lattice",
+      ONTOLOGICAL_GUIDE_EDGE_LATTICE_TEXT:
+        "Lattice lee el contenido de su registro extraído, junto con sus clases y relaciones, y sugiere posibles conexiones con otros registros.",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_HEADING: "Asociar aristas con Lattice",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_TEXT:
+        "Haga clic en **Aprobar** en una arista sugerida para asociarla. Para más detalles, consulte la sección Información adicional en la {{decisions:página del grafo de conocimiento}}.",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_LATTICE_IMAGE_ALT: "Una arista sugerida por Lattice con el botón Aprobar",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_HEADING: "Asociar aristas manualmente",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_TEXT:
+        "Abra un registro y vaya a su sección **Aristas**. Elija la dirección (entrante o saliente), el nombre de la relación y el registro con el que desea conectar.",
+      ONTOLOGICAL_GUIDE_EDGE_ATTACH_MANUAL_IMAGE_ALT: "La sección Aristas de un registro, usada para asociar una arista manualmente",
+      ONTOLOGICAL_GUIDE_RECORDS_TITLE: "Registros y nodos",
+      ONTOLOGICAL_GUIDE_RECORD_WHAT_HEADING: "¿Qué es un registro?",
+      ONTOLOGICAL_GUIDE_RECORD_WHAT_TEXT:
+        "Un registro es un archivo u objeto que se ha cargado o creado en su proyecto.",
+      ONTOLOGICAL_GUIDE_NODE_WHAT_HEADING: "¿Qué es un nodo?",
+      ONTOLOGICAL_GUIDE_NODE_WHAT_TEXT:
+        "Un nodo es la forma en que un registro aparece en el grafo de conocimiento. Los nodos se unen entre sí mediante aristas.",
+      ONTOLOGICAL_GUIDE_NODE_WHAT_IMAGE_ALT: "Un solo nodo en el grafo de conocimiento que representa un registro",
+      ONTOLOGICAL_GUIDE_RECORD_GRAPH_HEADING: "Ver el grafo de conocimiento de un registro",
+      ONTOLOGICAL_GUIDE_RECORD_GRAPH_TEXT: "Abra el registro y haga clic en **Grafo**.",
+      ONTOLOGICAL_GUIDE_RECORD_FILL_HEADING: "Completar el grafo",
+      ONTOLOGICAL_GUIDE_RECORD_FILL_TEXT:
+        "Un nodo solo se conecta con otros nodos mediante aristas. Para completar el grafo, agregue más registros, clases y relaciones, y luego asocie aristas entre los registros. Los demás pasos de esta guía explican cada uno de estos puntos.",
+      ONTOLOGICAL_GUIDE_RECORD_LATTICE_HEADING: "Crear un registro con Lattice",
+      ONTOLOGICAL_GUIDE_RECORD_LATTICE_TEXT:
+        "Después de ejecutar una extracción, Lattice puede sugerir registros para crear. Para aprobarlos o rechazarlos, consulte la sección Información adicional en la {{decisions:página del grafo de conocimiento}}.",
+      ONTOLOGICAL_GUIDE_RECORD_LATTICE_IMAGE_ALT: "Un registro sugerido por Lattice con los botones Aprobar y Rechazar",
+      ONTOLOGICAL_GUIDE_RECORD_UPLOAD_HEADING: "Crear un registro mediante carga",
+      ONTOLOGICAL_GUIDE_RECORD_UPLOAD_TEXT:
+        "Vaya a la página de carga y cargue su archivo. Cuando la carga termine, el registro aparecerá en el panel del proyecto.",
+      ONTOLOGICAL_GUIDE_CLASSES_TITLE: "Clases",
+      ONTOLOGICAL_GUIDE_CLASS_WHAT_HEADING: "¿Qué es una clase?",
+      ONTOLOGICAL_GUIDE_CLASS_WHAT_TEXT:
+        "Una clase describe qué tipo de cosa es un registro. Por ejemplo, a un registro de **Denny's** se le asignaría la clase **Restaurante**.",
+      ONTOLOGICAL_GUIDE_CLASS_RELATIONSHIPS_HEADING: "Clases y relaciones",
+      ONTOLOGICAL_GUIDE_CLASS_RELATIONSHIPS_TEXT:
+        "Al definir una relación, sus clases establecen dónde comienza y dónde termina la relación.\n\nPor ejemplo, con las clases **Auto**, **Vehículo** y **Rueda**, podría definir:\n**Auto → es un → Vehículo**\n**Auto → tiene una → Rueda**",
+      ONTOLOGICAL_GUIDE_CLASS_LATTICE_HEADING: "Crear una clase con Lattice",
+      ONTOLOGICAL_GUIDE_CLASS_LATTICE_TEXT:
+        "Después de ejecutar una extracción, Lattice puede sugerir clases para crear. Para aprobarlas o rechazarlas, consulte la sección Información adicional en la {{decisions:página del grafo de conocimiento}}.",
+      ONTOLOGICAL_GUIDE_CLASS_CREATE_HEADING: "Crear una clase usted mismo",
+      ONTOLOGICAL_GUIDE_CLASS_CREATE_TEXT:
+        "Abra la {{schema:página de Clases y Relaciones}}, cambie a la pestaña **Clases** y haga clic en **Nuevo**.",
     },
   },
 };
