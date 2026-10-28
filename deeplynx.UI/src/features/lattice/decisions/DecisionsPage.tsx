@@ -48,6 +48,7 @@ import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { getRecord } from "@/shared/api/recordServices";
 import { TriggerLatticeExtractionMode } from "@/shared/types/requestDTOs";
+import OntologicalGuide from "@/shared/components/OntologicalGuide";
 
 type DetailTab = "records" | "classes" | "edges" | "relationships";
 type LatticeItemType = "class" | "record" | "relationship" | "edge";
@@ -710,10 +711,21 @@ function RecordCard({
 
   return (
     <section className="rounded-2xl border border-base-300 bg-base-100 shadow-sm">
-      <button
-        type="button"
-        className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-4 text-left"
+      {/* A div rather than a <button>: the header contains its own buttons (rename, approve/reject) */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-4 text-left"
         onClick={() => setExpanded((prev) => !prev)}
+        onKeyDown={(e) => {
+          // Ignore keys pressed inside nested controls (e.g. typing in the rename input)
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setExpanded((prev) => !prev);
+          }
+        }}
       >
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
@@ -779,7 +791,7 @@ function RecordCard({
         ) : (
           <ChevronDownIcon className="size-5 shrink-0" />
         )}
-      </button>
+      </div>
 
       {expanded ? (
         <>
@@ -1121,7 +1133,8 @@ function ExtractionDetailPanel({
   const [edgesCount, setEdgesCount] = useState<number>(0);
   const [classesCount, setClassesCount] = useState<number>(0);
   const [relationshipsCount, setRelationshipsCount] = useState<number>(0);
-  const [showHelpText, setShowHelpText] = useState(false);
+
+  
 
   const { t } = useLanguage();
 
@@ -1725,58 +1738,6 @@ function ExtractionDetailPanel({
             )}
           </p>
           <div>
-            <div
-              className="flex cursor-pointer items-center gap-1"
-              onClick={() => setShowHelpText((v) => !v)}
-            >
-              {t.translations.LATTICE_ADDITIONAL_INFO}
-              {showHelpText ? (
-                <ChevronUpIcon className="size-5 shrink-0" />
-              ) : (
-                <ChevronDownIcon className="size-5 shrink-0" />
-              )}
-            </div>
-
-            {showHelpText && (
-              <div>
-                <h3 className="font-bold">{t.translations.LATTICE_HELP_APPROVE_REJECT_TITLE}</h3>
-                <p className="text-sm text-base-content/70">
-                  {t.translations.LATTICE_HELP_APPROVE_DESC}
-                  <br />
-                  {t.translations.LATTICE_HELP_REJECT_DESC}
-                  <br />
-                  <br />
-                  {t.translations.LATTICE_HELP_DEPENDENCIES_DESC}
-                </p>
-                <br />
-                <h3 className="font-bold">{t.translations.LATTICE_HELP_ITEM_TYPES_TITLE}</h3>
-                <p className="text-sm text-base-content/70">
-                      {t.translations.LATTICE_HELP_ITEM_TYPES_DESC}                 
-                </p>
-                <ul className="ml-10 list-disc text-sm text-base-content/70">
-                  <li>
-                    <span className="badge badge-success">{t.translations.VALID_LABEL}</span> - {t.translations.LATTICE_HELP_TYPE_VALID_DESC}
-                  </li>
-                  <li>
-                    <span className="badge badge-warning">{t.translations.LATTICE_NOVEL_DISCOVERY_LABEL}</span> - {t.translations.LATTICE_HELP_TYPE_NOVEL_DISCOVERY_DESC}
-                  </li>
-                  <li>
-                    <span className="badge bg-[oklch(68%_0.13_224)] text-white border-[oklch(68%_0.13_224)]">{t.translations.LATTICE_HELP_TYPE_SCHEMA_ADDITION}</span> - {t.translations.LATTICE_HELP_TYPE_SCHEMA_ADDITION_DESC}
-                  </li>
-                </ul>
-                <br />
-                <h3 className="font-bold">Score</h3>
-                <p className="text-sm text-base-content/70">
-                  {t.translations.LATTICE_HELP_SCORE_DESC}
-                </p>
-                  <br />
-                <h3 className="font-bold">Frequency</h3>
-                <p className="text-sm text-base-content/70">
-                  {t.translations.LATTICE_HELP_FREQUENCY_DESC}
-                </p>
-                <br/>
-              </div>
-            )}
           </div>
           {canDecide && (
             <div className="flex flex-wrap gap-2">
@@ -1993,6 +1954,9 @@ export default function LatticeDecisionsPage() {
   const projId = project?.projectId as number | undefined;
   const insightHidden = isInsightHidden();
 
+  const [showHelpText, setShowHelpText] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+
   const {
     currentPage: extractionPage,
     pageSize: extractionPageSize,
@@ -2141,6 +2105,15 @@ export default function LatticeDecisionsPage() {
     <main className="min-h-screen bg-base-200/30">
       {/* Page header */}
       <section className="border-b border-base-300 bg-base-100">
+        <div className="flex justify-end mr-10">
+          <div className="btn" onClick={() => setShowGuide(true)}>Relationship/Edge Guide</div>
+                            <OntologicalGuide
+                                   isOpen={showGuide}
+                                   onClose={() => setShowGuide(false)}
+                                   orgId={orgId}
+                                   projectId={projId}
+                            />
+        </div>
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 sm:px-6 lg:px-8">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">
@@ -2169,9 +2142,60 @@ export default function LatticeDecisionsPage() {
               {t.translations.LATTICE_APPROVE_PROMOTES_ALL}
             </p>
           </div>
+           <div
+                className="flex cursor-pointer items-center gap-1"
+                onClick={() => setShowHelpText((v) => !v)}
+              >
+                {t.translations.LATTICE_ADDITIONAL_INFO}
+                {showHelpText ? (
+                  <ChevronUpIcon className="size-5 shrink-0" />
+                ) : (
+                  <ChevronDownIcon className="size-5 shrink-0" />
+                )}
+              </div>
+                {showHelpText && (
+              <div>
+                <h3 className="font-bold">{t.translations.LATTICE_HELP_APPROVE_REJECT_TITLE}</h3>
+                <p className="text-sm text-base-content/70">
+                  {t.translations.LATTICE_HELP_APPROVE_DESC}
+                  <br />
+                  {t.translations.LATTICE_HELP_REJECT_DESC}
+                  <br />
+                  <br />
+                  {t.translations.LATTICE_HELP_DEPENDENCIES_DESC}
+                </p>
+                <br />
+                <h3 className="font-bold">{t.translations.LATTICE_HELP_ITEM_TYPES_TITLE}</h3>
+                <p className="text-sm text-base-content/70">
+                      {t.translations.LATTICE_HELP_ITEM_TYPES_DESC}                 
+                </p>
+                <ul className="ml-10 list-disc text-sm text-base-content/70">
+                  <li>
+                    <span className="badge badge-success">{t.translations.VALID_LABEL}</span> - {t.translations.LATTICE_HELP_TYPE_VALID_DESC}
+                  </li>
+                  <li>
+                    <span className="badge badge-warning">{t.translations.LATTICE_NOVEL_DISCOVERY_LABEL}</span> - {t.translations.LATTICE_HELP_TYPE_NOVEL_DISCOVERY_DESC}
+                  </li>
+                  <li>
+                    <span className="badge bg-[oklch(68%_0.13_224)] text-white border-[oklch(68%_0.13_224)]">{t.translations.LATTICE_HELP_TYPE_SCHEMA_ADDITION}</span> - {t.translations.LATTICE_HELP_TYPE_SCHEMA_ADDITION_DESC}
+                  </li>
+                </ul>
+                <br />
+                <h3 className="font-bold">Score</h3>
+                <p className="text-sm text-base-content/70">
+                  {t.translations.LATTICE_HELP_SCORE_DESC}
+                </p>
+                  <br />
+                <h3 className="font-bold">Frequency</h3>
+                <p className="text-sm text-base-content/70">
+                  {t.translations.LATTICE_HELP_FREQUENCY_DESC}
+                </p>
+                <br/>
+              </div>
+            )}
         </div>
       </section>
-
+      
       <section className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-[410px_1fr]">
           {/* Left: extraction list */}

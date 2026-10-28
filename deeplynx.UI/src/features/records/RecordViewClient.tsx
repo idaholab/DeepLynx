@@ -88,6 +88,7 @@ import { isInsightHidden } from "@/shared/lib/featureFlags";
 import { useInsightModelSelection } from "@/shared/components/insight/useInsightModelSelection";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { getProject } from "@/shared/api/projectsServices";
+import OntologicalGuide from "@/shared/components/OntologicalGuide";
 
 // ============= HELPER FUNCTIONS =============
 type MinimalSelectionItem = { id: number | null };
@@ -204,6 +205,7 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
   const [ontologyPollTrigger, setOntologyPollTrigger] = useState(0);
   const ontologyPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
 
 
   const {
@@ -1797,6 +1799,15 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
     <main className="min-h-screen bg-base-200/30">
       <section className="border-b border-base-300/50 bg-base-100">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 sm:px-6 lg:px-8">
+           <div className="flex justify-end mr-10">
+          <div className="btn" onClick={() => setShowGuide(true)}>Ontilogical Guide</div>
+                            <OntologicalGuide
+                                   isOpen={showGuide}
+                                   onClose={() => setShowGuide(false)}
+                                   orgId={organizationId || undefined}
+                                   projectId={projectId}
+                            />
+        </div>
           <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">

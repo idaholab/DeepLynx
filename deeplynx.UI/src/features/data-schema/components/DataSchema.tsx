@@ -40,6 +40,7 @@ import PaginationControls from "@/shared/components/PaginationControls";
 import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
 import PropertyTable, { parseNestedProperties } from "@/shared/components/PropertyTable";
 import AdditionalPropertiesEditor from "@/shared/components/AdditionalPropertiesEditor";
+import OntologicalGuide from "@/shared/components/OntologicalGuide";
 
 type LayoutMode = "tabs";
 
@@ -147,6 +148,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
   const [recordsNumber, setRecordsNumber] = useState<number>();
   const [cachedRecordsCount, setCachedRecordsCount] = useState<Record<number, number>>({});
   const [relationshipCount, setRelationshipCount] = useState<number>();
+    const [showGuide, setShowGuide] = useState(false);
   const [newClassDraft, setNewClassDraft] = useState({
     name: "",
     description: "",
@@ -1485,6 +1487,15 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
   return (
     <main className="min-h-screen bg-base-200/30">
       <section className="border-b border-base-300/50 bg-base-100">
+         <div className="flex justify-end mr-10">
+          <div className="btn" onClick={() => setShowGuide(true)}>Ontilogical guide</div>
+                            <OntologicalGuide
+                                   isOpen={showGuide}
+                                   onClose={() => setShowGuide(false)}
+                                   orgId={organizationId}
+                                   projectId={projectId || undefined}
+                            />
+        </div>
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 sm:px-6 lg:px-8">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">
