@@ -237,7 +237,7 @@ const OntologicalGuide: React.FC<Props> = ({
   // Portaled to <body> so the modal escapes the page layout's stacking context and
   // renders above the fixed app header instead of underneath it
   return createPortal(
-    <div className="modal modal-open text-black">
+    <div className="modal modal-open">
       <div className="modal-box flex max-h-[85vh] min-h-100 max-w-2xl flex-col">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
