@@ -3,7 +3,7 @@
 "use client";
 import { FileMetadata } from "@/shared/types/types";
 import { useLanguage } from "@/core/providers/Language";
-import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { TrashIcon } from "@heroicons/react/24/outline";
 import {
   useCallback,
   useEffect,
@@ -19,6 +19,7 @@ import { formatLocalDateTime } from "@/shared/lib/dateTime";
 import { createMetadataUploadSchema } from "./metadataUploadSchema";
 import { getClass } from "@/shared/api/classServices";
 import { useRecordPicker } from "../hooks/useRecordPicker";
+import { formatBytes } from "../lib/uploadToastManager";
 
 const interpolate = (
   template: string,
@@ -29,8 +30,17 @@ const interpolate = (
     template,
   );
 
+const getFileExtension = (fileName: string) => {
+  const dot = fileName.lastIndexOf(".");
+  return dot > 0 && dot < fileName.length - 1
+    ? fileName.slice(dot + 1).toUpperCase()
+    : "";
+};
+
 interface NewFileUploadCardProps {
   defaultName?: string;
+  /** Used to show the file's extension and size next to its name. */
+  file?: File;
   fileIndex: number;
   disableMetadataFile?: boolean;
   onMetadataChange: (fileIndex: number, metadata: FileMetadata) => void;
@@ -40,10 +50,14 @@ interface NewFileUploadCardProps {
   organizationId: number;
   projectId: number;
   uploadError?: string;
+  /** Whether this file is the one Steps 2 and 3 are currently editing. */
+  isActive?: boolean;
+  onSelect?: () => void;
 }
 
 export default function NewFileUploadCard({
   defaultName = "",
+  file,
   fileIndex,
   disableMetadataFile = false,
   onMetadataChange,
@@ -53,6 +67,8 @@ export default function NewFileUploadCard({
   organizationId,
   projectId,
   uploadError,
+  isActive = false,
+  onSelect,
 }: NewFileUploadCardProps) {
   const { t } = useLanguage();
   const metadataUploadSchema = useMemo(
@@ -230,323 +246,37 @@ export default function NewFileUploadCard({
   ]);
 
   return (
-    <div className="space-y-2">
-      <div className="divider my-6 text-md  text-base-content/70">
-        {interpolate(t.translations.FILE_CARD_TITLE, {
-          index: fileIndex + 1,
-          name: defaultName,
-        })}
-      </div>
-
-      <div className="card card-border">
-        <div className="card-body w-full space-y-4">
-          <div className="flex justify-between">
-            <div
-              role="radiogroup"
-              aria-label={t.translations.RECORD_MODE_ARIA}
-              className="inline-flex rounded-full border border-base-300/50 bg-base-200/50 p-1"
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={recordMode === "new"}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                  recordMode === "new"
-                    ? "bg-base-100 text-base-content shadow-sm"
-                    : "text-base-content/70"
-                }`}
-                onClick={() => setRecordMode("new")}
-              >
-                {t.translations.NEW_RECORD}
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={recordMode === "update"}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                  recordMode === "update"
-                    ? "bg-base-100 text-base-content shadow-sm"
-                    : "text-base-content/70"
-                }`}
-                onClick={() => setRecordMode("update")}
-              >
-                {t.translations.UPDATE_EXISTING_RECORD}
-              </button>
-            </div>
-            {onRemove && (
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs"
-                  onClick={onRemove}
-                >
-                  <TrashIcon className="size-6 text-error" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {recordMode === "update" && (
-            <div className="space-y-2">
-              <label className="label-text font-semibold">
-                {t.translations.SELECT_EXISTING_RECORD}
-              </label>
-              <SearchBar
-                placeholder={t.translations.SEARCH_FILES_PLACEHOLDER}
-                value={recordSearchInput}
-                onChange={(e) => setRecordSearchInput(e.target.value)}
-                onSubmit={handleSearchSubmit}
-                onClearAll={handleClearSearch}
-                aditionalFilters={false}
-              />
-
-              <div className="rounded-lg border border-base-300/50 max-h-40 overflow-y-auto">
-                {picker.isLoading ? (
-                  <div className="p-3 text-sm text-base-content/70">
-                    <span className="loading loading-spinner loading-xs mr-2"></span>
-                    {t.translations.SEARCHING_FILES}
-                  </div>
-                ) : picker.records.length === 0 ? (
-                  <div className="p-3 text-sm text-base-content/70">
-                    {picker.searchQuery.trim()
-                      ? t.translations.NO_FILES_FOUND
-                      : t.translations.NO_FILES_AVAILABLE}
-                  </div>
-                ) : (
-                  picker.records.map((f) => {
-                    const selected = String(targetRecordId) === String(f.id);
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => handleSelectRecord(String(f.id), f.name)}
-                        className={`w-full border-b border-base-300/50 px-3 py-2 text-left last:border-b-0 transition ${
-                          selected ? "bg-base-200/70" : "hover:bg-base-200/30"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">
-                              {f.name}
-                            </p>
-                            <p className="truncate text-xs text-base-content/60">
-                              {interpolate(t.translations.ID_LAST_UPDATED, {
-                                id: f.id,
-                                updated: f.lastUpdate
-                                  ? formatLocalDateTime(String(f.lastUpdate))
-                                  : t.translations.RECORD_HISTORY_NOT_AVAILABLE,
-                              })}
-                            </p>
-                          </div>
-                          {selected && (
-                            <span className="badge badge-sm badge-outline">
-                              {t.translations.SELECTED}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-
-              {picker.totalCount > 0 && (
-                <PaginationControls
-                  currentPage={picker.currentPage}
-                  pageSize={picker.pageSize}
-                  totalPages={picker.totalPages}
-                  onPageChange={picker.setCurrentPage}
-                  onPageSizeChange={picker.setPageSize}
-                />
-              )}
-
-              {selectedRecordLabel && (
-                <p className="text-xs text-base-content/70">
-                  {t.translations.SELECTED_RECORD}{" "}
-                  <span className="font-semibold">{selectedRecordLabel}</span>
-                </p>
-              )}
-            </div>
-          )}
-          <div className="flex justify-between flex-col-2">
-            <div>
-              {/* Row 2: Metadata File */}
-              <div className="flex flex-col gap-1 mt-4">
-                <label
-                  htmlFor={metadataInputId}
-                  className="flex items-center gap-2"
-                >
-                  <span className="label-text block font-semibold">
-                    {t.translations.METADATA_FILE}
-                  </span>
-                  <span className="badge badge-xs">
-                    {t.translations.OPTIONAL}
-                  </span>
-                </label>
-
-                <div className="flex items-center gap-3">
-                  <input
-                    id={metadataInputId}
-                    ref={metadataFileInputRef}
-                    type="file"
-                    accept=".json,application/json"
-                    className="file-input file-input-sm"
-                    onChange={handleMetadataFileChange}
-                    disabled={disableMetadataFile}
-                    aria-describedby={metadataHelpId}
-                  />
-                  {metadataFile && !disableMetadataFile && (
-                    <button
-                      type="button"
-                      className="btn btn-xs btn-ghost text-error"
-                      onClick={clearMetadataFile}
-                    >
-                      <XMarkIcon className="size-6" />
-                    </button>
-                  )}
-                </div>
-                <p id={metadataHelpId} className="text-xs text-base-content/60">
-                  {disableMetadataFile
-                    ? t.translations.METADATA_FILE_UNAVAILABLE_FOR_LARGE_FILES
-                    : t.translations.METADATA_FILE_HELP_OPTIONAL}
-                </p>
-              </div>
-            </div>
-            <div className="w-full max-w-md mx-auto">
-              <div className="min-w-0 space-y-2">
-                <span className="label-text block font-semibold">
-                  {t.translations.METADATA_PREVIEW_TITLE}
-                </span>
-                <div className="h-31 max-h-36 overflow-x-hidden overflow-y-auto rounded-lg border border-base-300/50 bg-base-200/30 p-3">
-                  {metadataPreviewError ? (
-                    <p className="text-xs text-error">{metadataPreviewError}</p>
-                  ) : metadataPreview ? (
-                    <div className="grid gap-1 text-xs text-base-content/80">
-                      <p className="break-words">
-                        <span className="font-semibold">
-                          {t.translations.METADATA_PREVIEW_NAME}:
-                        </span>{" "}
-                        <span className="break-all">
-                          {getPreviewString(metadataPreview, "Name", "name") ??
-                            t.translations.NOT_AVAILABLE}
-                        </span>
-                      </p>
-                      <p className="break-words">
-                        <span className="font-semibold">
-                          {t.translations.METADATA_PREVIEW_DESCRIPTION}:
-                        </span>{" "}
-                        <span className="break-all">
-                          {getPreviewString(
-                            metadataPreview,
-                            "Description",
-                            "description",
-                          ) ?? t.translations.NOT_AVAILABLE}
-                        </span>
-                      </p>
-                      <p className="break-words">
-                        <span className="font-semibold">
-                          {t.translations.METADATA_PREVIEW_ORIGINAL_ID}:
-                        </span>{" "}
-                        <span className="break-all">
-                          {getPreviewString(
-                            metadataPreview,
-                            "OriginalId",
-                            "originalId",
-                          ) ?? t.translations.NOT_AVAILABLE}
-                        </span>
-                      </p>
-                      <p className="break-words">
-                        <span className="font-semibold">
-                          {t.translations.METADATA_PREVIEW_CLASS}:
-                        </span>{" "}
-                        <span className="break-all">
-                          {getPreviewString(
-                            metadataPreview,
-                            "ClassName",
-                            "className",
-                          ) ?? t.translations.NOT_AVAILABLE}
-                        </span>
-                      </p>
-                      <p className="break-words">
-                        <span className="font-semibold">
-                          {t.translations.CLASS_ID}:
-                        </span>{" "}
-                        <span className="break-all">
-                          {getPreviewString(
-                            metadataPreview,
-                            "ClassId",
-                            "classId",
-                          ) ?? t.translations.NOT_AVAILABLE}
-                        </span>
-                      </p>
-                      <p className="break-words">
-                        <span className="font-semibold">
-                          {t.translations.METADATA_PREVIEW_TAGS}:
-                        </span>{" "}
-                        <span className="break-all">
-                          {getPreviewString(
-                            metadataPreview,
-                            "Tags",
-                            "tags",
-                          ) ?? t.translations.NOT_AVAILABLE}
-                        </span>
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-base-content/70">
-                      {t.translations.METADATA_PREVIEW_SELECT_FILE}
-                    </p>
-                  )}
-                </div>
-                {uploadError && (
-                  <div className="rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">
-                    {uploadError}
-                  </div>
-                )}
-                {showClassIdHelp && (
-                  <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">
-                    <div className="mb-2">
-                      <p className="font-semibold text-base-content">
-                        {t.translations.PROJECT_CLASSES_AND_IDS}
-                      </p>
-                      <p className="text-xs text-base-content/70">
-                        {t.translations.PROJECT_CLASSES_AND_IDS_HELP}
-                      </p>
-                    </div>
-                    <div className="max-h-40 overflow-y-auto rounded-md border border-warning/20 bg-base-100/80">
-                      {isLoadingClasses ? (
-                        <p className="p-3 text-xs text-base-content/70">
-                          {t.translations.LOADING_CLASSES}
-                        </p>
-                      ) : availableClasses.length > 0 ? (
-                        <ul className="divide-y divide-base-300/50">
-                          {availableClasses.map((cls) => (
-                            <li
-                              key={cls.id}
-                              className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
-                            >
-                              <span className="font-mono text-base-content/70">
-                                {cls.id}
-                              </span>
-                              <span className="min-w-0 truncate text-base-content">
-                                {cls.name}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="p-3 text-xs text-base-content/70">
-                          {t.translations.NO_CLASSES_AVAILABLE}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="relative my-2">
+      <button
+        type="button"
+        aria-pressed={isActive}
+        title={defaultName}
+        onClick={onSelect}
+        className={`flex w-full min-w-0 items-center justify-between gap-4 rounded-lg border px-3 py-2 text-left text-md transition ${isActive
+          ? "border-primary bg-base-100 font-medium text-base-content ring-1 ring-primary"
+          : "border-base-300/50 bg-base-100 text-base-content/70 hover:bg-base-200 hover:text-base-content"
+          }`}
+      >
+        <span className="truncate">{defaultName}</span>
+        {file && (
+          <span className="shrink-0 text-sm text-base-content/60">
+            {[getFileExtension(file.name), formatBytes(file.size)]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        )}
+      </button>
+      {onRemove && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm btn-square absolute left-full top-1/2 ml-0 -translate-y-1/2 text-error hover:bg-error/10"
+          aria-label={`${t.translations.REMOVE} ${defaultName}`}
+          title={t.translations.REMOVE}
+          onClick={onRemove}
+        >
+          <TrashIcon className="size-5" />
+        </button>
+      )}
     </div>
   );
 }

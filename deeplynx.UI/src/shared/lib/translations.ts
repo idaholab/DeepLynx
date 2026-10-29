@@ -1220,6 +1220,7 @@ export const translations = {
       NEW_TAG: "New Tag",
       NEW_VERSION_OF: "New Version of",
       NEXT: "Next",
+      PREVIOUS: "Previous",
       GOT_IT: "Got it",
       NEXUS_DEFAULT: "Nexus Default",
       NO: "No",
@@ -1250,6 +1251,7 @@ export const translations = {
       NO_MEMBERS: "No Members",
       NO_DATASOURCES_FOUND: "No datasources found",
       NO_TAGS_FOUND: "No tags found",
+      NO_LABELS_FOUND: "No sensitivity labels found",
       NO_DESCRIPTION: "No description",
       NO_GROUPS_FOUND_CREATE_FIRST_GROUP:
         "No groups found. Create your first group to get started.",
@@ -2326,6 +2328,52 @@ export const translations = {
       UPLOAD_CENTER_DISABLED: "File transfer is disabled for this organization",
       UPLOAD_CENTER_DISABLED_DETAIL:
         "An administrator has disabled file uploads and downloads for this organization.",
+      UPLOAD_CENTER_DATA_SOURCE: "Data Source",
+      UPLOAD_CENTER_DESCRIPTION_PLACEHOLDER:
+        "Describe this upload",
+      UPLOAD_CENTER_DROP_AREA_ARIA:
+        "File upload drag and drop area and button",
+      UPLOAD_CENTER_DROP_FILES: "Drop Files",
+      UPLOAD_CENTER_DROP_FILES_HERE: "Drop files here or click to browse files",
+      UPLOAD_CENTER_DUPLICATE_KEY: "Duplicate key — only the last value is used.",
+      UPLOAD_CENTER_EDITING_FILE: "Editing {name} · {index} of {total}",
+      UPLOAD_CENTER_MAKE_AVAILABLE_FOR_AI_CHAT: "Make Available for AI Chat",
+      UPLOAD_CENTER_OPTIONAL_METADATA_PROPERTIES: "Optional Metadata Properties",
+      UPLOAD_CENTER_ORIGINAL_ID_PLACEHOLDER: "Enter the source system identifier",
+      UPLOAD_CENTER_ORIGINAL_ID_SOURCE_ID: "Original ID / Source ID",
+      UPLOAD_CENTER_PROPERTY_KEY_ARIA: "Property {index} key",
+      UPLOAD_CENTER_PROPERTY_VALUE_ARIA: "Property {index} value",
+      UPLOAD_CENTER_RECORD_DETAILS: "Record Details",
+      UPLOAD_CENTER_RECORD_FIELDS_SUBTITLE:
+        "Fields marked * are required. Prefilled values count as complete. These details apply only to this file.",
+      UPLOAD_CENTER_REMOVE_PROPERTY_ARIA: "Remove property {index}",
+      UPLOAD_CENTER_NEXT_FILE: "Next File",
+      UPLOAD_CENTER_IMPORT_JSON: "Import JSON File",
+      UPLOAD_CENTER_IMPORT_JSON_HELP:
+        "Attach a .json file of key/value pairs to fill in the rows below. Values are added as text.",
+      UPLOAD_CENTER_IMPORT_JSON_SUCCESS: "Imported {count} properties from {name}.",
+      UPLOAD_CENTER_IMPORT_JSON_NESTED:
+        "\"{key}\" has a nested value. Only flat key/value pairs are supported.",
+      UPLOAD_CENTER_REQUIRED_FIELD_MISSING: "Please fill in this required field.",
+      UPLOAD_CENTER_STEP: "Step {step}",
+      UPLOAD_CENTER_UPLOAD_FILE: "Upload File",
+      UPLOAD_CENTER_UPLOAD_FILES: "Upload Files",
+      UPLOAD_CENTER_ADD_RECORD: "Add Record",
+      UPLOAD_CENTER_PROPERTIES_COUNT: "{count} properties",
+      UPLOAD_CENTER_NO_PROPERTIES: "Add properties",
+      UPLOAD_CENTER_RECORD_BUILDER: "Record Builder",
+      UPLOAD_CENTER_RECORDS_TABLE_HELP:
+        "Each row is a new record. Fields marked * are required. Description defaults to the record name.",
+      UPLOAD_CENTER_REMOVE_RECORD_ARIA: "Remove record {index}",
+      UPLOAD_CENTER_UPLOAD_RECORDS: "Upload Records",
+      UPLOAD_CENTER_UPLOAD_RECORDS_COUNT: "Upload {count} Records",
+      UPLOAD_CENTER_ROW_NUMBER: "Row",
+      UPLOAD_CENTER_ROW_INVALID: "Row {row}: a name is required.",
+      UPLOAD_CENTER_ROW_DUPLICATE_ID: "Row {row}: original ID {id} is used more than once.",
+      UPLOAD_CENTER_TAGS_AND_SENSITIVITY_LABELS: "Tags and Sensitivity Labels",
+      ADD_PROPERTY: "Add Property",
+      ON: "On",
+      OFF: "Off",
       UPLOAD_FAILED_CHECK_FILE_CARD: "Upload failed. Check the file card.",
       UPLOAD_FAILED_PLEASE_CHECK_ERROR_DETAILS_BELOW:
         "Upload failed. Please check the error details below.",
@@ -3837,6 +3885,7 @@ export const translations = {
       NEW_TAG: "Nueva etiqueta",
       NEW_VERSION_OF: "Nueva versión de",
       NEXT: "Siguiente",
+      PREVIOUS: "Anterior",
       GOT_IT: "Entendido",
       NEXUS_DEFAULT: "Nexus predeterminado",
       NO_DESCRIPTION: "Sin descripción",
@@ -3848,6 +3897,7 @@ export const translations = {
       NO_CLASSES_FOUND: "No se encontraron clases",
       NO_DATASOURCES_FOUND: "No se encontraron fuentes de datos",
       NO_TAGS_FOUND: "No se encontraron etiquetas",
+      NO_LABELS_FOUND: "No se encontraron etiquetas de sensibilidad",
       NO_AVAILABLE_USERS: "No hay usuarios disponibles",
       NO_LABELS_AVAILABLE: "No hay etiquetas de sensibilidad disponibles",
       NO_API_KEYS_CONFIGURED: "No hay pares de claves API configurados",
@@ -5002,6 +5052,60 @@ export const translations = {
         "La transferencia de archivos está deshabilitada para esta organización.",
       UPLOAD_CENTER_DISABLED_DETAIL:
         "Un administrador ha deshabilitado la carga y descarga de archivos para esta organización.",
+      UPLOAD_CENTER_DATA_SOURCE: "Fuente de datos",
+      UPLOAD_CENTER_DESCRIPTION_PLACEHOLDER:
+        "Describe esta carga (por defecto, el nombre del archivo)",
+      UPLOAD_CENTER_DROP_AREA_ARIA:
+        "Área y botón para arrastrar y soltar archivos",
+      UPLOAD_CENTER_DROP_FILES: "Soltar archivos",
+      UPLOAD_CENTER_DROP_FILES_HERE:
+        "Suelta los archivos aquí o haz clic para explorar",
+      UPLOAD_CENTER_DUPLICATE_KEY:
+        "Clave duplicada: solo se usa el último valor.",
+      UPLOAD_CENTER_EDITING_FILE: "Editando {name} · {index} de {total}",
+      UPLOAD_CENTER_MAKE_AVAILABLE_FOR_AI_CHAT:
+        "Hacer disponible para el Chat de AI",
+      UPLOAD_CENTER_OPTIONAL_METADATA_PROPERTIES:
+        "Propiedades de metadatos opcionales",
+      UPLOAD_CENTER_ORIGINAL_ID_PLACEHOLDER:
+        "Introduce el identificador del sistema de origen",
+      UPLOAD_CENTER_ORIGINAL_ID_SOURCE_ID: "ID original / ID de origen",
+      UPLOAD_CENTER_PROPERTY_KEY_ARIA: "Clave de la propiedad {index}",
+      UPLOAD_CENTER_PROPERTY_VALUE_ARIA: "Valor de la propiedad {index}",
+      UPLOAD_CENTER_RECORD_DETAILS: "Detalles del registro",
+      UPLOAD_CENTER_RECORD_FIELDS_SUBTITLE:
+        "Los campos marcados con * son obligatorios. Los valores rellenados previamente cuentan como completos. Estos detalles se aplican solo a este archivo.",
+      UPLOAD_CENTER_REMOVE_PROPERTY_ARIA: "Eliminar propiedad {index}",
+      UPLOAD_CENTER_NEXT_FILE: "Siguiente archivo",
+      UPLOAD_CENTER_IMPORT_JSON: "Importar archivo JSON",
+      UPLOAD_CENTER_IMPORT_JSON_HELP:
+        "Adjunta un archivo .json de pares clave/valor para completar las filas de abajo. Los valores se agregan como texto.",
+      UPLOAD_CENTER_IMPORT_JSON_SUCCESS:
+        "Se importaron {count} propiedades de {name}.",
+      UPLOAD_CENTER_IMPORT_JSON_NESTED:
+        "\"{key}\" tiene un valor anidado. Solo se admiten pares clave/valor planos.",
+      UPLOAD_CENTER_REQUIRED_FIELD_MISSING:
+        "Completa este campo obligatorio.",
+      UPLOAD_CENTER_STEP: "Paso {step}",
+      UPLOAD_CENTER_UPLOAD_FILE: "Cargar archivo",
+      UPLOAD_CENTER_UPLOAD_FILES: "Cargar archivos",
+      UPLOAD_CENTER_ADD_RECORD: "Agregar registro",
+      UPLOAD_CENTER_PROPERTIES_COUNT: "{count} propiedades",
+      UPLOAD_CENTER_NO_PROPERTIES: "Agregar propiedades",
+      UPLOAD_CENTER_RECORD_BUILDER: "Generador de registros",
+      UPLOAD_CENTER_RECORDS_TABLE_HELP:
+        "Cada fila es un registro nuevo. Los campos marcados con * son obligatorios. La descripción es, por defecto, el nombre del registro.",
+      UPLOAD_CENTER_REMOVE_RECORD_ARIA: "Eliminar registro {index}",
+      UPLOAD_CENTER_UPLOAD_RECORDS: "Cargar registros",
+      UPLOAD_CENTER_UPLOAD_RECORDS_COUNT: "Cargar {count} registros",
+      UPLOAD_CENTER_ROW_NUMBER: "Fila",
+      UPLOAD_CENTER_ROW_INVALID: "Fila {row}: se requiere un nombre.",
+      UPLOAD_CENTER_ROW_DUPLICATE_ID: "Fila {row}: el ID original {id} se usa más de una vez.",
+      UPLOAD_CENTER_TAGS_AND_SENSITIVITY_LABELS:
+        "Etiquetas y etiquetas de sensibilidad",
+      ADD_PROPERTY: "Agregar propiedad",
+      ON: "Activado",
+      OFF: "Desactivado",
       UPLOAD_FAILED_CHECK_FILE_CARD:
         "La carga falló. Revise la tarjeta del archivo.",
       UPLOAD_FAILED_PLEASE_CHECK_ERROR_DETAILS_BELOW:

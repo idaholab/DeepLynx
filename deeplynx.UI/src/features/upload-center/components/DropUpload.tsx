@@ -1,6 +1,7 @@
 "use client";
 import { useLanguage } from "@/core/providers/Language";
 import React, { useCallback, useRef, useState } from "react";
+import { CloudArrowUpIcon } from "@heroicons/react/20/solid";
 
 type Props = {
   multiple: boolean;
@@ -81,7 +82,7 @@ export default function DropUpload({
   return (
     <div
       role='button'
-      aria-label='File Upload Drag and Drop Area and Button'
+      aria-label={t.translations.UPLOAD_CENTER_DROP_AREA_ARIA}
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled}
       onClick={triggerPicker}
@@ -91,13 +92,13 @@ export default function DropUpload({
       onDragEnter={handleDragOver}
       onDragLeave={handleDragLeave}
       className={[
-        "btn rounded-xl border p-10 transition",
-        "flex flex-col items-center justify-center bg-base-200/10 text-center gap-2",
+        "btn rounded-xl border-2 border-dashed rounded-xl p-10 transition",
+        "flex flex-col items-center justify-center bg-base-100 text-center gap-2",
         disabled
           ? "opacity-30 pointer-events-none"
           : isDragging
-            ? "border-secondary/70 bg-secondary/10"
-            : "border-base-300/50 hover:bg-base-200/40",
+            ? "border-soft-badge-content bg-soft-badge"
+            : "border-soft-badge-content hover:bg-base-200",
       ].join(" ")}
     >
       {/* Hidden input that the container triggers */}
@@ -111,14 +112,9 @@ export default function DropUpload({
         disabled={disabled}
       />
 
-      <div className="text-lg font-medium">
-        {t.translations.DRAG_N_DROP_FILES_HERE}
-      </div>
-      <div className="text-sm opacity-70">
-        {t.translations.OR}{" "}
-        <span className="link link-secondary">
-          {t.translations.CLICK_TO_BROWSE}
-        </span>
+      <div className="flex flex-col items-center gap-2 text-lg font-medium">
+        <CloudArrowUpIcon className="size-6 text-black" />
+        {t.translations.UPLOAD_CENTER_DROP_FILES_HERE}
       </div>
       {accept && (
         <div className="text-xs opacity-60">

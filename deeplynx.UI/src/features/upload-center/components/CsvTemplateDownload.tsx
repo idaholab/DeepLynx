@@ -158,7 +158,7 @@ export default function CsvTemplateDownload() {
   return (
     <button
       onClick={downloadTemplate}
-      className="btn btn-primary btn-sm gap-2"
+      className="btn btn-secondary btn-sm gap-2"
       type="button"
     >
       <ArrowDownTrayIcon className="size-6" />

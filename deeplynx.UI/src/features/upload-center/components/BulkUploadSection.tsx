@@ -159,7 +159,7 @@ export default function BulkUploadSection(props: BulkUploadSectionProps) {
               </span>
               <div className="flex items-center">
                 <label
-                  className={`btn btn-primary rounded-r-none ${props.isParsing ||
+                  className={`btn btn-secondary rounded-r-none ${props.isParsing ||
                     props.isValidating ||
                     !props.projectId ||
                     !props.dataSourceId
@@ -167,7 +167,7 @@ export default function BulkUploadSection(props: BulkUploadSectionProps) {
                     : ""
                     }`}
                   role='button'
-                  aria-label='Choose File Button'
+                  aria-label={t.translations.CHOOSE_FILE}
                 >
                   {t.translations.CHOOSE_FILE}
                   <input

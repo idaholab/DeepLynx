@@ -17,7 +17,7 @@ const MESSAGE_DURATION_MS = 3000;
 // Gives each success-link toast a stable id so its own dismiss button can target it.
 let successLinkToastCount = 0;
 
-function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number): string {
   if (!isFinite(bytes) || bytes < 0) return "0 B";
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
