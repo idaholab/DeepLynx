@@ -365,7 +365,7 @@ export default function AddEdgeModal({
         <div className="p-6 border-b border-base-300/50">
           <div className="flex justify-between items-center">
             <h3 className="text-2xl font-bold">
-              {t.translations.CREATE_RELATIONSHIP}
+              {t.translations.ADD_EDGE}
             </h3>
             <button
               onClick={onClose}
@@ -456,7 +456,7 @@ export default function AddEdgeModal({
                     </select>
                     <div
                       className="tooltip tooltip-bottom tooltip-primary text-xs"
-                      data-tip={t.translations.CREATE_RELATIONSHIP}
+                      data-tip={t.translations.ADD_EDGE}
                     >
                       <button
                         type="button"
