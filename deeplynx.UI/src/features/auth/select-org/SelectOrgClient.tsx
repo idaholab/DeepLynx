@@ -354,12 +354,19 @@ const SelectOrgClient = ({ session, organizations, initialUsersByOrg }: Props) =
               <textarea
                 className="textarea textarea-bordered textarea-primary bg-base-100 text-base-content placeholder:text-base-content/40 min-h-[100px] w-full"
                 placeholder={t.translations.DESCRIPTION_OPTIONAL}
+                maxLength={2000}
                 value={formData.description || ""}
                 onChange={(e) =>
                   setFormData({ ...formData, description: e.target.value })
                 }
                 disabled={isCreating}
               />
+              <span className={`text-xs float-right -mt-3 ${(formData.description?.length ?? 0) >= 2000 ? "text-error" :
+                (formData.description?.length ?? 0) >= 1900 ? "text-warning" :
+                  "text-base-content"
+                }`}>
+                {formData.description?.length ?? 0}/2000
+              </span>
 
               {/* Disable File Transfer Checkbox */}
               <div className="form-control">
