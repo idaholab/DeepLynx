@@ -96,7 +96,7 @@ function projectInformationTable({ organization, project, t, setProject }: infor
             "description",
             value,
             t.translations.PROJECT_DESCRIPTION_UPDATED),
-        maxCharacters: 250,
+        maxCharacters: 2000,
       },
       {
         key: t.translations.LAST_UPDATED_AT,

@@ -120,15 +120,15 @@ const CreateProject = ({
                 <textarea
                   placeholder={t.translations.DESCRIPTION} // Placeholder for project description
                   className="textarea textarea-bordered textarea-primary bg-base-100 text-base-content placeholder:text-base-content/40 min-h-[100px] w-full"
-                  maxLength={250}
+                  maxLength={2000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
-                <span className={`text-xs float-right mt-1 ${description.length >= 250 ? "text-error" :
-                  description.length >= 240 ? "text-warning" :
+                <span className={`text-xs float-right mt-1 ${description.length >= 2000 ? "text-error" :
+                  description.length >= 1900 ? "text-warning" :
                     "text-base-content"
                 }`}>
-                  {description.length}/250
+                  {description.length}/2000
                 </span>
               </div>
 
