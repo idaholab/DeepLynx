@@ -18,6 +18,7 @@ namespace deeplynx.api.Controllers.V2;
 [ApiVersion(2)]
 [Route("organization/{organizationId:long}/metrics")]
 [Authorize]
+[OrgAdmin]
 [ForbidServiceAccounts] // service accounts can only act on the project level
 [Tags("Organization - Metrics")]
 public class MetricsOrganizationController : ControllerBase
@@ -123,7 +124,6 @@ public class MetricsOrganizationController : ControllerBase
     /// <returns></returns>
     [HttpGet("modalities/count", Name = "api_count_data_modality_for_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
-    [Auth("read", "data_source")]
     public async Task<ActionResult<int>> GetOrganizationDataModalityCount(
         long organizationId)
     {
