@@ -37,7 +37,7 @@ function RelatedRecordsCard<T extends object>({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const cardTitle = title ?? `${t.translations.RELATIONSHIPS}:`;
 
-    const {
+  const {
     currentPage: relatedRecordPage,
     pageSize: relatedRecordPageSize,
     paginatedItems: paginatedRelatedRecord,
@@ -53,7 +53,6 @@ function RelatedRecordsCard<T extends object>({
   useEffect(() => {
     resetRelatedRecordPagination();
   }, [rows, resetRelatedRecordPagination]);
-
 
   useEffect(() => {
     const scrollContainer = scrollContainerRef.current;
@@ -73,17 +72,24 @@ function RelatedRecordsCard<T extends object>({
   }, [onLoadMore, isLoading, hasMore]);
 
   return (
-    <div className="card mt-4 border border-base-300/50 bg-base-100 p-2 shadow-sm">
-      <div className="flex justify-between px-4">
-        <h2 className="text-xl font-bold md-4 text-base-content break-all">
-          {cardTitle}
-        </h2>
+    <div className="card mt-4 overflow-hidden border border-base-300/50 bg-base-100 shadow-sm">
+      <div className="flex flex-col gap-3 border-b border-base-300/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+            {t.translations.RELATIONSHIPS}
+          </p>
+          <h2 className="mt-0.5 break-words text-base font-semibold leading-snug text-base-content">
+            {cardTitle}
+          </h2>
+        </div>
         {onAddRelationship && (
           <button
-            className="flex items-center justify-center rounded-full bg-primary text-white cursor-pointer"
+            type="button"
+            className="btn btn-primary bg-primary btn-sm h-9 min-h-9 shrink-0 gap-1.5 self-start rounded-md px-3 text-sm font-medium normal-case sm:self-auto"
             onClick={onAddRelationship}
           >
-            <div className="flex pl-2 pr-2">{t.translations.ADD_EDGE} <PlusIcon className="size-6" /></div>
+            <PlusIcon className="size-4" />
+            <span>{t.translations.ADD_EDGE}</span>
           </button>
         )}
       </div>
