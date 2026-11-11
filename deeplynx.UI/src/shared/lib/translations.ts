@@ -97,6 +97,7 @@ export const translations = {
         "Appears next to the organization name in the header. Recommended: PNG, 256×256, transparent background.",
       ARCHIVE: "Archive",
       ARCHIVE_LABEL: "Archive Label",
+      ARCHIVE_RELATIONSHIP: "Archive Relationship",
       ARCHIVE_SELECTED_GROUPS: "Archive selected groups?",
       ARCHIVE_SOFT_DELETE_LABEL: "Archive (soft delete) label",
       ARCHIVE_SOFT_DELETE_TAG: "Archive (soft delete) tag",
@@ -1892,6 +1893,8 @@ export const translations = {
       PREPARING_DOWNLOAD: "Preparing download...",
       RECORD_MODE_ARIA: "Record mode",
       RELATIONSHIP_ARCHIVED: "Relationship archived.",
+      ARCHIVE_RELATIONSHIP_WARNING:
+        "Archiving this relationship will also archive all of its associated edges.",
       RELATIONSHIP_CREATED: "Relationship created.",
       RELATIONSHIP_DESCRIPTION_HELP:
         "Describe when this relationship should be assigned between records.",
@@ -2647,6 +2650,7 @@ export const translations = {
       ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_PROJECT:
         "¿Estás seguro de que deseas eliminar este proyecto? Esta acción no se puede deshacer y todos los datos se perderán permanentemente.",
       ARCHIVE_LABEL: "Archivar etiqueta",
+      ARCHIVE_RELATIONSHIP: "Archivar relación",
       ARCHIVE_SELECTED_GROUPS: "¿Archivar los grupos seleccionados?",
       ARCHIVE_SOFT_DELETE_LABEL: "Archivar etiqueta (eliminación suave)",
       ARCHIVE_SOFT_DELETE_TAG: "Archivar etiqueta (eliminación suave)",
@@ -4550,6 +4554,8 @@ export const translations = {
       RECORD_MODE_ARIA: "Modo de registro",
       RECORD_NAME: "Nombre de Registro",
       RELATIONSHIP_ARCHIVED: "Relación archivada.",
+      ARCHIVE_RELATIONSHIP_WARNING:
+        "Archivar esta relación también archivará todos sus bordes asociados.",
       RELATIONSHIP_CREATED: "Relación creada.",
       RELATIONSHIP_DESCRIPTION_HELP:
         "Describe cuándo debe asignarse esta relación entre registros.",
