@@ -110,7 +110,7 @@ const RecordCard = ({
             className="truncate font-semibold"
             title={record?.name ?? undefined}
           >
-            {record?.name ?? t.translations.UNKOWN}
+            {record?.name ?? t.translations.UNKNOWN}
           </div>
         </div>
         <div>
@@ -125,7 +125,7 @@ const RecordCard = ({
           </div>
           <div className="truncate" title={record?.className ?? undefined}>
             {record?.className ??
-              (record?.classId ? `#${record.classId}` : t.translations.UNKOWN)}
+              (record?.classId ? `#${record.classId}` : t.translations.UNKNOWN)}
           </div>
         </div>
         {record?.dataSourceName && (
