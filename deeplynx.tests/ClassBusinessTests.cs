@@ -45,6 +45,7 @@ public class ClassBusinessTests : IntegrationTestBase
     public long cid3;
     public long cid4;
     public long cid5;
+    public long cid6; // org-level class (no project)
     public long dsid; // data source ID
     public long oid; // organization IDs
     public long oid2;
@@ -233,6 +234,7 @@ public class ClassBusinessTests : IntegrationTestBase
         cid3 = class3.Id;
         cid4 = class4.Id;
         cid5 = class5.Id;
+        cid6 = class6.Id;
 
         // Delete class3 (hard delete for testing)
         Context.Classes.Remove(class3);
@@ -1024,6 +1026,17 @@ public class ClassBusinessTests : IntegrationTestBase
     {
         // Act & Assert - class4 belongs to pid2, not pid
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _classBusiness.GetClass(oid, pid, cid4, true));
+    }
+
+    [Fact]
+    public async Task GetClass_Success_IfOrgLevelClass_AndProjectIdProvided()
+    {
+        // Act - class6 is an org-level class (ProjectId null), fetched scoped to pid
+        var result = await _classBusiness.GetClass(oid, pid, cid6, true);
+
+        // Assert
+        Assert.Equal(cid6, result.Id);
+        Assert.Null(result.ProjectId);
     }
 
     #endregion

@@ -236,7 +236,7 @@ public class ClassBusiness : IClassBusiness
             .AsQueryable();
 
         if (projectId is not null)
-            query = query.Where(c => c.ProjectId == projectId);
+            query = query.Where(c => c.ProjectId == projectId || c.ProjectId == null);
 
         var returnedClass = await query.FirstOrDefaultAsync();
         if (returnedClass is null)
