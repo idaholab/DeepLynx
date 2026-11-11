@@ -479,10 +479,33 @@ public class RelationshipBusiness : IRelationshipBusiness
         if (relationship == null || relationship.ProjectId != projectId || relationship.IsArchived)
             throw new KeyNotFoundException($"Relationship with id {relationshipId} not found");
 
-        relationship.IsArchived = true;
-        relationship.LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-        relationship.LastUpdatedBy = currentUserId;
-        await _context.SaveChangesAsync();
+        // Run the relationship archive and its edges' archive together so a failure partway 
+        // through does not leave the relationship archived while its edges remain active.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            relationship.IsArchived = true;
+            relationship.LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+            relationship.LastUpdatedBy = currentUserId;
+            await _context.SaveChangesAsync();
+
+            // Archive any still-active edges that use this relationship
+            var relatedEdges = await _context.Edges
+                .Where(e => e.RelationshipId == relationshipId && !e.IsArchived)
+                .Select(e => new { e.Id, e.ProjectId, e.OriginId, e.DestinationId })
+                .ToListAsync();
+
+            foreach (var edge in relatedEdges)
+                await _edgeBusiness.ArchiveEdge(currentUserId, organizationId, edge.ProjectId, edge.Id, edge.OriginId, edge.DestinationId);
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
 
         // Log relationship archive event
         await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, new CreateEventRequestDto

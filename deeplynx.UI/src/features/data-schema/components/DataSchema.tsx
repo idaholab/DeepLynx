@@ -35,6 +35,7 @@ import {
 import { useLanguage } from "@/core/providers/Language";
 
 import ArchiveClassModal from "./ArchiveClassModal";
+import ConfirmArchiveRelationshipModal from "./ConfirmArchiveRelationshipModal";
 import { queryBuilder } from "@/shared/api/queryServices";
 import PaginationControls from "@/shared/components/PaginationControls";
 import { useLocalPagination } from "@/shared/hooks/useLocalPagination";
@@ -174,6 +175,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
   const [isCreatingRelationship, setIsCreatingRelationship] = useState(false);
   const [isUpdatingRelationship, setIsUpdatingRelationship] = useState(false);
   const [isArchivingRelationship, setIsArchivingRelationship] = useState(false);
+  const [isArchiveRelationshipModalOpen, setIsArchiveRelationshipModalOpen] = useState(false);
   const [newRelationshipDraft, setNewRelationshipDraft] = useState({
     name: "",
     description: "",
@@ -797,6 +799,17 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
   const toggleArchiveRelationship = async () => {
     if (!projectId || !selectedRelationship) return;
 
+    if (!selectedRelationship.isArchived) {
+      setIsArchiveRelationshipModalOpen(true);
+      return;
+    }
+
+    await performArchiveRelationship();
+  };
+
+  const performArchiveRelationship = async () => {
+    if (!projectId || !selectedRelationship) return;
+
     const shouldArchive = !selectedRelationship.isArchived;
 
     try {
@@ -824,6 +837,7 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
       toast.error("Failed to update relationship archive state.");
     } finally {
       setIsArchivingRelationship(false);
+      setIsArchiveRelationshipModalOpen(false);
     }
   };
 
@@ -1798,6 +1812,12 @@ export default function DataSchema({ mode, organizationId }: DataSchemaProps) {
           </div>
         </ModalShell>
       ) : null}
+      <ConfirmArchiveRelationshipModal
+        isOpen={isArchiveRelationshipModalOpen}
+        onClose={() => setIsArchiveRelationshipModalOpen(false)}
+        onConfirm={performArchiveRelationship}
+        loading={isArchivingRelationship}
+      />
       <ArchiveClassModal
         isOpen={isArchiveModalOpen !== false}
         onToggle={(value) => {
