@@ -1907,6 +1907,8 @@ export default function RecordViewClient({ projectId, recordId }: Props) {
           id: record.id,
           name: record.name,
           description: record.description,
+          className: record.className,
+          classId: record.classId,
           dataSourceName: record.dataSourceName,
         }}
         relationship={edgeRelationship}

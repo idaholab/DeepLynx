@@ -365,6 +365,10 @@ export const translations = {
         "Creation and management of classes and relationships to assign to records and edges.",
       RELATIONSHIP_SCHEMA_TOOLTIP:
         "Use Classes and Relationships to configure relationship origin and destination classes.",
+      RELATIONSHIP_CLASS_MISMATCH: "Relationship classes do not match",
+      RELATIONSHIP_MODAL_HELP: "Choose a relationship and verify both records before creating the link.",
+      RELATIONSHIP_CLASS_MISMATCH_HELP:
+        "The selected relationship's classes do not match the source and destination records. Nexus does not enforce this mapping yet, so the relationship can still be created.",
       DEFINE_WHICH_CLASSES_CAN_CONNECT_AND_HOW_EDGE_SHOULD_READ:
         "Define which classes can connect and how that edge should read.",
       DESTINATION: "Destination",
@@ -2904,6 +2908,10 @@ export const translations = {
         "Creación y administración de clases y relaciones para asignarlas a registros y aristas.",
       RELATIONSHIP_SCHEMA_TOOLTIP:
         "Usa Clases y Relaciones para configurar las clases de origen y destino de la relación.",
+      RELATIONSHIP_CLASS_MISMATCH: "Las clases de la relación no coinciden",
+      RELATIONSHIP_MODAL_HELP: "Elige una relación y verifica ambos registros antes de crear el vínculo.",
+      RELATIONSHIP_CLASS_MISMATCH_HELP:
+        "Las clases de la relación seleccionada no coinciden con los registros de origen y destino. Nexus aún no aplica esta asignación, por lo que la relación se puede crear.",
       DEFINE_WHICH_CLASSES_CAN_CONNECT_AND_HOW_EDGE_SHOULD_READ:
         "Define qué clases pueden conectarse y cómo debe interpretarse esa relación.",
       DESTINATION: "Destino",

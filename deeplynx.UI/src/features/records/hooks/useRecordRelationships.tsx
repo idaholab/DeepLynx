@@ -277,6 +277,7 @@ export function useRecordRelationships({
           name: record.name ?? String(record.id),
           description: record.description ?? undefined,
           className: record.className ?? undefined,
+          classId: record.classId ?? null,
           dataSourceName: record.dataSourceName ?? undefined,
           originalId: record.originalId ?? undefined,
           uri: record.uri ?? undefined,
