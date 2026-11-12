@@ -204,6 +204,7 @@ interface FilterRowProps {
   classes: ClassResponseDto[];
   datasources: DataSourceResponseDto[];
   tags: TagResponseDto[];
+  projects: { id: string; name: string }[];
   isLoadingClasses: boolean;
   isLoadingDataSources: boolean;
   isLoadingTags: boolean;
@@ -223,6 +224,7 @@ function FilterRow({
   classes,
   datasources,
   tags,
+  projects,
   isLoadingClasses,
   isLoadingDataSources,
   isLoadingTags,
@@ -354,6 +356,7 @@ function FilterRow({
               classes={classes}
               datasources={datasources}
               tags={tags}
+              projects={projects}
               isLoadingClasses={isLoadingClasses}
               isLoadingDataSources={isLoadingDataSources}
               isLoadingTags={isLoadingTags}
@@ -376,6 +379,117 @@ function FilterRow({
   );
 }
 
+// ---- ProjectGroupedSelect ---------------------------------------------------
+// Native selects cannot reliably show a project boundary, so this keeps the
+// project context visible when two projects contain identically named values.
+type GroupedOption = { id: number; name: string; projectId: number };
+
+function ProjectGroupedSelect({
+  value,
+  options,
+  projects,
+  placeholder,
+  disabled,
+  isLoading,
+  emptyMessage,
+  onChange,
+}: {
+  value: string;
+  options: GroupedOption[];
+  projects: { id: string; name: string }[];
+  placeholder: string;
+  disabled?: boolean;
+  isLoading?: boolean;
+  emptyMessage: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const close = (event: MouseEvent) => {
+      if (selectRef.current && !selectRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+
+  const groups = useMemo(() => {
+    const projectNames = new Map(projects.map((project) => [Number(project.id), project.name]));
+    const byProject = new Map<number, GroupedOption[]>();
+    options.forEach((option) => {
+      const group = byProject.get(option.projectId) ?? [];
+      group.push(option);
+      byProject.set(option.projectId, group);
+    });
+
+    return Array.from(byProject.entries()).map(([projectId, projectOptions]) => ({
+      project: {
+        id: String(projectId),
+        name: projectNames.get(projectId) ?? `Project ${projectId}`,
+      },
+      options: projectOptions,
+    }));
+  }, [options, projects]);
+
+  const selected = options.find((option) => option.name === value);
+
+  return (
+    <div className="relative col-span-5" ref={selectRef}>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+        className="select select-sm select-bordered w-full bg-base-100 text-left font-normal disabled:opacity-60"
+      >
+        <span className={selected ? "text-base-content" : "text-base-content/40"}>
+          {isLoading ? "Loading..." : selected?.name ?? placeholder}
+        </span>
+      </button>
+
+      {open && !disabled && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-box border border-base-content/15 bg-base-100 p-1 shadow-xl"
+        >
+          {groups.length === 0 ? (
+            <div className="px-3 py-2 text-sm text-base-content/50">
+              {isLoading ? "Loading..." : emptyMessage}
+            </div>
+          ) : (
+            groups.map(({ project, options: projectOptions }) => (
+              <div key={project.id}>
+                <div className="border-b border-base-content/15 px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-base-content/50">
+                  {project.name}
+                </div>
+                {projectOptions.map((option) => (
+                  <button
+                    key={`${project.id}-${option.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={option.name === value}
+                    onClick={() => {
+                      onChange(option.name);
+                      setOpen(false);
+                    }}
+                    className="block w-full truncate px-3 py-2 text-left text-sm hover:bg-base-200 aria-selected:bg-primary/10 aria-selected:font-semibold"
+                  >
+                    {option.name}
+                  </button>
+                ))}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---- ValueInput -------------------------------------------------------------
 
 interface ValueInputProps {
@@ -383,6 +497,7 @@ interface ValueInputProps {
   classes: ClassResponseDto[];
   datasources: DataSourceResponseDto[];
   tags: TagResponseDto[];
+  projects: { id: string; name: string }[];
   isLoadingClasses: boolean;
   isLoadingDataSources: boolean;
   isLoadingTags: boolean;
@@ -395,6 +510,7 @@ function ValueInput({
   classes,
   datasources,
   tags,
+  projects,
   isLoadingClasses,
   isLoadingDataSources,
   isLoadingTags,
@@ -495,64 +611,46 @@ function ValueInput({
     } else {
       return (
         <div className="col-span-5">
-          <select
-            className="select select-sm select-bordered w-full bg-base-100 text-base-content"
-            value={row.query.value}
-            onChange={(e) =>
-              onUpdate(row.id, {
-                query: { ...row.query, value: e.target.value },
-              })
+          <ProjectGroupedSelect
+            value={row.query.value ?? ""}
+            projects={projects}
+            options={
+              row.query.filter === "class_name"
+                ? classes.map((opt) => ({
+                    id: opt.id,
+                    name: opt.name,
+                    projectId: Number((opt as ClassResponseDto & { projectId?: number }).projectid ?? (opt as ClassResponseDto & { projectId?: number }).projectId),
+                  }))
+                : row.query.filter === "data_source_name"
+                  ? datasources.map((opt) => ({
+                      id: opt.id,
+                      name: opt.name,
+                      projectId: Number((opt as DataSourceResponseDto & { projectId?: number }).projectid ?? (opt as DataSourceResponseDto & { projectId?: number }).projectId),
+                    }))
+                  : tags.map((opt) => ({ id: opt.id, name: opt.name, projectId: Number(opt.projectId) }))
             }
-            onKeyDown={handleEnterSearch}
+            placeholder={t.translations.VALUE}
+            isLoading={
+              (row.query.filter === "class_name" && isLoadingClasses) ||
+              (row.query.filter === "data_source_name" && isLoadingDataSources) ||
+              (row.query.filter === "tags" && isLoadingTags)
+            }
             disabled={
               (row.query.filter === "class_name" && isLoadingClasses) ||
               (row.query.filter === "data_source_name" && isLoadingDataSources) ||
               (row.query.filter === "tags" && isLoadingTags)
             }
-          >
-            <option value="" disabled>
-              {t.translations.VALUE}
-            </option>
-            {row.query.filter === "class_name" ? (
-              classes.length ? (
-                classes.map((opt) => (
-                  <option key={opt.id} value={opt.name}>
-                    {opt.name}
-                  </option>
-                ))
-              ) : (
-                <option disabled value="">
-                  {isLoadingClasses ? "Loading classes..." : "No classes found"}
-                </option>
-              )
-            ) : row.query.filter === "data_source_name" ? (
-              datasources.length ? (
-                datasources.map((opt) => (
-                  <option key={opt.id} value={opt.name}>
-                    {opt.name}
-                  </option>
-                ))
-              ) : (
-                <option disabled value="">
-                  {isLoadingDataSources
-                    ? "Loading datasources..."
-                    : "No datasources found"}
-                </option>
-              )
-            ) : row.query.filter === "tags" ? (
-              tags.length ? (
-                tags.map((opt) => (
-                  <option key={opt.id} value={opt.name}>
-                    {opt.name}
-                  </option>
-                ))
-              ) : (
-                <option disabled value="">
-                  {isLoadingTags ? "Loading tags..." : "No tags found"}
-                </option>
-              )
-            ) : null}
-          </select>
+            emptyMessage={
+              row.query.filter === "class_name"
+                ? "No classes found"
+                : row.query.filter === "data_source_name"
+                  ? "No datasources found"
+                  : "No tags found"
+            }
+            onChange={(value) =>
+              onUpdate(row.id, { query: { ...row.query, value } })
+            }
+          />
         </div>
       );
     }
@@ -1074,6 +1172,7 @@ export default function QueryBuilderClient({
                       showConnector={idx > 0}
                       connectors={connectors}
                       filters={filters}
+                      projects={projects}
                       operators={operators}
                       classes={classes}
                       datasources={datasources}
