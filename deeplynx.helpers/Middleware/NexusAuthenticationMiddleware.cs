@@ -101,7 +101,7 @@ public class NexusAuthenticationMiddleware : JwtBearerHandler
         if (algorithm.StartsWith("HS", StringComparison.OrdinalIgnoreCase))
             return await HandleHS256Token(token, jwtToken);
 
-        // Handle RS256 (Okta or Entra)
+        // Handle RS256 (Okta only)
         if (algorithm.StartsWith("RS", StringComparison.OrdinalIgnoreCase))
             return await HandleRS256Token(token, jwtToken);
 
@@ -229,25 +229,17 @@ public class NexusAuthenticationMiddleware : JwtBearerHandler
         var issuer = jwtToken.Issuer;
         var configuredOktaIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER");
 
-        // Route based on issuer
-        // Check if it's Okta by comparing to configured issuer
+        // Only the configured Okta issuer is trusted for RS256 tokens. The issuer is read from the
+        // unverified token, so it is compared exactly (never with Contains) before any key lookup.
         if (!string.IsNullOrEmpty(configuredOktaIssuer) &&
-            issuer.Equals(configuredOktaIssuer, StringComparison.OrdinalIgnoreCase))
+            string.Equals(issuer, configuredOktaIssuer, StringComparison.OrdinalIgnoreCase))
         {
             Log.Information("Detected Okta token");
             return await HandleOktaToken(token);
         }
 
-        // Check if it's Entra (Microsoft)
-        if (issuer.Contains("login.microsoftonline.com", StringComparison.OrdinalIgnoreCase) ||
-            issuer.Contains("login.microsoftonline.us", StringComparison.OrdinalIgnoreCase))
-        {
-            Log.Information("Detected Entra token");
-            return await HandleEntraToken(token, jwtToken);
-        }
-
-        Log.Warning($"Unsupported RS256 issuer: {issuer}");
-        return AuthenticateResult.Fail($"Unsupported issuer: {issuer}");
+        Log.Warning("Rejected RS256 token from untrusted issuer: {Issuer}", issuer);
+        return AuthenticateResult.Fail("Unsupported token issuer");
     }
 
     private async Task<AuthenticateResult> HandleOktaToken(string token)
@@ -300,51 +292,6 @@ public class NexusAuthenticationMiddleware : JwtBearerHandler
         catch (Exception ex)
         {
             Log.Error(ex, $"Okta validation failed: {ex.Message}");
-            return AuthenticateResult.Fail(ex);
-        }
-    }
-
-    private async Task<AuthenticateResult> HandleEntraToken(string token, JwtSecurityToken jwtToken)
-    {
-        try
-        {
-            var issuer = jwtToken.Issuer;
-            var metadataAddress = $"{issuer.TrimEnd('/')}/.well-known/openid-configuration";
-
-            Log.Information("Validating Entra token from issuer: {Issuer}", issuer);
-
-            // Create config manager dynamically per issuer (safer for multi-tenant)
-            var configManager = new ConfigurationManager<OpenIdConnectConfiguration>(
-                metadataAddress,
-                new OpenIdConnectConfigurationRetriever());
-
-            var oidcConfig = await configManager.GetConfigurationAsync(CancellationToken.None);
-
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var validationParameters = new TokenValidationParameters
-            {
-                ValidIssuer = issuer,
-                ValidateIssuer = true,
-                ValidateAudience = false, // Skip audience validation - token is from MCP Client
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.FromMinutes(2),
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKeys = oidcConfig.SigningKeys,
-                RequireSignedTokens = true,
-                ValidAlgorithms = new[] { SecurityAlgorithms.RsaSha256 }
-            };
-
-            var principal = tokenHandler.ValidateToken(token, validationParameters, out var validatedToken);
-
-            await EnsureUserExistsAsync(principal);
-
-            var ticket = new AuthenticationTicket(principal, Scheme.Name);
-            Log.Information("Entra token validated successfully");
-            return AuthenticateResult.Success(ticket);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, $"Entra validation failed: {ex.Message}");
             return AuthenticateResult.Fail(ex);
         }
     }
