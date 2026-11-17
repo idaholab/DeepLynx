@@ -21,7 +21,7 @@ const OrganizationTagOverviewStrip: React.FC<Props> = ({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 max-w-2xl">
-      <div className="stat bg-base-100 shadow-lg rounded-xl">
+      <div className="stat bg-base-100 border border-primary/40 shadow-sm rounded-xl">
         <div className="stat-title flex items-center gap-1 text-xs">
           <TagIcon className="w-4 h-4 text-primary" />
           {t.translations.ORG_TAGS}
@@ -44,7 +44,7 @@ const OrganizationTagOverviewStrip: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="stat bg-base-100 shadow-lg rounded-xl">
+      <div className="stat bg-base-100 border border-primary/40 shadow-sm rounded-xl">
         <div className="stat-title flex items-center gap-1 text-xs">
           <TagIcon className="w-4 h-4 text-secondary" />
           {t.translations.PROJECTS_WITH_TAGS}

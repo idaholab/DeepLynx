@@ -766,7 +766,7 @@ const OrganizationSensitivityLabelsClient: React.FC<Props> = ({
 
   return (
     <div className="grid grid-cols-1 gap-5 p-4 lg:min-h-[75vh] lg:grid-cols-[minmax(280px,.78fr)_minmax(0,1.72fr)]">
-      <aside className="card overflow-hidden border border-base-300/50 bg-base-100 shadow-sm">
+      <aside className="card overflow-hidden border border-primary/40 bg-base-100 shadow-sm">
         <div className="flex items-start justify-between gap-3 border-b border-base-200 p-4">
           <div>
             <h3 className="font-bold">{t.translations.SENSITIVITY_LABELS}</h3>
@@ -818,7 +818,7 @@ const OrganizationSensitivityLabelsClient: React.FC<Props> = ({
       </aside>
 
       {selectedLabel ? (
-        <section className="card flex min-h-0 flex-col border border-base-300/50 bg-base-100 p-6 shadow-sm">
+        <section className="card flex min-h-0 flex-col border border-primary/40 bg-base-100 p-6 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <ShieldCheckIcon className="h-5 w-5 text-secondary" />
@@ -879,7 +879,7 @@ const OrganizationSensitivityLabelsClient: React.FC<Props> = ({
           ) : null}
         </section>
       ) : (
-        <section className="card border border-base-300/50 bg-base-100 p-6 shadow-sm">
+        <section className="card border border-primary/40 bg-base-100 p-6 shadow-sm">
           <p className="text-sm text-base-content/60">
             {t.translations.NO_PROJECT_LABELS_DEFINED_WHEN_UNLOCKED}
           </p>

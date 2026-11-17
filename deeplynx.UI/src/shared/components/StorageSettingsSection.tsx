@@ -292,7 +292,7 @@ const StorageSettingsSection = ({
       : t.translations.MANAGE_STORAGES_TAB;
 
   return (
-    <div className="card border border-base-300/50 bg-base-100 shadow-sm">
+    <div className={`card border bg-base-100 shadow-sm ${scope === "organization" ? "border-primary/40" : "border-base-300/50"}`}>
       <div className="card-body">
         <div className="flex justify-between">
           <div className="flex items-center gap-2 mb-4">

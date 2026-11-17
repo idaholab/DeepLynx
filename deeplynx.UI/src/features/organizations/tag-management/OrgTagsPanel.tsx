@@ -65,7 +65,7 @@ const OrgTagsPanel: React.FC<Props> = ({
   }, [filteredTags, resetTagPagination]);
 
   return (
-    <div className="card bg-base-100 shadow-lg">
+    <div className="card bg-base-100 border border-primary/40 shadow-sm">
       <div className="card-body">
         {/* Header + Controls */}
         <div className="flex items-start justify-between gap-4 mb-3">
