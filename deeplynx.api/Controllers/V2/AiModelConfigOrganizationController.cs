@@ -49,6 +49,7 @@ public class AiModelConfigController : ControllerBase
     /// <returns>A list of AI Model Configuration DTOs belonging to the specified organization.</returns>
     [HttpGet(Name = "api_get_all_ai_model_configs_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [OrgMember]
     public async Task<ActionResult<IEnumerable<AiModelConfigResponseDto>>> GetAllAiModelConfigs(
         long organizationId,
         [FromQuery] bool hideArchived = true)
@@ -68,6 +69,7 @@ public class AiModelConfigController : ControllerBase
     /// <returns>The AI Model Configuration DTO matching the specified ID.</returns>
     [HttpGet(("{aiModelConfigId:long}"), Name = "api_get_an_ai_model_config_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [OrgMember]
     public async Task<ActionResult<AiModelConfigResponseDto>> GetAiModelConfig(
         long organizationId,
         long aiModelConfigId,
@@ -89,6 +91,7 @@ public class AiModelConfigController : ControllerBase
     /// <returns>The default AI Model Configuration DTO for the specified model type.</returns>
     [HttpGet("default", Name = "api_get_default_ai_model_config_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [OrgMember]
     public async Task<ActionResult<AiModelConfigResponseDto>> GetDefaultAiModelConfig(
         long organizationId,
         [FromQuery] string modelType)
