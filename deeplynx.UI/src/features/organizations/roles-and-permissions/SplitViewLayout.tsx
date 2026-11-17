@@ -174,7 +174,7 @@ const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
     <div className="flex gap-6" style={{ height: "calc(100vh - 28rem)" }}>
       {/* Left Sidebar - Role List */}
       <div className="w-80 flex-shrink-0">
-        <div className="card bg-base-100 shadow-xl h-full flex flex-col border-2 border-primary">
+        <div className="card bg-base-100 shadow-sm h-full flex flex-col border border-primary/40">
           <div className="card-body p-0 flex flex-col h-full">
             <div className="px-4 py-3 border-base-300 flex-shrink-0">
               <div className="flex items-start justify-between">
@@ -255,7 +255,7 @@ const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
       </div>
 
       {/* Right Panel - Role Details & Permissions */}
-      <div className="flex-1 card bg-base-100 shadow-xl flex flex-col overflow-hidden border-2 border-primary">
+      <div className="flex-1 card bg-base-100 shadow-sm flex flex-col overflow-hidden border border-primary/40">
         {currentRole ? (
           <>
             {/* Role Header */}

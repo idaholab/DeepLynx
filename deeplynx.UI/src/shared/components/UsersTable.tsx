@@ -531,7 +531,7 @@ const userContent = (
 
   return (
     <div className="p-6">
-      <div className="card bg-base-100 border border-primary">
+      <div className={`card bg-base-100 border ${scope === "org" ? "border-primary/40 shadow-sm" : "border-primary"}`}>
         <div className="card-body">
           {/* Page header & stats */}
           <UsersHeaderStats

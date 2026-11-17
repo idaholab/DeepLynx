@@ -1243,7 +1243,7 @@ const OrganizationSettings = () => {
             {/*                     STORAGE SETTINGS                        */}
             {/* ============================================================ */}
             {isLoadingStorages ? (
-              <div className="card bg-base-100 border border-base-300/50 shadow-sm">
+              <div className="card bg-base-100 border border-primary/40 shadow-sm">
                 <div className="card-body items-center justify-center py-10">
                   <span className="loading loading-spinner loading-md" />
                 </div>
