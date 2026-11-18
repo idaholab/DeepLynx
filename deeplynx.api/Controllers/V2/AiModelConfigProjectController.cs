@@ -50,6 +50,7 @@ public class AiModelConfigProjectController : ControllerBase
     /// <returns>A list of AI Model Configuration DTOs belonging to the specified project.</returns>
     [HttpGet(Name = "api_get_all_ai_model_configs_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [Auth("read", "project")]
     public async Task<ActionResult<IEnumerable<AiModelConfigResponseDto>>> GetAllAiModelConfigs(
         long organizationId,
         long projectId,
@@ -72,6 +73,7 @@ public class AiModelConfigProjectController : ControllerBase
     /// <returns>The AI Model Configuration DTO matching the specified ID.</returns>
     [HttpGet("{aiModelConfigId:long}", Name = "api_get_an_ai_model_config_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [Auth("read", "project")]
     public async Task<ActionResult<AiModelConfigResponseDto>> GetAiModelConfig(
         long organizationId,
         long projectId,
@@ -95,6 +97,7 @@ public class AiModelConfigProjectController : ControllerBase
     /// <returns>The default AI Model Configuration DTO for the specified model type.</returns>
     [HttpGet("default", Name = "api_get_default_ai_model_config_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [Auth("read", "project")]
     public async Task<ActionResult<AiModelConfigResponseDto>> GetDefaultAiModelConfig(
         long organizationId,
         long projectId,
@@ -117,6 +120,7 @@ public class AiModelConfigProjectController : ControllerBase
     /// <returns>The newly created AI Model Configuration DTO.</returns>
     [HttpPost(Name = "api_create_ai_model_config_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [ProjectAdmin]
     public async Task<ActionResult<AiModelConfigResponseDto>> CreateAiModelConfig(
         long organizationId,
         long projectId,
@@ -140,6 +144,7 @@ public class AiModelConfigProjectController : ControllerBase
     /// <returns>The updated AI Model Configuration DTO.</returns>
     [HttpPut("{aiModelConfigId:long}", Name = "api_update_ai_model_config_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [ProjectAdmin]
     public async Task<ActionResult<AiModelConfigResponseDto>> UpdateAiModelConfig(
         long organizationId,
         long projectId,
@@ -164,6 +169,7 @@ public class AiModelConfigProjectController : ControllerBase
     /// <returns>A boolean indicating whether the archive or unarchive operation succeeded.</returns>
     [HttpPatch("{aiModelConfigId:long}/archive", Name = "api_archive_ai_model_config_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [ProjectAdmin]
     public async Task<IActionResult> ArchiveAiModelConfig(
         long organizationId,
         long projectId,
@@ -194,6 +200,7 @@ public class AiModelConfigProjectController : ControllerBase
     /// <returns>A boolean indicating whether the delete operation succeeded.</returns>
     [HttpDelete("{aiModelConfigId:long}", Name = "api_delete_ai_model_configuration_project")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [ProjectAdmin]
     public async Task<IActionResult> DeleteAiModelConfig(
         long organizationId,
         long projectId,
