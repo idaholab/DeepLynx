@@ -15,6 +15,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { matchPath, useLocation, useParams } from "react-router-dom";
 
 import SearchBar from "@/shared/components/SearchBar";
 import { RecordTableRow } from "@/shared/types/types";
@@ -33,6 +34,17 @@ import {
   QueryRecordViewResponseDto,
 } from "@/shared/types/responseDTOs";
 import ProjectDropdown from "@/shared/components/ProjectDropdown";
+import { PATTERNS } from "@/core/router/paths";
+import {
+  loadSearchViewState,
+  resolveHistoryKey,
+  restorableProjectSelection,
+  saveSearchViewState,
+  type SearchViewState,
+} from "./searchViewState";
+
+/** Delay before writing a snapshot, so typing in a facet search box isn't one write per key. */
+const VIEW_STATE_SAVE_DELAY_MS = 300;
 import { useLanguage } from "@/core/providers/Language";
 import { ArchiveBoxIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import PaginationControls from "@/shared/components/PaginationControls";
@@ -158,6 +170,12 @@ function buildOpenSearchFilters({
   };
 }
 
+const RECORD_STATUS_FILTERS: readonly string[] = ["all", "active", "archived"];
+
+function isRecordStatusFilter(value: unknown): value is RecordStatusFilter {
+  return typeof value === "string" && RECORD_STATUS_FILTERS.includes(value);
+}
+
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
 type Props = {
@@ -207,15 +225,62 @@ export default function DataCatalogClient({
 
   // Projects list is fixed for the lifetime of this page; no setter needed.
   const [projects] = useState(initialProjects);
+
+  /**
+   * Back/Forward restoration. Each browser history entry of this page keeps a
+   * snapshot (searchViewState.ts); returning to that entry restores it instead
+   * of re-deriving the page from the URL, so the user sees exactly what they
+   * left. A new visit has no snapshot and starts from the URL as before.
+   * Read once on mount: useState initialisers below consume it.
+   */
+  const location = useLocation();
+  const { orgId: routeOrgId = "" } = useParams<{ orgId?: string }>();
+  // Stable per history entry; resolving it may write an id into
+  // history.state (first entry of a tab), so only do that when the key changes.
+  const historyKey = useMemo(() => resolveHistoryKey(location.key), [location.key]);
+  const [restored] = useState<SearchViewState | null>(() => {
+    const saved = loadSearchViewState(historyKey, routeOrgId);
+    if (!saved) return null;
+    if (saved.allProjects) return { ...saved, selectedProjects: [] };
+    const selection = restorableProjectSelection(saved.selectedProjects, initialProjects);
+    // Every saved project was archived or lost access: fall back to the URL.
+    if (selection.length === 0) return null;
+    return { ...saved, selectedProjects: selection };
+  });
+  // ProjectDropdown shows "All your projects" when given no default.
+  const restoredCoversAllProjects =
+    !!restored &&
+    (restored.allProjects || restored.selectedProjects.length >= initialProjects.length);
+  const dropdownDefaultSelected = restored
+    ? restoredCoversAllProjects
+      ? undefined
+      : restored.selectedProjects
+    : initialSelectedProjects.length
+      ? initialSelectedProjects
+      : undefined;
+
+  // A restored "all projects" uses the dropdown's own id order, so its first
+  // emission matches and doesn't count as a scope change (which resets to page 1).
   const [selectedProjects, setSelectedProjects] = useState<string[]>(
-    initialSelectedProjects,
+    restored
+      ? restoredCoversAllProjects
+        ? initialProjects.map((p) => String(p.id))
+        : restored.selectedProjects
+      : initialSelectedProjects,
   );
+  // ProjectDropdown emits [] once on mount, before its default selection is
+  // applied (a deliberate clear becomes "ALL", never []). Passing that through
+  // would look like a scope change and reset a restored page to 1.
+  const handleProjectSelectionChange = useCallback((next: string[]) => {
+    if (next.length === 0) return;
+    setSelectedProjects(next);
+  }, []);
 
   // tableData is the current page returned by the server-side paginated query.
   const [tableData, setTableData] = useState<RecordTableRow[]>([]);
 
   // searchTerm is the live value of the search input field.
-  const [searchTerm, setSearchTerm] = useState(initialSearchTerm ?? "");
+  const [searchTerm, setSearchTerm] = useState(restored ? "" : (initialSearchTerm ?? ""));
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const suggestionRequestIdRef = useRef(0);
@@ -228,6 +293,8 @@ export default function DataCatalogClient({
 
   // loading determines if the records are loading
   const [loading, setLoading] = useState(false);
+  // Set once the first records fetch has finished (with or without rows).
+  const [hasFetchedRecords, setHasFetchedRecords] = useState(false);
 
   // render helper for loading skeleton
   const times = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -239,29 +306,33 @@ export default function DataCatalogClient({
    */
   const [activeFilters, setActiveFilters] = useState<
     Array<{ id: number; term: string }>
-  >([]);
-  const [nextFilterId, setNextFilterId] = useState(1);
+  >(restored?.activeFilters ?? []);
+  const [nextFilterId, setNextFilterId] = useState(restored?.nextFilterId ?? 1);
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(restored?.currentPage ?? 1);
+  const [pageSize, setPageSize] = useState(restored?.pageSize ?? 10);
   const [totalCount, setTotalCount] = useState(0);
   const [totalCountIsApproximate, setTotalCountIsApproximate] = useState(false);
-  const [serverTotalPages, setServerTotalPages] = useState(1);
+  const [serverTotalPages, setServerTotalPages] = useState(restored?.totalPages ?? 1);
 
   // Facet filter state — all local, no API calls.
   const [selectedClassFilters, setSelectedClassFilters] = useState<string[]>(
-    [],
+    restored?.selectedClassFilters ?? [],
   );
-  const [selectedTagFilters, setSelectedTagFilters] = useState<string[]>([]);
+  const [selectedTagFilters, setSelectedTagFilters] = useState<string[]>(
+    restored?.selectedTagFilters ?? [],
+  );
   const [selectedUpdatedByFilters, setSelectedUpdatedByFilters] = useState<
     string[]
-  >([]);
-  const [statusFilter, setStatusFilter] = useState<RecordStatusFilter>("all");
+  >(restored?.selectedUpdatedByFilters ?? []);
+  const [statusFilter, setStatusFilter] = useState<RecordStatusFilter>(
+    isRecordStatusFilter(restored?.statusFilter) ? restored.statusFilter : "all",
+  );
 
   // Local search queries inside the facet sidebar (filter the list of options,
   // not the records themselves).
-  const [classFacetQuery, setClassFacetQuery] = useState("");
-  const [tagFacetQuery, setTagFacetQuery] = useState("");
+  const [classFacetQuery, setClassFacetQuery] = useState(restored?.classFacetQuery ?? "");
+  const [tagFacetQuery, setTagFacetQuery] = useState(restored?.tagFacetQuery ?? "");
 
   /**
    * Bulk tag management state.
@@ -286,10 +357,13 @@ export default function DataCatalogClient({
    * Guard ref that prevents the initial URL search term from being re-submitted
    * every time the component re-renders. We use a ref (not state) so that
    * storing the applied term does not itself trigger a re-render.
+   * A restored snapshot already holds the URL's ?search= term (or the user
+   * removed it), so it must not be re-applied on top.
    */
-  const initialSearchAppliedRef = useRef<string | null>(null);
-  const [isInitialSearchPending, setIsInitialSearchPending] =
-    useState(!!initialSearchTerm);
+  const initialSearchAppliedRef = useRef<string | null>(restored ? initialSearchTerm : null);
+  const [isInitialSearchPending, setIsInitialSearchPending] = useState(
+    !restored && !!initialSearchTerm,
+  );
 
   // Pre-compute lowercase search terms once for use in getHighlightedContent
   // across all record cards, avoiding repeated toLowerCase calls per field.
@@ -445,6 +519,7 @@ export default function DataCatalogClient({
         setTotalCountIsApproximate(false);
         setServerTotalPages(1);
         setLoading(false);
+        setHasFetchedRecords(true);
         return;
       }
 
@@ -552,6 +627,7 @@ export default function DataCatalogClient({
       } finally {
         if (requestId === requestIdRef.current) {
           setLoading(false);
+          setHasFetchedRecords(true);
         }
       }
     },
@@ -1094,6 +1170,115 @@ export default function DataCatalogClient({
     clearFacetFilters();
   }, [clearAllFilters, clearFacetFilters]);
 
+  /* ─── Back/Forward restoration: save ────────────────────────────────────── */
+
+  // Window scroll position, tracked continuously because by the time this
+  // page unmounts the next page may already have changed it.
+  const scrollYRef = useRef(restored?.scrollY ?? 0);
+  const pendingScrollRestoreRef = useRef<number | null>(restored?.scrollY ?? null);
+
+  // Same "all projects" rule as effectiveProjectIds.
+  const isAllProjectsScope =
+    selectedProjects.length === 0 ||
+    selectedProjects.includes("ALL") ||
+    selectedProjects.length === projects.length;
+
+  const viewState = useMemo<SearchViewState>(
+    () => ({
+      orgId: String(routeOrgId),
+      allProjects: isAllProjectsScope,
+      selectedProjects: isAllProjectsScope ? [] : selectedProjects,
+      activeFilters,
+      nextFilterId,
+      currentPage,
+      pageSize,
+      totalPages,
+      selectedClassFilters,
+      selectedTagFilters,
+      selectedUpdatedByFilters,
+      statusFilter,
+      classFacetQuery,
+      tagFacetQuery,
+      scrollY: 0,
+    }),
+    [
+      routeOrgId,
+      isAllProjectsScope,
+      selectedProjects,
+      activeFilters,
+      nextFilterId,
+      currentPage,
+      pageSize,
+      totalPages,
+      selectedClassFilters,
+      selectedTagFilters,
+      selectedUpdatedByFilters,
+      statusFilter,
+      classFacetQuery,
+      tagFacetQuery,
+    ],
+  );
+
+  // Latest values for the unmount save, which can't read render state.
+  const saveRef = useRef({ key: historyKey, pathname: location.pathname, viewState });
+  saveRef.current = { key: historyKey, pathname: location.pathname, viewState };
+
+  const persistViewState = useCallback(() => {
+    const { key, pathname: savedPath, viewState: state } = saveRef.current;
+    // Only ever file a snapshot under this page's own history entry.
+    if (!matchPath(PATTERNS.allRecords, savedPath)) return;
+    saveSearchViewState(key, { ...state, scrollY: scrollYRef.current });
+  }, []);
+
+  // Save shortly after each change (debounced: facet search boxes change on
+  // every keystroke), plus immediately on unmount and on pagehide (reload,
+  // tab close) so the last change isn't lost. Waits for the session so the
+  // pre-hydration defaults never overwrite a snapshot about to be restored.
+  useEffect(() => {
+    if (!hasLoaded) return;
+    const timer = setTimeout(persistViewState, VIEW_STATE_SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [hasLoaded, viewState, historyKey, persistViewState]);
+
+  useEffect(() => {
+    if (!hasLoaded) return;
+    window.addEventListener("pagehide", persistViewState);
+    return () => window.removeEventListener("pagehide", persistViewState);
+  }, [hasLoaded, persistViewState]);
+
+  useEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      // While a restore is pending, the short initial page must not record 0.
+      if (pendingScrollRestoreRef.current !== null) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        scrollYRef.current = window.scrollY;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      persistViewState();
+    };
+  }, [persistViewState]);
+
+  // Restore the scroll position once the restored page of results is on
+  // screen. Runs after the first fetch settles even with no rows, so scroll
+  // tracking always resumes (an empty page just can't scroll).
+  useEffect(() => {
+    if (pendingScrollRestoreRef.current === null) return;
+    if (!hasLoaded || loading || isInitialSearchPending || !hasFetchedRecords) return;
+    const target = pendingScrollRestoreRef.current;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: target });
+      scrollYRef.current = window.scrollY;
+      pendingScrollRestoreRef.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hasLoaded, loading, isInitialSearchPending, hasFetchedRecords, tableData]);
+
   // Clamp currentPage if totalPages shrinks below it (edge case when filters
   // reduce the result set to fewer pages than the user was on).
   useEffect(() => {
@@ -1123,12 +1308,8 @@ export default function DataCatalogClient({
               </div>
               <ProjectDropdown
                 projects={projects}
-                onSelectionChange={setSelectedProjects}
-                defaultSelected={
-                  initialSelectedProjects.length
-                    ? initialSelectedProjects
-                    : undefined
-                }
+                onSelectionChange={handleProjectSelectionChange}
+                defaultSelected={dropdownDefaultSelected}
                 disabled={isBulkMode}
               />
             </div>

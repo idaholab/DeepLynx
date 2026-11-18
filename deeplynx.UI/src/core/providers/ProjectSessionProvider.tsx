@@ -11,13 +11,20 @@ import React, {
   useRef,
 } from "react";
 import type { ReactNode, Context } from "react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { getProject } from "@/shared/api/projectsServices";
+import { isProjectOptionalRoute } from "@/core/router/projectOptionalRoutes";
 
 export interface ProjectSession {
   projectId: string | number;
   projectName: string;
   banner?: string | null;
+  /**
+   * Organization the project belongs to. Stamped by the provider from the
+   * route, so a project kept on an org-level page (see
+   * projectOptionalRoutes.ts) is never shown under a different org.
+   */
+  orgId?: string | number;
 }
 
 interface ProjectSessionContextType {
@@ -49,12 +56,17 @@ export const ProjectSessionProvider = ({
     orgId?: string;
     projectId?: string;
   }>();
+  const pathname = usePathname();
   const [project, setProjectState] = useState<ProjectSession | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
   const isClearingProjectRef = useRef(false);
+  // Read through a ref so setProject stays a stable callback.
+  const urlOrgIdRef = useRef(urlOrgId);
+  urlOrgIdRef.current = urlOrgId;
 
-  const setProject = useCallback((proj: ProjectSession) => {
+  const setProject = useCallback((input: ProjectSession) => {
     if (isClearingProjectRef.current) return;
+    const proj: ProjectSession = { ...input, orgId: input.orgId ?? urlOrgIdRef.current };
     setProjectState(proj);
     const serialized = JSON.stringify(proj);
 
@@ -107,12 +119,23 @@ export const ProjectSessionProvider = ({
   // URL is the source of truth for which project is "current": no
   // :projectId in the route clears it, a :projectId that disagrees with
   // what's stored fetches and replaces it (covers deep links, org/project
-  // switch, and browser back/forward alike — no per-path allowlist needed).
+  // switch, and browser back/forward alike). The one exception is the
+  // project-optional org pages (Search, Query Builder): they keep the
+  // selected project as long as it belongs to the org in the URL.
+  const onProjectOptionalRoute = isProjectOptionalRoute(pathname);
+
   useEffect(() => {
     if (!hasLoaded) return;
 
     if (!urlProjectId) {
       if (!project) return;
+      if (
+        onProjectOptionalRoute &&
+        project.orgId != null &&
+        String(project.orgId) === String(urlOrgId)
+      ) {
+        return;
+      }
       // A route transition briefly renders with the *previous* route's
       // params (useParams() lags the just-initiated navigation by a tick)
       // while `project` already reflects an optimistic setProject() from a
@@ -128,6 +151,9 @@ export const ProjectSessionProvider = ({
     }
 
     if (project && String(project.projectId) === String(urlProjectId)) {
+      // Backfill orgId on a session stored before it was tracked, so leaving
+      // for Search doesn't drop it.
+      if (project.orgId == null && urlOrgId) setProject(project);
       return;
     }
 
@@ -150,7 +176,15 @@ export const ProjectSessionProvider = ({
     return () => {
       cancelled = true;
     };
-  }, [urlOrgId, urlProjectId, hasLoaded, project, setProject, clearProject]);
+  }, [
+    urlOrgId,
+    urlProjectId,
+    onProjectOptionalRoute,
+    hasLoaded,
+    project,
+    setProject,
+    clearProject,
+  ]);
 
   const value = useMemo(
     () => ({ project, setProject, clearProject, hasLoaded }),

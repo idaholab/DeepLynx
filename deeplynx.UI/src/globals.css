@@ -534,6 +534,51 @@ html {
   vertical-align: -0.2rem;
 }
 
+/* Header project switcher: call attention to a change of selected project
+   (see useProjectChangeHighlight). Two soft pulses, then fades out. The ring
+   uses neutral-content, the switcher's own text color, because it stays
+   legible on every theme's header. */
+.project-switch-highlight {
+  --switch-ring: var(--color-neutral-content);
+  --switch-fill: color-mix(in oklab, var(--color-neutral-content) 22%, transparent);
+  animation: project-switch-highlight 2.4s ease-out forwards;
+}
+
+@keyframes project-switch-highlight {
+  0%,
+  50% {
+    background-color: var(--switch-fill);
+    box-shadow: 0 0 0 2px var(--switch-ring);
+  }
+  25% {
+    background-color: transparent;
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--switch-ring) 45%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+/* Reduced motion: no pulsing, just a steady ring that fades. */
+@media (prefers-reduced-motion: reduce) {
+  .project-switch-highlight {
+    animation-name: project-switch-highlight-static;
+  }
+}
+
+@keyframes project-switch-highlight-static {
+  0%,
+  70% {
+    background-color: var(--switch-fill);
+    box-shadow: 0 0 0 2px var(--switch-ring);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

@@ -39,6 +39,11 @@ type Props = {
   scope: Scope;
   /** Required in org mode — list of all projects in the org */
   projects?: ProjectResponseDto[];
+  /**
+   * Catalog mode — the page's current project selection (empty = all projects).
+   * Carried into the run URL so running a saved search keeps that scope.
+   */
+  catalogProjectIds?: string[];
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -339,7 +344,11 @@ function DeleteConfirmModal({
 
 // ─── Main Widget ──────────────────────────────────────────────────────────────
 
-export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
+export default function SavedSearchesWidget({
+  scope,
+  projects = [],
+  catalogProjectIds = [],
+}: Props) {
   const { t } = useLanguage();
   const router = useRouter();
   const { organization } = useOrganizationSession();
@@ -446,6 +455,8 @@ export default function SavedSearchesWidget({ scope, projects = [] }: Props) {
       if (projectId) {
         params.append("projectIds", projectId.toString());
       }
+    } else if (scope === "catalog") {
+      catalogProjectIds.forEach((id) => params.append("projectIds", id));
     }
     params.set("savedSearchId", search.id.toString());
 

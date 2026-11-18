@@ -12,6 +12,7 @@ import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
 import { getNexusScalarUrl } from "@/shared/lib/apiVersion";
 import { OrgAdminRoute, ProjectAdminRoute } from "@/shared/rbac/RBACComponents";
 import { paths } from "@/core/router/paths";
+import { isProjectOptionalRoute } from "@/core/router/projectOptionalRoutes";
 
 import {
   AdjustmentsHorizontalIcon,
@@ -62,7 +63,25 @@ const SideMenu: React.FC<SideMenuProps> = ({
   // fed by an effect keyed on the same param).
   const orgId = params.orgId ?? organization?.organizationId ?? "";
   const projectId = params.projectId ?? project?.projectId ?? "";
-  const hasActiveProject = !!params.projectId;
+  // Search and Query Builder are org-level URLs but keep the selected project
+  // (see projectOptionalRoutes.ts), so its pages stay in the menu there. The
+  // orgId check mirrors ProjectSessionProvider and covers the render before
+  // it reconciles a project left over from another org.
+  const keepsProject =
+    !!project &&
+    isProjectOptionalRoute(pathname) &&
+    project.orgId != null &&
+    String(project.orgId) === String(orgId);
+  const hasActiveProject = !!params.projectId || keepsProject;
+
+  // With a project selected, Search opens filtered to it (the user can widen
+  // the scope from the page's project dropdown); without one it searches all
+  // projects. The highlight still keys off the bare path.
+  const searchPath = paths.allRecords({ orgId });
+  const searchHref =
+    hasActiveProject && projectId
+      ? `${searchPath}?${new URLSearchParams({ fromProject: String(projectId) })}`
+      : searchPath;
 
   /* -------------------------- Derived / Helpers --------------------------- */
   const handleItemClick = (
@@ -170,9 +189,9 @@ const SideMenu: React.FC<SideMenuProps> = ({
           <ul className="mt-1 space-y-1">
             <li>
               <Link
-                href={paths.allRecords({ orgId })}
-                onClick={(e) => handleItemClick(paths.allRecords({ orgId }), e)}
-                className={getItemClass(paths.allRecords({ orgId }))}
+                href={searchHref}
+                onClick={(e) => handleItemClick(searchHref, e)}
+                className={getItemClass(searchPath)}
               >
                 <MagnifyingGlassIcon className="size-4" />
                 <p className="ml-1.5">{t.translations.SEARCH}</p>
@@ -344,4 +363,4 @@ const SideMenu: React.FC<SideMenuProps> = ({
   );
 };
 
-export default SideMenu;
+export default SideMenu;

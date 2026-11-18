@@ -28,6 +28,8 @@ import { Banner } from "./Banner";
 import OrganizationSwitcher from "./OrganizationSwitcher";
 import SideMenu from "./SideMenu";
 import TopBanner from "./VulnerabilityBanner";
+import { useProjectChangeHighlight } from "@/shared/hooks/useProjectChangeHighlight";
+import { interpolate } from "@/shared/utils/interpolate";
 
 const formatUserName = (fullName?: string | null): string => {
   if (!fullName) return "";
@@ -48,7 +50,10 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
   const { data: session } = useSafeSession();
   const { user } = useRBAC();
   const { organization, setOrganization } = useOrganizationSession();
-  const { project, setProject, clearProject } = useProjectSession();
+  const { project, setProject, clearProject, hasLoaded: hasLoadedProject } = useProjectSession();
+  // Bumps whenever the selected project changes (including indirectly, e.g.
+  // opening a record from another project), to highlight the switcher below.
+  const projectChangeCount = useProjectChangeHighlight(project?.projectId, hasLoadedProject);
 
   const PROJECT_RENDER_LIMIT = 50;
 
@@ -189,6 +194,13 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
       <TopBanner />
       {/* Header */}
       <header className="app-header text-neutral-content flex justify-between items-center gap-2 px-3 sm:px-4 py-1.5 z-50 fixed w-full top-6 h-14">
+        {/* Screen-reader announcement of a project switch (the visual cue is the
+            switcher highlight). Empty until the first change. */}
+        <span className="sr-only" role="status" aria-live="polite">
+          {projectChangeCount > 0 && project
+            ? interpolate(t.translations.SWITCHED_TO_PROJECT, { name: project.projectName })
+            : ""}
+        </span>
         {/* Logo + Context Switcher */}
         <div className="flex items-center gap-2 min-w-0">
           <button
@@ -216,8 +228,17 @@ const LayoutShell = ({ children }: { children: ReactNode }) => {
                 tabIndex={0}
                 role="button"
                 data-testid="project-select-header"
-                className="flex items-center gap-1.5 min-w-0 cursor-pointer py-1.5 px-3 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
+                className="relative flex items-center gap-1.5 min-w-0 cursor-pointer py-1.5 px-3 rounded-lg border border-neutral-content/25 shadow-md shadow-black/30"
               >
+                {projectChangeCount > 0 && (
+                  // Re-keyed on every change so the animation restarts.
+                  <span
+                    key={projectChangeCount}
+                    aria-hidden="true"
+                    data-testid="project-switch-highlight"
+                    className="project-switch-highlight pointer-events-none absolute inset-0 rounded-lg"
+                  />
+                )}
               <span className="text-sm font-medium text-neutral-content truncate max-w-40">
                 {project?.projectName ?? "Select Project"}
               </span>
