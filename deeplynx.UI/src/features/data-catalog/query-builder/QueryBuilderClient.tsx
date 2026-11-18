@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter, usePathname } from "next/navigation";
 import { QueryBuilderQuery } from "@/shared/types/types";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
@@ -819,10 +818,6 @@ export default function QueryBuilderClient({
   const [isSaving, setIsSaving] = useState(false);
   const [savedSearchesKey, setSavedSearchesKey] = useState(0);
 
-  const router = useRouter();
-  const pathname = usePathname();
-  const hasCleanedParams = useRef(false);
-
   const { project, hasLoaded } = useProjectSession();
 
   // ---- Computed values ------------------------------------------------------
@@ -864,15 +859,6 @@ export default function QueryBuilderClient({
     setDataSources,
     setTags,
   } = useFilterData(organizationId, selectedProjects, hasLoaded, currentProjectId);
-
-  useEffect(() => {
-    if (hasCleanedParams.current) return;
-    if (!savedSearchId) return;
-    if (isLoadingSavedSearch) return;
-
-    hasCleanedParams.current = true;
-    router.replace(pathname, { scroll: false });
-  }, [isLoadingSavedSearch, savedSearchId, pathname, router]);
 
   // ---- Execute saved search on mount ----------------------------------------
   useEffect(() => {
@@ -1082,12 +1068,7 @@ export default function QueryBuilderClient({
             </div>
             <ProjectDropdown
               projects={projects}
-              onSelectionChange={(newProjects) => {
-                setSelectedProjects(newProjects);
-                if (typeof window !== "undefined" && window.location.search) {
-                  router.replace(pathname, { scroll: false });
-                }
-              }}
+              onSelectionChange={setSelectedProjects}
               defaultSelected={
                 initialSelectedProjects.length ? initialSelectedProjects : undefined
               }
