@@ -3,6 +3,7 @@
 import { QueryBuilderQuery } from "@/shared/types/types";
 import { CustomQueryRequestDto } from "@/shared/types/requestDTOs";
 import { useProjectSession } from "@/core/providers/ProjectSessionProvider";
+import { useLocation } from "react-router-dom";
 import { translations } from "@/shared/lib/translations";
 import {
   MagnifyingGlassIcon,
@@ -819,6 +820,10 @@ export default function QueryBuilderClient({
   const [savedSearchesKey, setSavedSearchesKey] = useState(0);
 
   const { project, hasLoaded } = useProjectSession();
+  // Changes on every navigation, even to an identical URL. Running a saved
+  // search pushes ?savedSearchId=N; after "Clear" the URL still carries the
+  // same N, so without this the load effect below would never run again.
+  const { key: locationKey } = useLocation();
 
   // ---- Computed values ------------------------------------------------------
   const currentProjectId = useMemo<string>(() => {
@@ -933,7 +938,7 @@ export default function QueryBuilderClient({
 
     run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedSearchId, hasLoaded]);
+  }, [savedSearchId, hasLoaded, locationKey]);
 
   // ---- Row management -------------------------------------------------------
   const addRow = () => setRows((r) => [...r, emptyRow()]);
@@ -1107,7 +1112,18 @@ export default function QueryBuilderClient({
                 }`}
             >
               <div className="px-6 py-4 border border-t-0 border-base-content/10 rounded-b-lg bg-base-100 h-full">
-                <SavedSearchesWidget key={savedSearchesKey} scope="catalog" projects={[]} />
+                <SavedSearchesWidget
+                  key={savedSearchesKey}
+                  scope="catalog"
+                  projects={[]}
+                  catalogProjectIds={
+                    selectedProjects.length === 0 ||
+                    selectedProjects.includes("ALL") ||
+                    selectedProjects.length === projects.length
+                      ? []
+                      : selectedProjects
+                  }
+                />
               </div>
             </div>
           </div>
