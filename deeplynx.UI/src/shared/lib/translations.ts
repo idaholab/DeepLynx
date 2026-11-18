@@ -2212,6 +2212,7 @@ export const translations = {
       SURE_YOU_WANT_TO_CANCEL_INVITATION_FOR_:
         "Are you sure you want to cancel the invitation for",
       SWITCH_ORGANIZATION: "Switch Organization",
+      SWITCHED_TO_PROJECT: "Switched to project {name}",
       SYSTEM_DATASOURCES: "System Datasources",
       SYSTEM_OVERVIEW: "System Overview",
       SYSTEM_STORAGE_SIZE: "System Storage Size",
@@ -4876,6 +4877,7 @@ export const translations = {
       SURE_YOU_WANT_TO_CANCEL_INVITATION_FOR_:
         "¿Estás seguro de que deseas cancelar la invitación para",
       SWITCH_ORGANIZATION: "Cambiar organización",
+      SWITCHED_TO_PROJECT: "Se cambió al proyecto {name}",
       SYSTEM_DATASOURCES: "Fuentes de datos del sistema",
       SYSTEM_OVERVIEW: "Resumen del sistema",
       SYSTEM_STORAGE_SIZE: "Tamaño de almacenamiento del sistema",

@@ -2,7 +2,13 @@
 // from the org cookie (falls back to auth() session, unreachable client-side
 // in practice — see DataSchemaRoute), fetches getAllProjectsServer, and
 // renders <AllRecordsClient initialProjects initialSelectedProjects initialSearchTerm />.
-import { useLoaderData, type LoaderFunction } from "react-router-dom";
+import { useState } from "react";
+import {
+  useLoaderData,
+  useLocation,
+  useNavigationType,
+  type LoaderFunction,
+} from "react-router-dom";
 import AllRecordsClient from "@/features/data-catalog/all-records/AllRecordsClient";
 import { getAllProjects } from "@/shared/api/projectsServices";
 
@@ -28,8 +34,23 @@ export const allRecordsLoader: LoaderFunction = async ({ request, params }) => {
 export default function AllRecordsRoute() {
   const { initialProjects, initialSelectedProjects, initialSearchTerm } =
     useLoaderData() as LoaderData;
+
+  // One client instance per history entry, so moving between two Search
+  // entries (re-clicking the sidebar link, then Back) remounts and restores
+  // that entry's snapshot. A REPLACE (e.g. dropping ?search= from the URL)
+  // stays on the same instance: it rewrites the current entry, it isn't a new one.
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const [instanceKey, setInstanceKey] = useState(location.key);
+  const [lastLocationKey, setLastLocationKey] = useState(location.key);
+  if (location.key !== lastLocationKey) {
+    setLastLocationKey(location.key);
+    if (navigationType !== "REPLACE") setInstanceKey(location.key);
+  }
+
   return (
     <AllRecordsClient
+      key={instanceKey}
       initialProjects={initialProjects}
       initialSelectedProjects={initialSelectedProjects}
       initialSearchTerm={initialSearchTerm}
