@@ -2528,6 +2528,7 @@ export const translations = {
       LATTICE_PROPERTY_KEY_PLACEHOLDER: "Key",
       LATTICE_PROPERTY_VALUE_PLACEHOLDER: "Value",
       LATTICE_PROPERTY_KEY_REQUIRED: "Enter at least one property key before saving.",
+      ONTOLOGICAL_GUIDE: "Ontological Guide",
       // Ontological guide. **text** renders bold; {{page:label}} renders a link
       // (page is one of: decisions, relationships, schema).
       ONTOLOGICAL_GUIDE_RELATIONSHIPS_TITLE: "Relationships",
@@ -5269,6 +5270,7 @@ export const translations = {
       LATTICE_PROPERTY_KEY_PLACEHOLDER: "Clave",
       LATTICE_PROPERTY_VALUE_PLACEHOLDER: "Valor",
       LATTICE_PROPERTY_KEY_REQUIRED: "Ingrese al menos una clave de propiedad antes de guardar.",
+      ONTOLOGICAL_GUIDE: "Guía ontológica",
       // Guía ontológica. **texto** se muestra en negrita; {{page:etiqueta}} se muestra como enlace
       // (page es uno de: decisions, relationships, schema).
       ONTOLOGICAL_GUIDE_RELATIONSHIPS_TITLE: "Relaciones",

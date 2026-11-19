@@ -2106,7 +2106,7 @@ export default function LatticeDecisionsPage() {
       {/* Page header */}
       <section className="border-b border-base-300 bg-base-100">
         <div className="flex justify-end mr-10">
-          <div className="btn" onClick={() => setShowGuide(true)}>Ontological Guide</div>
+          <div className="btn" onClick={() => setShowGuide(true)}>{t.translations.ONTOLOGICAL_GUIDE}</div>
                             <OntologicalGuide
                                    isOpen={showGuide}
                                    onClose={() => setShowGuide(false)}
