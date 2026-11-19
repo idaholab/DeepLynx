@@ -227,7 +227,7 @@ export default function ValidationResults({
               <div className="flex justify-end">
                 <button
                   onClick={() => setShowUploadConfirm(true)}
-                  className="btn btn-primary gap-2"
+                  className="btn btn-secondary gap-2"
                   type="button"
                 >
                   <ArrowUpTrayIcon className="size-6" />

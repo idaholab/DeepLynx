@@ -47,11 +47,17 @@ export async function uploadFile(args: UploadFileArgs) {
     throw new Error("organizationId, projectId, and file are required");
   }
 
+  // The backend only reads record details (name, description, original id, class,
+  // properties, tags) from the metadata file, so fold them in here for both the
+  // regular and chunked paths.
+  const metadataFile = await buildMetadataFile(args);
+  const resolvedArgs = { ...args, metadataFile };
+
   // Automatically choose upload method based on file size
   if (args.file.size > CHUNK_THRESHOLD) {
-    return uploadFileChunked(args);
+    return uploadFileChunked(resolvedArgs);
   } else {
-    return uploadFileRegular(args);
+    return uploadFileRegular(resolvedArgs);
   }
 }
 
@@ -136,43 +142,24 @@ async function uploadFileRegular({
   file,
   dataSourceId,
   objectStorageId,
-  name,
-  description,
-  properties,
-  tags,
-  originalId,
-  classId,
+  sensitivityLabelIds,
+  embed,
   metadataFile,
 }: UploadFileArgs) {
   const form = new FormData();
   form.append("file", file, file.name ?? "upload.bin");
 
   if (metadataFile) form.append("metadata", metadataFile, metadataFile.name);
-  if (name) form.append("name", name);
-  if (description) form.append("description", description);
 
-  if (properties) {
-    form.append(
-      "properties",
-      typeof properties === "string" ? properties : JSON.stringify(properties)
-    );
-  }
-
-  if (tags && tags.length > 0) {
-    form.append("tags", JSON.stringify(tags));
-  }
-
-  if (originalId) form.append("originalId", originalId);
-  if (classId != null) form.append("classId", String(classId));
-
-  const params: Record<string, number | string> = {};
+  const params: Record<string, number | string | boolean> = {};
   if (dataSourceId != null) params.dataSourceId = dataSourceId;
   if (objectStorageId != null) params.objectStorageId = objectStorageId;
+  if (embed) params.embed = true;
 
   const { data } = await api.post<RecordResponseDto>(
     `/organizations/${organizationId}/projects/${projectId}/files`,
     form,
-    { params }
+    withLabelIds({ params }, sensitivityLabelIds)
   );
 
   return data;
@@ -243,7 +230,9 @@ async function uploadFileChunked({
   dataSourceId,
   objectStorageId,
   onProgress,
-  metadataFile
+  metadataFile,
+  sensitivityLabelIds,
+  embed,
 }: UploadFileArgs) {
   let uploadId: string | null = null;
 
@@ -299,7 +288,9 @@ async function uploadFileChunked({
       uploadId,
       fileName: file.name,
       totalChunks: chunksSent,
-      metadataFile
+      metadataFile,
+      sensitivityLabelIds,
+      embed,
     });
 
     return result;
@@ -530,12 +521,15 @@ async function completeChunkedUpload(options: {
   fileName: string;
   totalChunks: number;
   metadataFile?: File | undefined;
+  sensitivityLabelIds?: number[];
+  embed?: boolean;
 }): Promise<RecordResponseDto> {
-  const { organizationId, projectId, dataSourceId, objectStorageId, uploadId, fileName, totalChunks, metadataFile } = options;
+  const { organizationId, projectId, dataSourceId, objectStorageId, uploadId, fileName, totalChunks, metadataFile, sensitivityLabelIds, embed } = options;
 
-  const params: Record<string, number | string> = {};
+  const params: Record<string, number | string | boolean> = {};
   if (dataSourceId != null) params.dataSourceId = dataSourceId;
   if (objectStorageId != null) params.objectStorageId = objectStorageId;
+  if (embed) params.embed = true;
   const metadata = metadataFile
     ? await parseMetadataFile(metadataFile)
     : undefined;
@@ -543,7 +537,7 @@ async function completeChunkedUpload(options: {
   const { data } = await api.post<RecordResponseDto>(
     `/organizations/${organizationId}/projects/${projectId}/files/upload/complete`,
     { uploadId, fileName, totalChunks, metadata },
-    { params }
+    withLabelIds({ params }, sensitivityLabelIds)
   );
 
   return data;
@@ -571,6 +565,91 @@ export async function cancelChunkedUpload(options: {
 // ============================================================================
 // UTILITIES
 // ============================================================================
+
+/**
+ * .NET binds List<long> from repeated keys (sensitivityLabelIds=1&sensitivityLabelIds=2),
+ * while axios defaults to bracket notation (sensitivityLabelIds[]=1).
+ */
+function withLabelIds(
+  config: { params: Record<string, number | string | boolean | number[]> },
+  sensitivityLabelIds?: number[],
+) {
+  if (!sensitivityLabelIds || sensitivityLabelIds.length === 0) return config;
+  return {
+    params: { ...config.params, sensitivityLabelIds },
+    paramsSerializer: { indexes: null },
+  };
+}
+
+/**
+ * The upload endpoints only read record details from the metadata file, so values
+ * entered in the UI are merged into the user's metadata file, or into a minimal one
+ * when none was provided. UI values win over the file where both are set; properties
+ * are merged key by key and tags are combined. Returns the original file untouched
+ * when the UI supplied nothing beyond the backend defaults.
+ */
+async function buildMetadataFile({
+  file,
+  metadataFile,
+  name,
+  description,
+  originalId,
+  classId,
+  properties,
+  tags,
+}: UploadFileArgs): Promise<File | undefined> {
+  const uiProperties =
+    typeof properties === "string"
+      ? (JSON.parse(properties) as Record<string, unknown>)
+      : (properties ?? {});
+  const hasName = !!name && name !== file.name;
+  const hasDescription = !!description;
+  const hasOriginalId = !!originalId;
+  const hasClassId = classId != null;
+  const hasProperties = Object.keys(uiProperties).length > 0;
+  const hasTags = !!tags && tags.length > 0;
+
+  if (
+    !hasName &&
+    !hasDescription &&
+    !hasOriginalId &&
+    !hasClassId &&
+    !hasProperties &&
+    !hasTags
+  ) {
+    return metadataFile;
+  }
+
+  const existing = metadataFile
+    ? await parseMetadataFile(metadataFile)
+    : undefined;
+  const base: Record<string, unknown> = { ...(existing ?? {}) };
+
+  // Name, Description and Properties are required by the backend.
+  if (hasName) base.Name = name;
+  if (hasDescription) base.Description = description;
+  if (hasOriginalId) base.OriginalId = originalId;
+  if (hasClassId) {
+    base.ClassId = classId;
+    // A leftover ClassName from the file could conflict with the chosen class.
+    delete base.ClassName;
+  }
+  base.Name = base.Name || file.name;
+  base.Description = base.Description || file.name;
+
+  const existingProperties =
+    base.Properties && typeof base.Properties === "object"
+      ? (base.Properties as Record<string, unknown>)
+      : {};
+  base.Properties = { ...existingProperties, ...uiProperties };
+
+  const existingTags = Array.isArray(base.Tags) ? (base.Tags as string[]) : [];
+  base.Tags = Array.from(new Set([...existingTags, ...(tags ?? [])]));
+
+  return new File([JSON.stringify(base)], metadataFile?.name ?? "metadata.json", {
+    type: "application/json",
+  });
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

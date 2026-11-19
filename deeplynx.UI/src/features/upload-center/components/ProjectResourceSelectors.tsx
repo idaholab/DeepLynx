@@ -6,10 +6,6 @@ import {
   DataSourceResponseDto,
   ObjectStorageResponseDto,
 } from "@/shared/types/responseDTOs";
-import {
-  CheckCircleIcon,
-  ExclamationCircleIcon,
-} from "@heroicons/react/24/outline";
 import { useEffect } from "react";
 
 interface ProjectResourceSelectorsProps {
@@ -53,7 +49,10 @@ export default function ProjectResourceSelectors({
   uploadMode,
 }: ProjectResourceSelectorsProps) {
   const { t } = useLanguage();
-  const selectClassName = "select select-info select-sm mt-2 w-full";
+  const selectClassName = "select select-primary w-full";
+  const labelClassName = "label-text font-semibold uppercase";
+  // Bulk records carry their own object storage id, so there is nothing to pick here.
+  const isBulk = uploadMode === "bulk";
 
   const projectPlaceholder = !hasOrganization
     ? t.translations.SELECT_AN_ORGANIZATION_FIRST
@@ -73,46 +72,28 @@ export default function ProjectResourceSelectors({
       ? t.translations.LOADING_OBJECT_STORAGES
       : t.translations.OBJECT_STORAGES;
 
-  const renderStatus = (
-    isLoading: boolean,
-    isComplete: boolean,
-    isRequired = true,
-  ) => {
-    if (isLoading) {
-      return <span className="loading loading-spinner loading-xs"></span>;
-    }
-
-    if (isComplete) {
-      return <CheckCircleIcon className="size-6 text-success stroke-3" />;
-    }
-
-    if (!isRequired) {
-      return <span className="badge badge-ghost badge-xs">-</span>;
-    }
-
-    return <ExclamationCircleIcon className="size-6 text-error stroke-3" />;
-  };
-
   useEffect(() => {
-  if (!dataSourceId && dataSources.length > 0) {
-    const defaultSource = dataSources.find((d) => d.default === true);
-    if (defaultSource) {
-      setDataSourceId(String(defaultSource.id));
+    if (!dataSourceId && dataSources.length > 0) {
+      const defaultSource = dataSources.find((d) => d.default === true);
+      if (defaultSource) {
+        setDataSourceId(String(defaultSource.id));
+      }
     }
-  }
-}, [dataSources, dataSourceId, setDataSourceId]);
+  }, [dataSources, dataSourceId, setDataSourceId]);
 
   return (
-    <fieldset className="grid gap-3 md:grid-cols-3">
+    <fieldset
+      className={`grid gap-4 ${isBulk ? "md:grid-cols-2" : "md:grid-cols-3"}`}
+    >
       {/* Project Selector */}
-      <label className="label flex min-w-0 flex-col items-start rounded-xl border border-base-300/50 bg-base-200/10 p-3">
-        <span className="flex w-full items-center justify-between gap-2">
-          <span className="label-text text-base-content font-semibold">
-            {t.translations.PROJECT_SELECTOR_LABEL}
+      <div className="min-w-0">
+        <label className="label">
+          <span className={labelClassName}>
+            {t.translations.PROJECT} *
           </span>
-          {renderStatus(isLoadingProjects, !!projectId)}
-        </span>
+        </label>
         <select
+          data-upload-field="project"
           value={projectId}
           onChange={(e) => setProjectId(e.target.value)}
           className={selectClassName}
@@ -128,22 +109,17 @@ export default function ProjectResourceSelectors({
             </option>
           ))}
         </select>
-        {(!hasOrganization || isLoadingProjects) && (
-          <span className="mt-2 text-xs text-base-content/70">
-            {projectPlaceholder}
-          </span>
-        )}
-      </label>
+      </div>
 
       {/* Data Source Selector */}
-      <label className="label flex min-w-0 flex-col items-start rounded-xl border border-base-300/50 bg-base-200/10 p-3">
-        <span className="flex w-full items-center justify-between gap-2">
-          <span className="label-text text-base-content font-semibold">
-            {t.translations.DATA_SOURCE}
+      <div className="min-w-0">
+        <label className="label">
+          <span className={labelClassName}>
+            {t.translations.UPLOAD_CENTER_DATA_SOURCE} *
           </span>
-          {renderStatus(isLoadingDataSources, !!dataSourceId)}
-        </span>
+        </label>
         <select
+          data-upload-field="dataSource"
           value={dataSourceId}
           onChange={(e) => setDataSourceId(e.target.value)}
           className={selectClassName}
@@ -161,33 +137,23 @@ export default function ProjectResourceSelectors({
             </option>
           ))}
         </select>
-        {(!projectId || isLoadingDataSources) && (
-          <span className="mt-2 text-xs text-base-content/70">
-            {dataSourcePlaceholder}
-          </span>
-        )}
-      </label>
+      </div>
 
-      {/* Object Storage Selector */}
-      <label className="label flex min-w-0 flex-col items-start rounded-xl border border-base-300/50 bg-base-200/10 p-3">
-        <span className="flex w-full items-center justify-between gap-2">
-          <span className="label-text text-base-content font-semibold">
-            {t.translations.STORAGE_DESTINATION}
+      {/* Object Storage Selector (files only) */}
+      {!isBulk && (
+      <div className="min-w-0">
+        <label className="label">
+          <span className={labelClassName}>
+            {t.translations.STORAGE_DESTINATION} *
           </span>
-          {renderStatus(
-            isLoadingObjectStorage,
-            uploadMode === "bulk" || !!objectStorageId,
-            uploadMode === "file",
-          )}
-        </span>
+        </label>
         <select
+          data-upload-field="storage"
           value={objectStorageId}
           onChange={(e) => setObjectstorageId(e.target.value)}
           className={selectClassName}
-          required={uploadMode === "file"}
-          disabled={
-            !projectId || isLoadingObjectStorage || uploadMode === "bulk"
-          }
+          required
+          disabled={!projectId || isLoadingObjectStorage}
         >
           <option value="" disabled>
             {objectStoragePlaceholder}
@@ -200,7 +166,8 @@ export default function ProjectResourceSelectors({
             </option>
           ))}
         </select>
-      </label>
+      </div>
+      )}
     </fieldset>
   );
 }

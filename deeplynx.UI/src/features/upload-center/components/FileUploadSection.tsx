@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/core/providers/Language";
 import { CHUNK_THRESHOLD } from "@/features/upload-center/api/fileUploadServices";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ExistingFile, FileMetadata } from "@/shared/types/types";
 import type { ClassResponseDto } from "@/shared/types/responseDTOs";
@@ -23,10 +24,14 @@ interface FileUploadSectionProps {
   isUploading: boolean;
   canUpload: boolean;
   onUpload: () => Promise<void>;
-  onClear: () => void;
+  /** Called when Upload is clicked while required fields are missing. */
+  onFocusMissingField: () => void;
   onRemoveAt: (idx: number) => void;
   projectId: number;
   organizationId: number;
+  /** Index of the file Steps 2 and 3 are editing; clicking a file card selects it. */
+  activeFileIndex: number;
+  onSelectFile: (index: number) => void;
 }
 
 export default function FileUploadSection({
@@ -44,13 +49,72 @@ export default function FileUploadSection({
   isUploading,
   canUpload,
   onUpload,
-  onClear,
+  onFocusMissingField,
   onRemoveAt,
   projectId,
   organizationId,
+  activeFileIndex,
+  onSelectFile,
 }: FileUploadSectionProps) {
   const { t } = useLanguage();
   const isLargeFile = (file: File) => file.size >= CHUNK_THRESHOLD;
+  // "Next" walks through the files; on the last one the same button uploads.
+  const isLastFile = activeFileIndex >= selectedFiles.length - 1;
+
+  // Show a floating copy of the Next/Upload button once the inline button row has
+  // scrolled up out of view (i.e. the user is further down the page).
+  const actionRowRef = useRef<HTMLDivElement>(null);
+  const [isActionRowScrolledPast, setIsActionRowScrolledPast] = useState(false);
+  const hasFiles = selectedFiles.length > 0;
+
+  useEffect(() => {
+    const row = actionRowRef.current;
+    if (!row) {
+      setIsActionRowScrolledPast(false);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsActionRowScrolledPast(
+        !entry.isIntersecting && entry.boundingClientRect.top < 0,
+      );
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [hasFiles]);
+
+  const renderPrimaryButton = (extraClassName = "") => (
+    <button
+      type="button"
+      className={`btn btn-sm ${canUpload ? "btn-secondary" : "btn-outline"} ${extraClassName}`}
+      onClick={() => {
+        if (isLastFile) {
+          // Not ready yet: take the user to the first missing field instead.
+          if (canUpload) void onUpload();
+          else onFocusMissingField();
+          return;
+        }
+        onSelectFile(activeFileIndex + 1);
+        // From further down the page, bring the user back up to the next file's details.
+        if (isActionRowScrolledPast) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }}
+      disabled={isUploading}
+    >
+      {isUploading ? (
+        <>
+          <span className="loading loading-spinner loading-xs"></span>
+          {t.translations.UPLOADING}
+        </>
+      ) : isLastFile ? (
+        selectedFiles.length > 1
+          ? t.translations.UPLOAD_CENTER_UPLOAD_FILES
+          : t.translations.UPLOAD_CENTER_UPLOAD_FILE
+      ) : (
+        t.translations.UPLOAD_CENTER_NEXT_FILE
+      )}
+    </button>
+  );
   const cardKeys = (() => {
     const occurrences = new Map<string, number>();
     return selectedFiles.map((file) => {
@@ -120,6 +184,7 @@ export default function FileUploadSection({
           <NewFileUploadCard
             key={cardKeys[index]}
             defaultName={file.name}
+            file={file}
             fileIndex={index}
             disableMetadataFile={false}
             onMetadataChange={handleMetadataChange}
@@ -129,34 +194,29 @@ export default function FileUploadSection({
             organizationId={organizationId}
             projectId={projectId}
             uploadError={uploadErrorByFileIndex[index]}
+            isActive={index === activeFileIndex}
+            onSelect={() => onSelectFile(index)}
           />
         ))}
 
       {selectedFiles.length > 0 && (
-        <div className="mt-4 flex justify-end gap-2 border-t border-base-300/50 pt-4">
+        <div ref={actionRowRef} className="mt-4 flex justify-end gap-2">
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={onClear}
-            disabled={isUploading}
+            onClick={() => onSelectFile(activeFileIndex - 1)}
+            disabled={isUploading || activeFileIndex <= 0}
           >
-            {t.translations.CLEAR_ALL}
+            {t.translations.PREVIOUS}
           </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void onUpload()}
-            disabled={!canUpload || isUploading}
-          >
-            {isUploading ? (
-              <>
-                <span className="loading loading-spinner loading-xs"></span>
-                {t.translations.UPLOADING}
-              </>
-            ) : (
-              t.translations.UPLOAD
-            )}
-          </button>
+          {/* Stays colorless until every file is ready; then it takes the action color. */}
+          {renderPrimaryButton()}
+        </div>
+      )}
+
+      {hasFiles && isActionRowScrolledPast && (
+        <div className="fixed bottom-6 right-6 z-50">
+          {renderPrimaryButton("shadow-lg")}
         </div>
       )}
     </>

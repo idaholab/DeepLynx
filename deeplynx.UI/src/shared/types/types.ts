@@ -154,6 +154,10 @@ export type UploadFileArgs = {
   description?: string;
   properties?: Record<string, unknown> | string;
   tags?: string[];
+  /** IDs of the sensitivity labels to attach to the created record. */
+  sensitivityLabelIds?: number[];
+  /** Ask the backend to embed the file for AI chat. */
+  embed?: boolean;
   originalId?: string;
   classId?: number;
   metadataFile?: File;
