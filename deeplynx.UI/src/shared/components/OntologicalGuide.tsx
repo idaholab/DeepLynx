@@ -238,7 +238,7 @@ const OntologicalGuide: React.FC<Props> = ({
   // renders above the fixed app header instead of underneath it
   return createPortal(
     <div className="modal modal-open">
-      <div className="modal-box flex max-h-[85vh] min-h-100 max-w-2xl flex-col">
+      <div className="modal-box flex max-h-[85vh] min-h-100 max-w-2xl flex-col text-base-content">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <h3 className="font-bold text-lg">{step.title}</h3>
