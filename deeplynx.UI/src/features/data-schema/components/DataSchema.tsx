@@ -95,7 +95,7 @@ function ModalShell({
 }) {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-base-300/50 bg-base-100 shadow-2xl">
+      <div className="max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-base-300/50 bg-base-100 text-base-content shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-base-300/50 px-6 py-5">
           <div>
             <h3 className="text-xl font-semibold text-base-content">{title}</h3>
