@@ -59,7 +59,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm && rm -rf /usr/local/lib/node_modules
 # Update openssl
 RUN set -eux; \
     apk update; \
-    apk upgrade --no-cache openssl libcrypto3 libssl3; \
+    apk upgrade --no-cache openssl libcrypto3 libssl3 zlib; \
     rm -rf /var/cache/apk/*
 
 # User account

@@ -94,5 +94,9 @@
     "typescript": "^5",
     "typescript-eslint": "^8",
     "vite": "^8.3.0"
+  },
+  "overrides": {
+    "next": "^16.4.6",
+    "sharp": "^0.35.5"
   }
 }
