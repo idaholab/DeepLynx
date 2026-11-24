@@ -659,6 +659,60 @@ public class SensitivityLabelBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task CreateSensitivityLabel_SysAdminNotProjectMember_SucceedsWithoutGrant()
+    {
+        // Arrange - sys admin is not a member of the project
+        var sysAdmin = new User
+        {
+            Name = "Sys Admin Creator",
+            Email = "sys_admin_creator@example.com",
+            IsArchived = false,
+            IsSysAdmin = true
+        };
+        Context.Users.Add(sysAdmin);
+        await Context.SaveChangesAsync();
+
+        var dto = new CreateSensitivityLabelRequestDto { Name = "SysAdmin Label" };
+
+        // Act
+        var result = await _labelBusiness.CreateSensitivityLabel(sysAdmin.Id, dto, pid, oid);
+
+        // Assert
+        Assert.Equal("SysAdmin Label", result.Name);
+        Assert.False(await Context.SensitivityLabelGrants
+            .AnyAsync(g => g.LabelId == result.Id && g.UserId == sysAdmin.Id));
+    }
+
+    [Fact]
+    public async Task CreateSensitivityLabel_OrgAdminNotProjectMember_SucceedsWithoutGrant()
+    {
+        // Arrange - uid3 is an org admin with no project membership
+        var dto = new CreateSensitivityLabelRequestDto { Name = "OrgAdmin Label" };
+
+        // Act
+        var result = await _labelBusiness.CreateSensitivityLabel(uid3, dto, pid, oid);
+
+        // Assert
+        Assert.Equal("OrgAdmin Label", result.Name);
+        Assert.False(await Context.SensitivityLabelGrants
+            .AnyAsync(g => g.LabelId == result.Id && g.UserId == uid3));
+    }
+
+    [Fact]
+    public async Task CreateSensitivityLabel_ProjectAdmin_GrantedAccessToNewLabel()
+    {
+        // Arrange - uid is a project admin, not an org/sys admin
+        var dto = new CreateSensitivityLabelRequestDto { Name = "ProjAdmin Label" };
+
+        // Act
+        var result = await _labelBusiness.CreateSensitivityLabel(uid, dto, pid, oid);
+
+        // Assert
+        Assert.True(await Context.SensitivityLabelGrants
+            .AnyAsync(g => g.LabelId == result.Id && g.UserId == uid));
+    }
+
+    [Fact]
     public async Task CreateSensitivityLabel_Fails_IfNoName()
     {
         // Arrange
