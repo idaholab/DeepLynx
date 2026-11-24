@@ -13,7 +13,7 @@ public interface IRecordBusiness
     Task<PaginatedResponse<RecordResponseDto>> GetAllRecordsPaginated(
         long currentUserId, long organizationId, long projectId, long? dataSourceId, bool hideArchived, string? fileType,
         PaginatedRequestDto paginated, bool isSysAdmin = false, bool isOrgAdmin = false, bool isProjectAdmin = false,
-        bool isInsightEligible = false);
+        bool isInsightEligible = false, long? maxPagePropertiesBytes = null);
 
     Task<PaginatedResponse<RecordResponseDto>> SearchPaginated(
         long currentUserId, long organizationId, long projectId, RecordSearchRequestDto search, PaginatedRequestDto paginated,

@@ -258,11 +258,15 @@ public class RecordBusiness : IRecordBusiness
     /// <param name="isOrgAdmin">Optional param determining if the requesting user is an organization admin</param>
     /// <param name="isProjectAdmin">Optional param determining if the requesting user is a project admin</param>
     /// <param name="isInsightEligible">Restricts to records that are eligible for use in Insight if `true`</param>
+    /// <param name="maxPagePropertiesBytes">
+    ///     (Optional) Max total size of <c>properties</c> returned for the page; records over the budget get a
+    ///     placeholder instead. Null returns all properties.
+    /// </param>
     /// <returns>A paginated list of records based on the applied filters.</returns>
     public async Task<PaginatedResponse<RecordResponseDto>> GetAllRecordsPaginated(
         long currentUserId, long organizationId, long projectId, long? dataSourceId, bool hideArchived,
         string? fileType, PaginatedRequestDto paginated, bool isSysAdmin = false, bool isOrgAdmin = false,
-        bool isProjectAdmin = false, bool isInsightEligible = false)
+        bool isProjectAdmin = false, bool isInsightEligible = false, long? maxPagePropertiesBytes = null)
     {
         var recordQuery = _context.Records
             .Where(r => r.ProjectId == projectId && r.OrganizationId == organizationId);
@@ -294,6 +298,10 @@ public class RecordBusiness : IRecordBusiness
             [projectId],
             isSysAdmin || isOrgAdmin || isProjectAdmin);
 
+        if (maxPagePropertiesBytes is > 0)
+            return await GetRecordsPageWithPropertiesBudget(
+                recordQuery, paginated, isUriAuthorized, maxPagePropertiesBytes.Value);
+
         return await recordQuery
             .OrderBy(r => r.Id)
             .Include(r => r.Tags)
@@ -301,6 +309,164 @@ public class RecordBusiness : IRecordBusiness
             .Select(r => RecordToResponse(r, isUriAuthorized))
             .ToPaginatedAsync(paginated);
     }
+
+    /// <summary>
+    ///     Loads one page of records, replacing the <c>properties</c> of any record that would push the page
+    ///     past <paramref name="budget"/> bytes with a placeholder.
+    /// </summary>
+    private async Task<PaginatedResponse<RecordResponseDto>> GetRecordsPageWithPropertiesBudget(
+        IQueryable<Record> filtered, PaginatedRequestDto paginated, Func<Record, bool> isUriAuthorized, long budget)
+    {
+        var ordered = filtered.OrderBy(r => r.Id);
+
+        var pageIdQuery = ordered.Select(r => r.Id);
+        var pageIds = paginated.PageSize == -1
+            ? await pageIdQuery.ToListAsync()
+            : await pageIdQuery
+                .Skip((paginated.PageNumber - 1) * paginated.PageSize)
+                .Take(paginated.PageSize)
+                .ToListAsync();
+        var totalCount = paginated.PageSize == -1 ? pageIds.Count : await filtered.CountAsync();
+
+        if (pageIds.Count == 0)
+            return new PaginatedResponse<RecordResponseDto>
+            {
+                Items = [], PageNumber = paginated.PageNumber, PageSize = paginated.PageSize, TotalCount = totalCount
+            };
+
+        // Raw SQL: EF turns string Length on a jsonb column into a JSON key lookup.
+        var idArray = pageIds.ToArray();
+        var sizeRows = await _context.Database
+            .SqlQuery<RecordPropertiesSize>(
+                $"SELECT id AS \"Id\", octet_length(properties::text)::bigint AS \"Bytes\" FROM deeplynx.records WHERE id = ANY({idArray})")
+            .ToListAsync();
+        var sizeById = sizeRows.ToDictionary(x => x.Id, x => x.Bytes);
+
+        // A record that doesn't fit is skipped, so later smaller records can still fit.
+        var keepIds = new HashSet<long>();
+        long used = 0;
+        foreach (var id in pageIds)
+        {
+            var size = sizeById.GetValueOrDefault(id);
+            if (used + size > budget) continue;
+            used += size;
+            keepIds.Add(id);
+        }
+
+        var rows = await _context.Records
+            .Where(r => idArray.Contains(r.Id))
+            .OrderBy(r => r.Id)
+            .Select(r => new RecordRow
+            {
+                Id = r.Id,
+                Description = r.Description,
+                Uri = r.Uri,
+                OriginalId = r.OriginalId,
+                ObjectStorageId = r.ObjectStorageId,
+                Name = r.Name,
+                ClassId = r.ClassId,
+                DataSourceId = r.DataSourceId,
+                ProjectId = r.ProjectId,
+                OrganizationId = r.OrganizationId,
+                LastUpdatedBy = r.LastUpdatedBy,
+                LastUpdatedAt = r.LastUpdatedAt,
+                IsArchived = r.IsArchived,
+                FileType = r.FileType,
+                FileSize = r.FileSize,
+                ExtractionId = r.ExtractionId,
+                FileContentHash = r.FileContentHash,
+                Embedded = r.Embedded,
+                Tags = r.Tags.Select(t => new RecordTagDto { Id = t.Id, Name = t.Name }).ToList(),
+                Labels = r.Labels.Select(l => new RecordLabelDto { Id = l.Id, Name = l.Name }).ToList()
+            })
+            .ToListAsync();
+
+        var keepArray = keepIds.ToArray();
+        var propertiesById = keepArray.Length == 0
+            ? new Dictionary<long, string>()
+            : await _context.Records
+                .Where(r => keepArray.Contains(r.Id))
+                .Select(r => new { r.Id, r.Properties })
+                .ToDictionaryAsync(x => x.Id, x => x.Properties);
+
+        // isUriAuthorized only reads Labels, so a stand-in Record avoids loading properties.
+        var truncatedCount = 0;
+        var items = new List<RecordResponseDto>(rows.Count);
+        foreach (var row in rows)
+        {
+            var standIn = new Record { Id = row.Id, Labels = row.Labels.Select(l => new SensitivityLabel { Id = l.Id }).ToList() };
+            var truncated = !keepIds.Contains(row.Id);
+            if (truncated) truncatedCount++;
+
+            items.Add(new RecordResponseDto
+            {
+                Id = row.Id,
+                Description = row.Description,
+                Uri = isUriAuthorized(standIn) ? row.Uri : null,
+                Properties = truncated
+                    ? $"{{\"_truncated\":true,\"_originalSizeBytes\":{sizeById.GetValueOrDefault(row.Id)}}}"
+                    : propertiesById[row.Id],
+                PropertiesTruncated = truncated,
+                OriginalId = row.OriginalId,
+                ObjectStorageId = row.ObjectStorageId,
+                Name = row.Name,
+                ClassId = row.ClassId,
+                DataSourceId = row.DataSourceId,
+                ProjectId = row.ProjectId,
+                OrganizationId = row.OrganizationId,
+                LastUpdatedBy = row.LastUpdatedBy,
+                LastUpdatedAt = row.LastUpdatedAt,
+                IsArchived = row.IsArchived,
+                FileType = row.FileType,
+                FileSize = row.FileSize,
+                ExtractionId = row.ExtractionId,
+                FileContentHash = row.FileContentHash,
+                Embedded = row.Embedded,
+                Tags = row.Tags,
+                Labels = row.Labels
+            });
+        }
+
+        return new PaginatedResponse<RecordResponseDto>
+        {
+            Items = items,
+            PageNumber = paginated.PageNumber,
+            PageSize = paginated.PageSize,
+            TotalCount = totalCount,
+            Message = truncatedCount == 0
+                ? null
+                : $"{truncatedCount} of {items.Count} records had their properties truncated because this page's " +
+                  $"properties exceeded the {budget / (1024 * 1024)} MB limit. Truncated records have " +
+                  "propertiesTruncated=true and a placeholder in properties; request a smaller PageSize " +
+                  "or fetch those records individually to get their full properties."
+        };
+    }
+
+    private sealed class RecordRow
+    {
+        public long Id { get; set; }
+        public string Description { get; set; } = "";
+        public string? Uri { get; set; }
+        public string OriginalId { get; set; } = "";
+        public long? ObjectStorageId { get; set; }
+        public string Name { get; set; } = "";
+        public long? ClassId { get; set; }
+        public long DataSourceId { get; set; }
+        public long ProjectId { get; set; }
+        public long OrganizationId { get; set; }
+        public long? LastUpdatedBy { get; set; }
+        public DateTime LastUpdatedAt { get; set; }
+        public bool IsArchived { get; set; }
+        public string? FileType { get; set; }
+        public long? FileSize { get; set; }
+        public long? ExtractionId { get; set; }
+        public string? FileContentHash { get; set; }
+        public bool Embedded { get; set; }
+        public List<RecordTagDto> Tags { get; set; } = [];
+        public List<RecordLabelDto> Labels { get; set; } = [];
+    }
+
+    private sealed record RecordPropertiesSize(long Id, long Bytes);
 
     /// <summary>
     ///     Get all records that contain all given tags
