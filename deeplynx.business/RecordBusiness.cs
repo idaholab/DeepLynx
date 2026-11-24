@@ -442,32 +442,6 @@ public class RecordBusiness : IRecordBusiness
         };
     }
 
-    private sealed class RecordRow
-    {
-        public long Id { get; set; }
-        public string Description { get; set; } = "";
-        public string? Uri { get; set; }
-        public string OriginalId { get; set; } = "";
-        public long? ObjectStorageId { get; set; }
-        public string Name { get; set; } = "";
-        public long? ClassId { get; set; }
-        public long DataSourceId { get; set; }
-        public long ProjectId { get; set; }
-        public long OrganizationId { get; set; }
-        public long? LastUpdatedBy { get; set; }
-        public DateTime LastUpdatedAt { get; set; }
-        public bool IsArchived { get; set; }
-        public string? FileType { get; set; }
-        public long? FileSize { get; set; }
-        public long? ExtractionId { get; set; }
-        public string? FileContentHash { get; set; }
-        public bool Embedded { get; set; }
-        public List<RecordTagDto> Tags { get; set; } = [];
-        public List<RecordLabelDto> Labels { get; set; } = [];
-    }
-
-    private sealed record RecordPropertiesSize(long Id, long Bytes);
-
     /// <summary>
     ///     Get all records that contain all given tags
     /// </summary>
@@ -2599,6 +2573,32 @@ public class RecordBusiness : IRecordBusiness
 
         return true;
     }
+
+    private sealed class RecordRow
+    {
+        public long Id { get; set; }
+        public string Description { get; set; } = "";
+        public string? Uri { get; set; }
+        public string OriginalId { get; set; } = "";
+        public long? ObjectStorageId { get; set; }
+        public string Name { get; set; } = "";
+        public long? ClassId { get; set; }
+        public long DataSourceId { get; set; }
+        public long ProjectId { get; set; }
+        public long OrganizationId { get; set; }
+        public long? LastUpdatedBy { get; set; }
+        public DateTime LastUpdatedAt { get; set; }
+        public bool IsArchived { get; set; }
+        public string? FileType { get; set; }
+        public long? FileSize { get; set; }
+        public long? ExtractionId { get; set; }
+        public string? FileContentHash { get; set; }
+        public bool Embedded { get; set; }
+        public List<RecordTagDto> Tags { get; set; } = [];
+        public List<RecordLabelDto> Labels { get; set; } = [];
+    }
+
+    private sealed record RecordPropertiesSize(long Id, long Bytes);
 
     private static RecordResponseDto RecordToResponse(Record record, Func<Record, bool> isUriAuthorized)
     {
