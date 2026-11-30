@@ -137,6 +137,14 @@ export function useProjectTour() {
 
         steps.forEach((step) => tour.addStep(step));
 
+        // Persist on any dismissal (X icon, Esc, Skip, Finish)
+        const markSeen = () => {
+            try {
+                localStorage.setItem("project-tour-completed", "true");
+            } catch {}
+        };
+        tour.on("cancel", markSeen);
+        tour.on("complete", markSeen);
         tour.on("cancel", removeScope);
         tour.on("complete", removeScope);
 
@@ -149,6 +157,9 @@ export function useProjectTour() {
 
         return () => {
             try {
+                // Unmount shouldn't count as the user dismissing the tour
+                tour.off("cancel", markSeen);
+                tour.off("complete", markSeen);
                 tour.cancel();
             } catch {}
             document.body.classList.remove("dlx-shepherd");
