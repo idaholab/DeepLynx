@@ -253,6 +253,15 @@ export function useDashboardTour({
     steps.slice(4).forEach(step => tour.addStep(step));
 
     // Cleanup handlers
+    // Persist on any dismissal (X icon, Esc, Skip, Finish)
+    const markSeen = () => {
+      try {
+        localStorage.setItem("dashboard-tour-completed", "true");
+      } catch { }
+    };
+    tour.on("cancel", markSeen);
+    tour.on("complete", markSeen);
+
     tour.on("cancel", () => {
       closeExpandedRow();
       removeScope();
@@ -273,6 +282,9 @@ export function useDashboardTour({
 
     return () => {
       try {
+        // Unmount/rebuild shouldn't count as the user dismissing the tour
+        tour.off("cancel", markSeen);
+        tour.off("complete", markSeen);
         tour.cancel();
       } catch { }
       document.body.classList.remove("dlx-shepherd");
