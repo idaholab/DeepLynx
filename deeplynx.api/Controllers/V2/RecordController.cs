@@ -6,6 +6,7 @@ using deeplynx.models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Scalar.AspNetCore;
 
 namespace deeplynx.api.Controllers.V2;
@@ -25,18 +26,23 @@ public class RecordController : ControllerBase
     private readonly IGraphBusiness _graphBusiness;
     private readonly ILogger<RecordController> _logger;
     private readonly IRecordBusiness _recordBusiness;
+    private readonly IConfiguration? _configuration;
+
+    private const long DefaultMaxPagePropertiesBytes = 64L * 1024 * 1024;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RecordController" /> class
     /// </summary>
     /// <param name="recordBusiness">The business logic interface for handling record operations.</param>
     /// <param name="logger">Error/Info logging interface for database log table.</param>
+    /// <param name="configuration">(Optional) Application configuration.</param>
     public RecordController(IRecordBusiness recordBusiness, IGraphBusiness graphBusiness,
-        ILogger<RecordController> logger)
+        ILogger<RecordController> logger, IConfiguration? configuration = null)
     {
         _recordBusiness = recordBusiness;
         _graphBusiness = graphBusiness;
         _logger = logger;
+        _configuration = configuration;
     }
 
 
@@ -54,7 +60,11 @@ public class RecordController : ControllerBase
     /// <param name="hideArchived">Flag indicating whether to hide archived records from the result (Default true)</param>
     /// <param name="isInsightEligible">Restricts to records that are eligible for use in Insight if `true`</param>
     /// <param name="paginatedDto">Pagination details</param>
-    /// <returns>A paginated list of records based on the applied filters.</returns>
+    /// <returns>
+    ///     A paginated list of records based on the applied filters. If the page's properties exceed the size
+    ///     limit (<c>Records:MaxPagePropertiesBytes</c>, default 64 MB), the overflowing records are flagged
+    ///     <c>propertiesTruncated</c>, the response carries a message, and the X-Properties-Truncated header is set.
+    /// </returns>
     [HttpGet(Name = "api_get_all_records")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
     [Auth("read", "record")]
@@ -84,7 +94,11 @@ public class RecordController : ControllerBase
             isSysAdmin,
             isOrgAdmin,
             isProjectAdmin,
-            isInsightEligible);
+            isInsightEligible,
+            _configuration?.GetValue("Records:MaxPagePropertiesBytes", DefaultMaxPagePropertiesBytes)
+                ?? DefaultMaxPagePropertiesBytes);
+        if (records.Items?.Any(r => r.PropertiesTruncated) == true)
+            Response.Headers["X-Properties-Truncated"] = "true";
         return Ok(ToV2Page(records));
     }
     
@@ -653,7 +667,8 @@ public class RecordController : ControllerBase
             Items = page.Items?.Select(r => r.ToV2()).ToList() ?? new List<RecordResponseDtoV2>(),
             PageNumber = page.PageNumber,
             PageSize = page.PageSize,
-            TotalCount = page.TotalCount
+            TotalCount = page.TotalCount,
+            Message = page.Message
         };
     }
 }

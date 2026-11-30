@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace deeplynx.models;
 
 public class PaginatedResponse<T>
@@ -16,6 +18,12 @@ public class PaginatedResponse<T>
     /// True when counting stopped at a cap, so there are at least <see cref="TotalCount"/> matches.
     /// </summary>
     public bool TotalCountIsApproximate { get; set; }
+
+    /// <summary>
+    /// Optional notice about this page. Omitted when null.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Message { get; set; }
 
     public int TotalPages
     {
