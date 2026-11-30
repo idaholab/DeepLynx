@@ -185,17 +185,23 @@ public class SensitivityLabelBusiness : ISensitivityLabelBusiness
 
             await _eventBusiness.CreateEvent(currentUserId, organizationId, label.ProjectId, eventLog);
             
-            //Grant user creating the label all available label actions 
-            var permIds = new GrantLabelAccessDto
+            // Sys and org admins can access every label by role, and may not be project members,
+            // so granting them access would fail. Skip the grant for them.
+            var creator = await _userBusiness.GetUserAdminInfo(currentUserId, organizationId);
+            if (creator.IsSysAdmin != true && creator.IsOrgAdmin != true)
             {
-                UserIds = [currentUserId],
-                LabelPermissionIds = await _context.SensitivityLabelPermissionActions
-                    .Select(x => x.Id)
-                    .ToArrayAsync()
-            };
-            
-            await _labelGrantBusiness.SetAccessForLabel(currentUserId, label.Id, organizationId, projectId, permIds);
-            
+                //Grant user creating the label all available label actions
+                var permIds = new GrantLabelAccessDto
+                {
+                    UserIds = [currentUserId],
+                    LabelPermissionIds = await _context.SensitivityLabelPermissionActions
+                        .Select(x => x.Id)
+                        .ToArrayAsync()
+                };
+
+                await _labelGrantBusiness.SetAccessForLabel(currentUserId, label.Id, organizationId, projectId, permIds);
+            }
+
             return new SensitivityLabelResponseDto
             {
                 Id = label.Id,
