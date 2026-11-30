@@ -1,0 +1,22 @@
+[
+  { "query": "Centrifugal Pump Model 400",       "expectedIds": [1],      "topN": 1 },
+  { "query": "Backup Water Pump Assembly",        "expectedIds": [2],      "topN": 1 },
+  { "query": "pumps",                              "expectedIds": [1,2,6,7,14,19,21,22,23,26,29,30], "topN": 12 },
+  { "query": "lubrication maintenance",           "expectedIds": [11],     "topN": 2 },
+  { "query": "FT-4001",                            "expectedIds": [1],      "topN": 1 },
+  { "query": "FT-9002",                            "expectedIds": [2],      "topN": 1 },
+  { "query": "mechanical",                         "expectedIds": [1,2,10,14,21,29,30], "topN": 7 },
+  { "query": "Equipment",                          "expectedIds": [1,2,3,4,5,9,11,12,18,21,24,30], "topN": 12 },
+  { "query": "Pumping Station Alpha",              "expectedIds": [6],      "topN": 1 },
+  { "query": "Pumping Station Beta",               "expectedIds": [7],      "topN": 1 },
+  { "query": "cooling tower",                      "expectedIds": [16,17], "topN": 2 },
+  { "query": "North Field",                        "expectedIds": [6,8],   "topN": 2 },
+  { "query": "backup generator",                   "expectedIds": [12],    "topN": 1 },
+  { "query": "Siemens",                             "expectedIds": [5,9,18,24], "topN": 4 },
+  { "query": "Pump Impeller Replacement Record",   "expectedIds": [29],    "topN": 1 },
+  { "query": "spare pump trailer",                 "expectedIds": [30],    "topN": 2 },
+  { "query": "work order maintenance",             "expectedIds": [19,20], "topN": 2 },
+  { "query": "safety inspection checklist",        "expectedIds": [28],    "topN": 1 },
+  { "query": "vibration sensor",                   "expectedIds": [15],    "topN": 1 },
+  { "query": "flow meter",                          "expectedIds": [13],    "topN": 1 }
+]

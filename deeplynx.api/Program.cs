@@ -8,11 +8,14 @@ using deeplynx.helpers.BigData;
 using deeplynx.helpers.ExceptionHandlers;
 using deeplynx.helpers.Hubs;
 using deeplynx.helpers.Json;
+using deeplynx.helpers.messaging;
 using deeplynx.interfaces;
 using deeplynx.api.Routing;
 using deeplynx.api.Services;
 using deeplynx.api.OpenApi;
 using deeplynx.api.ExceptionHandlers;
+using deeplynx.helpers.Clients;
+using deeplynx.helpers.Search;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
@@ -116,6 +119,9 @@ try
         if (string.IsNullOrWhiteSpace(audience))
             throw new InvalidOperationException("JWT_AUDIENCE not configured");
 
+        // Validates OPENSEARCH_URL/USERNAME/PASSWORD are present and TLS is enforced when enabled.
+        OpenSearchSettings.FromEnvironment();
+
         builder.Services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddScheme<JwtBearerOptions, NexusAuthenticationMiddleware>(
@@ -184,7 +190,7 @@ try
         // // If running multiple server instances behind a load balancer, state must be shared
         // .PersistKeysToFileSystem(new DirectoryInfo(@"/shared/keys"))
         // // or .PersistKeysToAzureBlobStorage(...), .PersistKeysToStackExchangeRedis(...), etc.
-        // .SetApplicationName("Nexus");
+        // .SetApplicationName("Nexus");    
 
     /*
     ╔════════════════════════════╗
@@ -196,7 +202,8 @@ try
     var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
     dataSourceBuilder.UseVector();
     var dataSource = dataSourceBuilder.Build();
-    
+    builder.Services.AddSingleton(dataSource);
+
     builder.Services.AddDbContext<DeeplynxContext>(options =>
          options.UseNpgsql(dataSource, npgsqlOptions =>
         {
@@ -274,6 +281,19 @@ try
     builder.Services.AddGrpc().AddFlightServer<NexusFlightServer>();
     builder.Services.AddGrpcReflection();
 
+    builder.Services.AddNexusMessaging();
+
+    var openSearchSettings = OpenSearchSettings.FromEnvironment();
+    builder.Services.AddSingleton(openSearchSettings);
+    if (openSearchSettings.Enabled)
+    {
+        builder.Services.AddSingleton(OpenSearchClientFactory.Create(openSearchSettings));
+        builder.Services.AddSingleton<SearchIndexManager>();
+        builder.Services.AddSingleton<SearchReindexService>();
+        builder.Services.AddHostedService<SearchSyncWorker>();
+    }
+    builder.Services.AddTransient<ISearchBusiness, SearchBusiness>();
+
     /*
     ╔════════════════════════════╗
     ║  Global Exception Handling ║
@@ -329,6 +349,23 @@ try
         await latticeContext.Database.MigrateAsync();
 
         Log.Information("Migrations applied successfully.");
+
+        if (openSearchSettings.Enabled)
+        {
+            var indexManager = scope.ServiceProvider.GetRequiredService<SearchIndexManager>();
+            var requiresReindex = await indexManager.EnsureAliasExistsAsync();
+            Log.Information("OpenSearch alias '{Alias}' verified.", openSearchSettings.IndexAlias);
+
+            if (requiresReindex)
+            {
+                var reindexService = scope.ServiceProvider.GetRequiredService<SearchReindexService>();
+                if (reindexService.TryStart())
+                {
+                    Log.Warning(
+                        "OpenSearch mapping changes require a full reindex; reindex started in the background.");
+                }
+            }
+        }
     }
 
     app.UseStaticFiles();
@@ -342,8 +379,8 @@ try
         app.UseAuthentication(); // Must be first
         app.UseMiddleware<UserContextMiddleware>(); // Second - sets UserId/Email/OrganizationId
         app.UseMiddleware<FeatureFlagMiddleware>();
-        app.UseMiddleware<SensitivityMiddleware>(); // Third - sensitivity labels take precedence over RBAC
-        app.UseMiddleware<AuthMiddleware>(); // Fourth
+        app.UseMiddleware<AuthMiddleware>();
+        app.UseMiddleware<SensitivityMiddleware>();
         app.UseAuthorization(); // Fifth
     }
 
@@ -430,6 +467,7 @@ try
     }
 
     app.Run();
+    
 }
 // ignore entity framework aborting in design. See https://github.com/dotnet/efcore/issues/29923
 catch (Exception ex) when (ex is not HostAbortedException && ex.Source != "Microsoft.EntityFrameworkCore.Design")

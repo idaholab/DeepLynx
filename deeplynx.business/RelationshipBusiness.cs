@@ -2,9 +2,11 @@ using System.Text.Json;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Microsoft.Extensions.Logging;
 
 namespace deeplynx.business;
 
@@ -13,6 +15,8 @@ public class RelationshipBusiness : IRelationshipBusiness
     private readonly DeeplynxContext _context;
     private readonly IEdgeBusiness _edgeBusiness;
     private readonly IEventBusiness _eventBusiness;
+    private readonly ILogger<RelationshipBusiness> _logger;
+    private readonly IMessagePublisher _messageBus;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RelationshipBusiness" /> class.
@@ -20,12 +24,16 @@ public class RelationshipBusiness : IRelationshipBusiness
     /// <param name="context">The database context used for the relationship operations.</param>
     /// <param name="edgeBusiness">Passed in context of edge objects.</param>
     /// <param name="eventBusiness">Used to access event operations</param>
+    /// <param name="logger">Used for logging exceptions</param>
+    /// <param name="messageBus">used to publish events</param>
     public RelationshipBusiness(DeeplynxContext context, IEdgeBusiness edgeBusiness,
-        IEventBusiness eventBusiness)
+        IEventBusiness eventBusiness, ILogger<RelationshipBusiness> logger, IMessagePublisher messageBus)
     {
         _edgeBusiness = edgeBusiness;
         _context = context;
         _eventBusiness = eventBusiness;
+        _logger = logger;
+        _messageBus = messageBus;
     }
 
     /// <summary>
@@ -213,6 +221,8 @@ public class RelationshipBusiness : IRelationshipBusiness
                 Properties = JsonSerializer.Serialize(new { relationship.Name })
             });
 
+        await PublishRelationshipMessage("create", currentUserId, relationship);
+
         return new RelationshipResponseDto
         {
             Id = relationship.Id,
@@ -307,6 +317,9 @@ public class RelationshipBusiness : IRelationshipBusiness
             EntityType = "relationship"
         };
         await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, createEvent, results.Count);
+
+        // external event system messages: one per relationship
+        await PublishRelationshipMessages("create", currentUserId, results);
 
         return results;
     }
@@ -430,6 +443,8 @@ public class RelationshipBusiness : IRelationshipBusiness
             Properties = JsonSerializer.Serialize(new { relationship.Name })
         });
 
+        await PublishRelationshipMessage("update", currentUserId, relationship);
+
         return new RelationshipResponseDto
         {
             Id = relationship.Id,
@@ -464,10 +479,33 @@ public class RelationshipBusiness : IRelationshipBusiness
         if (relationship == null || relationship.ProjectId != projectId || relationship.IsArchived)
             throw new KeyNotFoundException($"Relationship with id {relationshipId} not found");
 
-        relationship.IsArchived = true;
-        relationship.LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-        relationship.LastUpdatedBy = currentUserId;
-        await _context.SaveChangesAsync();
+        // Run the relationship archive and its edges' archive together so a failure partway 
+        // through does not leave the relationship archived while its edges remain active.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            relationship.IsArchived = true;
+            relationship.LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+            relationship.LastUpdatedBy = currentUserId;
+            await _context.SaveChangesAsync();
+
+            // Archive any still-active edges that use this relationship
+            var relatedEdges = await _context.Edges
+                .Where(e => e.RelationshipId == relationshipId && !e.IsArchived)
+                .Select(e => new { e.Id, e.ProjectId, e.OriginId, e.DestinationId })
+                .ToListAsync();
+
+            foreach (var edge in relatedEdges)
+                await _edgeBusiness.ArchiveEdge(currentUserId, organizationId, edge.ProjectId, edge.Id, edge.OriginId, edge.DestinationId);
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
 
         // Log relationship archive event
         await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, new CreateEventRequestDto
@@ -479,6 +517,9 @@ public class RelationshipBusiness : IRelationshipBusiness
             DataSourceId = null,
             Properties = JsonSerializer.Serialize(new { relationship.Name })
         });
+
+        // Emit message event so the archived relationship is removed downstream
+        await PublishRelationshipMessage("delete", currentUserId, relationship);
 
         return true;
     }
@@ -506,15 +547,18 @@ public class RelationshipBusiness : IRelationshipBusiness
         await _context.SaveChangesAsync();
 
         // Log relationship unarchive event
-        // await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, new CreateEventRequestDto
-        // {
-        //     Operation = "unarchive",
-        //     EntityType = "relationship",
-        //     EntityId = relationship.Id,
-        //     EntityName = relationship.Name,
-        //     DataSourceId = null,
-        //     Properties = JsonSerializer.Serialize(new {relationship.Name}),
-        // });
+        await _eventBusiness.CreateEvent(currentUserId, organizationId, projectId, new CreateEventRequestDto
+        {
+            Operation = "unarchive",
+            EntityType = "relationship",
+            EntityId = relationship.Id,
+            EntityName = relationship.Name,
+            DataSourceId = null,
+            Properties = JsonSerializer.Serialize(new {relationship.Name}),
+        });
+
+        // Emit message event so the unarchived relationship is stored downstream again
+        await PublishRelationshipMessage("create", currentUserId, relationship);
 
         return true;
     }
@@ -630,6 +674,9 @@ public class RelationshipBusiness : IRelationshipBusiness
             Properties = JsonSerializer.Serialize(new { relationship.Name })
         });
 
+        // Emit message event so the relationship is removed downstream
+        await PublishRelationshipMessage("delete", currentUserId, relationship);
+
         return true;
     }
 
@@ -736,5 +783,54 @@ public class RelationshipBusiness : IRelationshipBusiness
             LastUpdatedAt = r.LastUpdatedAt,
             IsArchived = r.IsArchived
         };
+    }
+
+    /// <summary>
+    ///     Publishes a <see cref="RelationshipMessage"/> for a created, updated, or deleted relationship.
+    /// </summary>
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="relationship">The relationship the operation was performed on.</param>
+    private Task PublishRelationshipMessage(string operation, long currentUserId, Relationship relationship)
+    {
+        return PublishRelationshipMessages(operation, currentUserId, [RelationshipToResponse(relationship)]);
+    }
+
+    /// <summary>
+    ///     Publishes one <see cref="RelationshipMessage"/> per relationship. Failures are logged rather than
+    ///     propagated so they never fail the relationship operation.
+    /// </summary>
+    /// <param name="operation">"create", "update", or "delete".</param>
+    /// <param name="currentUserId">ID of the User executing the operation.</param>
+    /// <param name="relationships">The relationships the operation was performed on.</param>
+    private async Task PublishRelationshipMessages(string operation, long currentUserId,
+        IReadOnlyCollection<RelationshipResponseDto> relationships)
+    {
+        foreach (var relationship in relationships)
+        {
+            try
+            {
+                await _messageBus.PublishAsync(new RelationshipMessage
+                {
+                    Operation = operation,
+                    RelationshipId = relationship.Id,
+                    OrganizationId = relationship.OrganizationId,
+                    ProjectId = relationship.ProjectId,
+                    UserId = currentUserId,
+                    Name = relationship.Name,
+                    Description = relationship.Description,
+                    Properties = relationship.Properties,
+                    Uuid = relationship.Uuid,
+                    OriginId = relationship.OriginId,
+                    DestinationId = relationship.DestinationId
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Failed to publish relationship {Operation} event for relationship {RelationshipId}",
+                    operation, relationship.Id);
+            }
+        }
     }
 }

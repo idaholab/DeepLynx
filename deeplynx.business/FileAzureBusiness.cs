@@ -102,11 +102,7 @@ public class FileAzureBusiness : IFileBusiness
             ? $"organization_{organizationId}/project_{projectId}/datasource_{datasourceId}/{guid}_{file.FileName}"
             : $"{baseFilePath.TrimEnd('/')}/{guid}_{file.FileName}";
 
-
-
         var containerClient = new BlobContainerClient(azureConfig.AzureConnectionString, azureConfig.AzureContainerName);
-        // TODO(DL-2856): fix SAS fallback download URL by removing blob "exists" checks
-        await containerClient.CreateIfNotExistsAsync();
 
         var blobClient = containerClient.GetBlobClient(filePath);
 
@@ -215,8 +211,18 @@ public class FileAzureBusiness : IFileBusiness
                 throw new KeyNotFoundException("No default object storage ID set for the organization.");
 
             var defaultObjectStorage = await _context.ObjectStorages
-                .Where(os => os.Id == organization.DefaultObjectStorageId && os.OrganizationId == organizationId && os.ProjectId == null && os.Type == "azure_object")
-                .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("No default Azure object storage found for the organization.");
+                .Where(os => os.Id == organization.DefaultObjectStorageId
+                            && os.OrganizationId == organizationId
+                            && os.ProjectId == null
+                            && !os.IsArchived)
+                .FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException(
+                    "This organization's default object storage could not be found or is archived. Please connect storage manually.");
+
+            if (defaultObjectStorage.Type != "azure_object")
+                throw new InvalidOperationException(
+                    "This organization's default object storage is not an Azure storage account, so a container cannot be created automatically. " +
+                    "Please connect storage manually by providing a connection string and container name.");
 
             var azureConfig = DeserializeAndDecryptConfig(defaultObjectStorage.ConfigEncrypted);
 

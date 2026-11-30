@@ -386,17 +386,23 @@ public class MetricsOrganizationControllerTests : IDisposable
     }
 
     [Fact]
-    public void GetOrganizationDataModalityCount_HasHttpGetAndReadDataSourceAuthorization()
+    public void GetOrganizationDataModalityCount_HasHttpGet()
     {
         var method = GetControllerMethod(
             nameof(MetricsOrganizationController.GetOrganizationDataModalityCount),
             "organizationId");
 
         AssertHasHttpAttribute(method, "HttpGetAttribute", "modalities/count");
-        AssertHasAuthAttribute(method, "read", "data_source");
     }
 
     #endregion
+
+    [Fact]
+    public void Controller_RequiresOrgAdmin()
+    {
+        Assert.Contains(typeof(MetricsOrganizationController).GetCustomAttributesData(), attribute =>
+            attribute.AttributeType.Name == "OrgAdminAttribute");
+    }
 
     // =========================================================================
     // Test Helpers
@@ -411,21 +417,6 @@ public class MetricsOrganizationControllerTests : IDisposable
             attribute.AttributeType.Name == expectedAttributeName);
 
         Assert.Equal(expectedRoute, httpAttribute.ConstructorArguments[0].Value);
-    }
-
-    private static void AssertHasAuthAttribute(
-        System.Reflection.MethodInfo method,
-        string expectedAction,
-        string expectedResource)
-    {
-        var authAttributes = method.GetCustomAttributesData()
-            .Where(attribute => attribute.AttributeType.Name == "AuthAttribute")
-            .ToList();
-
-        Assert.Contains(authAttributes, attribute =>
-            attribute.ConstructorArguments.Count >= 2 &&
-            attribute.ConstructorArguments[0].Value?.ToString() == expectedAction &&
-            attribute.ConstructorArguments[1].Value?.ToString() == expectedResource);
     }
 
     private static System.Reflection.MethodInfo GetControllerMethod(

@@ -26,6 +26,8 @@ public interface IInsightBusiness
 
     Task<InsightIngestionStatusResponseDto> FetchInsightIngestionStatus(long recordId);
 
+    Task HandleEmbeddingCompleted(EmbeddingCompletedEvent embeddingCompleted, CancellationToken cancellationToken = default);
+
     Task<InsightPipelineStatusResponseDto> FetchInsightPipelineStatus(
         long currentUserId,
         long organizationId,
@@ -62,5 +64,7 @@ public interface IInsightBusiness
     long organizationId,
     long projectId,
     long? embeddingModelConfigId);
+
+    Task EmitFileDeletedMessage(FileDeletedMessage request);
 
 }

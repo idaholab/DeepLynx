@@ -10,6 +10,7 @@ using deeplynx.helpers.Cache;
 using deeplynx.helpers.exceptions;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -52,6 +53,7 @@ public class RecordBusinessTests : IntegrationTestBase
     private OlapBusiness _olapBusiness = null!;
     private Mock<IRelationshipBusiness> _relationshipBusiness = null!;
     private ClassBusiness _classBusiness = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
     public long cid; // class ID
     public long did; // datasource ID
     public long did2;
@@ -94,10 +96,11 @@ public class RecordBusinessTests : IntegrationTestBase
         _mockBulkCopyUpsertExecutor = new BulkCopyUpsertExecutor();
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyUpsertExecutor);
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, new Mock<IServiceProvider>().Object);
         _fileBusinessFactory = new Mock<IFileBusinessFactory>();
         _recordBusiness = new RecordBusiness(
             Context,
@@ -114,7 +117,8 @@ public class RecordBusinessTests : IntegrationTestBase
             _relationshipBusiness.Object,
             _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
         var realFileFilesystemBusiness =
@@ -142,8 +146,7 @@ public class RecordBusinessTests : IntegrationTestBase
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
-        );
+            protectProvider);
     }
 
     #region RecordResponseDto Tests
@@ -349,6 +352,14 @@ public class RecordBusinessTests : IntegrationTestBase
         Context.Organizations.Add(organization);
         await Context.SaveChangesAsync();
         organizationId = organization.Id;
+
+        var orgUser = new OrganizationUser
+        {
+            OrganizationId = organization.Id,
+            UserId = uid
+        }; 
+        Context.OrganizationUsers.Add(orgUser);
+        await Context.SaveChangesAsync();
 
         // Add projects
         var project = new Project
@@ -1034,6 +1045,175 @@ public class RecordBusinessTests : IntegrationTestBase
         Assert.Equal(2, page1.Items.Count);
         Assert.Equal(2, page2.Items.Count);
         Assert.Empty(page1.Items.Select(r => r.Id).Intersect(page2.Items.Select(r => r.Id)));
+    }
+
+    private async Task<List<long>> AddRecordsWithPropertiesAsync(int count, int propertiesBytes)
+    {
+        var ids = new List<long>();
+        for (var i = 0; i < count; i++)
+        {
+            var record = new Record
+            {
+                Name = $"heavy-{Guid.NewGuid()}",
+                Description = "heavy",
+                OriginalId = Guid.NewGuid().ToString(),
+                Properties = JsonSerializer.Serialize(new { blob = new string('x', propertiesBytes) }),
+                ProjectId = pid,
+                DataSourceId = did,
+                LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+                LastUpdatedBy = uid,
+                OrganizationId = organizationId,
+            };
+            Context.Records.Add(record);
+            await Context.SaveChangesAsync();
+            ids.Add(record.Id);
+        }
+
+        Context.ChangeTracker.Clear();
+        return ids;
+    }
+
+    private Task<PaginatedResponse<RecordResponseDto>> GetPageWithBudgetAsync(long? budget) =>
+        _recordBusiness.GetAllRecordsPaginated(
+            uid, organizationId, pid, null, true, null,
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 500 },
+            isSysAdmin: true,
+            maxPagePropertiesBytes: budget);
+
+    [Fact]
+    public async Task GetAllRecordsPaginated_PropertiesUnderBudget_ReturnsFullPropertiesAndNoMessage()
+    {
+        // jsonb normalizes whitespace, so read both pages fresh from the database
+        Context.ChangeTracker.Clear();
+        var unbudgeted = await GetPageWithBudgetAsync(null);
+        Context.ChangeTracker.Clear();
+
+        var page = await GetPageWithBudgetAsync(10L * 1024 * 1024);
+
+        Assert.Equal(unbudgeted.Items.Select(r => r.Id), page.Items.Select(r => r.Id));
+        Assert.Equal(unbudgeted.Items.Select(r => r.Properties), page.Items.Select(r => r.Properties));
+        Assert.All(page.Items, r => Assert.False(r.PropertiesTruncated));
+        Assert.Null(page.Message);
+        Assert.Equal(unbudgeted.TotalCount, page.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetAllRecordsPaginated_PropertiesOverBudget_TruncatesWithPlaceholderAndMessage()
+    {
+        var heavyIds = await AddRecordsWithPropertiesAsync(3, 10_000);
+
+        var page = await GetPageWithBudgetAsync(15_000);
+
+        var heavy = page.Items.Where(r => heavyIds.Contains(r.Id)).OrderBy(r => r.Id).ToList();
+        Assert.Equal(3, heavy.Count);
+        Assert.Single(heavy, r => !r.PropertiesTruncated);
+
+        var truncated = heavy.Where(r => r.PropertiesTruncated).ToList();
+        Assert.Equal(2, truncated.Count);
+        foreach (var r in truncated)
+        {
+            using var doc = JsonDocument.Parse(r.Properties);
+            Assert.True(doc.RootElement.GetProperty("_truncated").GetBoolean());
+            Assert.True(doc.RootElement.GetProperty("_originalSizeBytes").GetInt64() > 10_000);
+        }
+
+        Assert.NotNull(page.Message);
+        Assert.Contains("truncated", page.Message);
+    }
+
+    [Fact]
+    public async Task GetAllRecordsPaginated_TruncatedRecord_KeepsAllNonPropertiesFields()
+    {
+        var heavyIds = await AddRecordsWithPropertiesAsync(2, 10_000);
+        var full = await GetPageWithBudgetAsync(null);
+
+        var page = await GetPageWithBudgetAsync(5_000);
+
+        var truncated = page.Items.First(r => heavyIds.Contains(r.Id) && r.PropertiesTruncated);
+        var original = full.Items.First(r => r.Id == truncated.Id);
+        Assert.Equal(original.Name, truncated.Name);
+        Assert.Equal(original.OriginalId, truncated.OriginalId);
+        Assert.Equal(original.DataSourceId, truncated.DataSourceId);
+        Assert.Equal(original.LastUpdatedAt, truncated.LastUpdatedAt);
+        Assert.Equal(original.Tags.Select(t => t.Id), truncated.Tags.Select(t => t.Id));
+        Assert.Equal(original.Labels.Select(l => l.Id), truncated.Labels.Select(l => l.Id));
+        Assert.Equal(full.TotalCount, page.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetAllRecordsPaginated_BudgetBoundsPropertiesBytesReturned()
+    {
+        await AddRecordsWithPropertiesAsync(5, 10_000);
+        const long budget = 25_000;
+
+        var page = await GetPageWithBudgetAsync(budget);
+
+        var returnedBytes = page.Items
+            .Where(r => !r.PropertiesTruncated)
+            .Sum(r => (long)System.Text.Encoding.UTF8.GetByteCount(r.Properties));
+        // jsonb reformats whitespace, so allow a small margin
+        Assert.True(returnedBytes <= budget * 1.1, $"returned {returnedBytes} bytes against a {budget} budget");
+    }
+
+    [Fact]
+    public async Task GetAllRecordsPaginated_NoBudget_BehavesAsBefore()
+    {
+        await AddRecordsWithPropertiesAsync(2, 10_000);
+
+        var page = await GetPageWithBudgetAsync(null);
+
+        Assert.All(page.Items, r => Assert.False(r.PropertiesTruncated));
+        Assert.Null(page.Message);
+    }
+
+    [Fact]
+    public async Task GetAllRecordsPaginated_RecordWithManyTagsAndLabels_ReturnsEachExactlyOnce()
+    {
+        var record = await Context.Records.Include(r => r.Tags).Include(r => r.Labels).FirstAsync(r => r.Id == rid);
+        record.Tags.Clear();
+        record.Labels.Clear();
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var tagIds = new List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            var tag = new Tag
+            {
+                Name = $"split-tag-{i}",
+                ProjectId = pid,
+                LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+                OrganizationId = organizationId
+            };
+            Context.Tags.Add(tag);
+            await Context.SaveChangesAsync();
+            await _recordBusiness.AttachTag(uid, organizationId, pid, rid, tag.Id);
+            tagIds.Add(tag.Id);
+        }
+
+        var labelIds = new List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            var label = await _sensitivityLabelBusiness.CreateSensitivityLabel(
+                uid, new CreateSensitivityLabelRequestDto { Name = $"split-label-{i}", Description = "d" },
+                pid, organizationId);
+            await _recordBusiness.AttachLabel(uid, organizationId, pid, rid, label.Id);
+            labelIds.Add(label.Id);
+        }
+
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var page = await _recordBusiness.GetAllRecordsPaginated(
+            uid, organizationId, pid, null, true, null,
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 500 },
+            isSysAdmin: true);
+
+        // Assert
+        var dto = Assert.Single(page.Items, r => r.Id == rid);
+        Assert.Equal(tagIds.OrderBy(i => i), dto.Tags.Select(t => t.Id).OrderBy(i => i));
+        Assert.Equal(labelIds.OrderBy(i => i), dto.Labels.Select(l => l.Id).OrderBy(i => i));
+        Assert.Equal(page.Items.Select(r => r.Id).Distinct().Count(), page.Items.Count);
     }
 
     #endregion
@@ -2093,6 +2273,44 @@ public class RecordBusinessTests : IntegrationTestBase
         // Ensure that no record create event was logged
         var eventList = await Context.Events.ToListAsync();
         Assert.Empty(eventList);
+    }
+
+    [Fact]
+    public async Task BulkCreateRecords_OriginalIdMatchesArchivedRecord_RevivesRecord()
+    {
+        // Arrange: archive the existing test record so its original_id is "taken" by an archived row
+        await _recordBusiness.ArchiveRecord(uid, organizationId, pid, rid);
+        Context.ChangeTracker.Clear();
+
+        var archivedBeforeUpload = await Context.Records.FindAsync(rid);
+        Assert.NotNull(archivedBeforeUpload);
+        Assert.True(archivedBeforeUpload!.IsArchived);
+
+        var records = new List<CreateRecordRequestDto>
+        {
+            new()
+            {
+                Name = "Revived Record",
+                Description = "Revived Record Description",
+                OriginalId = rogid,
+                Properties = (JsonObject)JsonNode.Parse(JsonSerializer.Serialize(new { TestProp = "Revived" }))!
+            }
+        };
+
+        // Act
+        var result = await _recordBusiness.BulkCreateRecords(uid, organizationId, pid, did, records);
+
+        // Assert: the upsert should revive the archived record rather than leaving it hidden
+        Assert.Single(result);
+        var revived = result[0];
+        Assert.Equal(rid, revived.Id);
+        Assert.False(revived.IsArchived);
+        Assert.Equal("Revived Record", revived.Name);
+
+        Context.ChangeTracker.Clear();
+        var dbRecord = await Context.Records.FindAsync(rid);
+        Assert.NotNull(dbRecord);
+        Assert.False(dbRecord!.IsArchived);
     }
 
     [Fact]
@@ -4573,6 +4791,43 @@ public class RecordBusinessTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task GetAllRecordsPaginated_WithBudget_ReturnsUriOnlyWhenUserCanDownload()
+    {
+        var (adminUser, restrictedUser, label) =
+            await SeedUriSecurityUsersAndLabel("download file");
+        var record = await SeedLabeledRecord(adminUser, label);
+
+        var admin = await _recordBusiness.GetAllRecordsPaginated(
+            adminUser.Id, organizationId, pid, did, true, null,
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 500 },
+            maxPagePropertiesBytes: 10L * 1024 * 1024);
+        var restricted = await _recordBusiness.GetAllRecordsPaginated(
+            restrictedUser.Id, organizationId, pid, did, true, null,
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 500 },
+            maxPagePropertiesBytes: 10L * 1024 * 1024);
+
+        Assert.Equal(record.Uri, admin.Items.Single(r => r.Id == record.Id).Uri);
+        Assert.Null(restricted.Items.Single(r => r.Id == record.Id).Uri);
+    }
+
+    [Fact]
+    public async Task GetAllRecordsPaginated_WithBudget_TruncatedRecordStillHidesUriFromRestrictedUser()
+    {
+        var (adminUser, restrictedUser, label) =
+            await SeedUriSecurityUsersAndLabel("download file");
+        var record = await SeedLabeledRecord(adminUser, label);
+
+        var restricted = await _recordBusiness.GetAllRecordsPaginated(
+            restrictedUser.Id, organizationId, pid, did, true, null,
+            new PaginatedRequestDto { PageNumber = 1, PageSize = 500 },
+            maxPagePropertiesBytes: 1);
+
+        var item = restricted.Items.Single(r => r.Id == record.Id);
+        Assert.True(item.PropertiesTruncated);
+        Assert.Null(item.Uri);
+    }
+
+    [Fact]
     public async Task GetRecordsByTags_ReturnsUriOnlyWhenUserCanDownload()
     {
         var (adminUser, restrictedUser, label) =
@@ -5406,7 +5661,7 @@ public class RecordBusinessTests : IntegrationTestBase
     public async Task GetInsightEligibleRecords_AllSupportedFileTypes_AreEligible()
     {
         // Arrange - one record per supported file type
-        var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp" };
+        var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp", "docx" };
 
         var records = supportedTypes.Select(ext => new Record
         {
@@ -5913,7 +6168,7 @@ public class RecordBusinessTests : IntegrationTestBase
         Assert.All(result.Items, r =>
         {
             var fileType = r.FileType?.ToLowerInvariant();
-            var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp" };
+            var supportedTypes = new[] { "pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp", "docx" };
             Assert.Contains(fileType, supportedTypes);
         });
     }

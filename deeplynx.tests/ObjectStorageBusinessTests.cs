@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Azure.Storage.Blobs;
 using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
@@ -10,12 +11,38 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Testcontainers.Azurite;
 
 namespace deeplynx.tests;
 
-[Collection("Test Suite Collection")]
-public class ObjectStorageBusinessTests : IntegrationTestBase
+// Fixture for Azurite container, shared across this test class
+public class ObjectStorageAzuriteFixture : IAsyncLifetime
 {
+    private AzuriteContainer _azuriteContainer = null!;
+
+    public string AzuriteConnectionString { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        _azuriteContainer = new AzuriteBuilder()
+            .WithImage("mcr.microsoft.com/azure-storage/azurite:latest")
+            .Build();
+
+        await _azuriteContainer.StartAsync();
+        AzuriteConnectionString = _azuriteContainer.GetConnectionString();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _azuriteContainer.DisposeAsync();
+    }
+}
+
+[Collection("Test Suite Collection")]
+public class ObjectStorageBusinessTests : IntegrationTestBase, IClassFixture<ObjectStorageAzuriteFixture>
+{
+    private readonly ObjectStorageAzuriteFixture _azuriteFixture;
+
     private Mock<IBulkCopyUpsertExecutor> _bulkCopyUpsertExecutor = null!;
     private EventBusiness _eventBusiness = null!;
     private Mock<IClassBusiness> _mockClassBusiness = null!;
@@ -28,10 +55,10 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
     private Mock<IFileBusinessFactory> _mockFileBusinessFactory = null!;
     private INotificationBusiness _notificationBusiness = null!;
     private ObjectStorageBusiness _objectStorageBusiness;
-    private Mock<IOrganizationBusiness> _organizationBusiness = null!;
     private FileAzureBusiness _fileAzureBusiness;
     private ProjectBusiness _projectBusiness;
     private EncryptionHelper _encryptionHelper = null!;
+    private Mock<IRecordBusiness> _mockRecordBusiness = null!;
 
     public long archivedOs;
     private long organizationId;
@@ -51,8 +78,9 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
     public long oid2;
     public long oid3;
 
-    public ObjectStorageBusinessTests(TestSuiteFixture fixture) : base(fixture)
+    public ObjectStorageBusinessTests(TestSuiteFixture fixture, ObjectStorageAzuriteFixture azuriteFixture) : base(fixture)
     {
+        _azuriteFixture = azuriteFixture;
     }
 
     public override async Task InitializeAsync()
@@ -65,10 +93,14 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
         _encryptionHelper = new EncryptionHelper();
 
         await base.InitializeAsync();
-        _organizationBusiness = new Mock<IOrganizationBusiness>();
         var protectProvider = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
         _fileAzureBusiness = new FileAzureBusiness(Context, _encryptionHelper, protectProvider);
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness);
+        _mockRecordBusiness = new Mock<IRecordBusiness>();
+        var mockServiceProvider = new Mock<IServiceProvider>();
+        mockServiceProvider
+            .Setup(sp => sp.GetService(typeof(IRecordBusiness)))
+            .Returns(_mockRecordBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness, mockServiceProvider.Object);
         _mockHubContext = new Mock<IHubContext<EventNotificationHub>>();
         _mockNotificationLogger = new Mock<ILogger<NotificationBusiness>>();
         _notificationBusiness =
@@ -88,7 +120,8 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
             _mockRoleBusiness.Object,
             _mockDataSourceBusiness.Object,
             _objectStorageBusiness,
-            _eventBusiness, _organizationBusiness.Object, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object);
+            _eventBusiness, _notificationBusiness, _mockFileAzureBusiness.Object, _mockFileBusinessFactory.Object,
+            new UserBusiness(Context));
     }
 
     #region ObjectStorageResponseDto Tests
@@ -594,6 +627,66 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
             exception.Message);
     }
 
+    [Fact]
+    public async Task Create_Azure_Success_CreatesContainerInAzure()
+    {
+        // Arrange
+        var dto = new CreateObjectStorageRequestDto
+        {
+            Name = "Azure Test",
+            Config = new ObjectStorageConfigDto
+            {
+                AzureObjectConfig = new AzureObjectConfigDto
+                {
+                    AzureConnectionString = _azuriteFixture.AzuriteConnectionString,
+                    AzureContainerName = "azure-create-test"
+                }
+            }
+        };
+
+        // Act
+        var created = await _objectStorageBusiness.CreateObjectStorage(uid, organizationId, pid, dto);
+
+        // Assert
+        var decrypted = await _objectStorageBusiness.GetDecryptedObjectStorage(created.Id);
+        var containerName = decrypted.Config.AzureObjectConfig!.AzureContainerName;
+
+        var container = new BlobContainerClient(_azuriteFixture.AzuriteConnectionString, containerName);
+        Assert.True(await container.ExistsAsync());
+    }
+
+    [Fact]
+    public async Task Create_Azure_ProjectScoped_UniquifiesContainerName()
+    {
+        // Arrange
+        var requestedContainerName = "project-scoped-container";
+        var dto = new CreateObjectStorageRequestDto
+        {
+            Name = "Azure Project Test",
+            Config = new ObjectStorageConfigDto
+            {
+                AzureObjectConfig = new AzureObjectConfigDto
+                {
+                    AzureConnectionString = _azuriteFixture.AzuriteConnectionString,
+                    AzureContainerName = requestedContainerName
+                }
+            }
+        };
+
+        // Act
+        // Project-scoped Azure storages used to keep the requested container name as-is;
+        // they're now uniquified the same way org-scoped ones are, to avoid name collisions
+        // across projects sharing an Azure account.
+        var created = await _objectStorageBusiness.CreateObjectStorage(uid, organizationId, pid, dto);
+
+        // Assert
+        var decrypted = await _objectStorageBusiness.GetDecryptedObjectStorage(created.Id);
+        var actualContainerName = decrypted.Config.AzureObjectConfig!.AzureContainerName;
+
+        Assert.NotEqual(requestedContainerName, actualContainerName);
+        Assert.StartsWith(requestedContainerName, actualContainerName);
+    }
+
     #endregion
 
     #region UpdateObjectStorage Tests
@@ -754,6 +847,111 @@ public class ObjectStorageBusinessTests : IntegrationTestBase
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _objectStorageBusiness.DeleteObjectStorage(uid, organizationId, pid, os7));
         Assert.Contains("Organization object storages cannot be updated from the child projects.", exception.Message);
+    }
+
+    [Fact]
+    public async Task Delete_Fails_WhenObjectStorageHasAssociatedRecords_AndFlagNotSet()
+    {
+        // Arrange: os4 has no default/archive blockers already
+        var dataSource = new datalayer.Models.DataSource
+        {
+            Name = "Test Data Source",
+            OrganizationId = organizationId,
+            ProjectId = pid2,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.DataSources.Add(dataSource);
+        await Context.SaveChangesAsync();
+
+        var record = new datalayer.Models.Record
+        {
+            Name = "r1",
+            Description = "d1",
+            ObjectStorageId = os4,
+            ProjectId = pid2,
+            OrganizationId = organizationId,
+            DataSourceId = dataSource.Id,
+            OriginalId = "rec-1",
+            Properties = "{}",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.Records.Add(record);
+        await Context.SaveChangesAsync();
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _objectStorageBusiness.DeleteObjectStorage(uid, organizationId, pid2, os4));
+        Assert.Contains("has associated records that must be deleted", exception.Message);
+
+        _mockRecordBusiness.Verify(
+            rb => rb.DeleteRecord(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Delete_Success_DeletesAssociatedRecords_WhenFlagTrue()
+    {
+        // Arrange
+        var dataSource = new datalayer.Models.DataSource
+        {
+            Name = "Test Data Source 2",
+            OrganizationId = organizationId,
+            ProjectId = pid2,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.DataSources.Add(dataSource);
+        await Context.SaveChangesAsync();
+
+        var record = new datalayer.Models.Record
+        {
+            Name = "r2",
+            Description = "d2",
+            ObjectStorageId = os4,
+            ProjectId = pid2,
+            OrganizationId = organizationId,
+            DataSourceId = dataSource.Id,
+            OriginalId = "rec-2",
+            Properties = "{}",
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.Records.Add(record);
+        await Context.SaveChangesAsync();
+        var recordId = record.Id;
+
+        // Mock must actually remove the row - DeleteObjectStorage's later ObjectStorages.Remove(...) 
+        // will hit the object_storage_id FK if this record is still present in the database.
+        _mockRecordBusiness
+            .Setup(rb => rb.DeleteRecord(uid, organizationId, pid2, recordId))
+            .Callback(() =>
+            {
+                var r = Context.Records.Find(recordId);
+                if (r != null)
+                {
+                    Context.Records.Remove(r);
+                    Context.SaveChanges();
+                }
+            })
+            .ReturnsAsync(true);
+
+        // Act
+        var deleted = await _objectStorageBusiness.DeleteObjectStorage(uid, organizationId, pid2, os4, deleteAssociatedRecords: true);
+
+        // Assert
+        Assert.True(deleted);
+        _mockRecordBusiness.Verify(rb => rb.DeleteRecord(uid, organizationId, pid2, recordId), Times.Once);
+        Assert.Null(await Context.ObjectStorages.FindAsync(os4));
+    }
+
+    [Fact]
+    public async Task Delete_Succeeds_WithoutCallingRecordBusiness_WhenNoAssociatedRecords()
+    {
+        // Regression guard: confirms the mock isn't silently required for the no-records path.
+        var deleted = await _objectStorageBusiness.DeleteObjectStorage(uid, organizationId, pid, os2);
+
+        Assert.True(deleted);
+        _mockRecordBusiness.Verify(
+            rb => rb.DeleteRecord(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()),
+            Times.Never);
     }
 
     #endregion

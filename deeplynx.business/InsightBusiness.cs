@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using deeplynx.datalayer.Models;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,8 @@ public class InsightBusiness : IInsightBusiness
     public static readonly IReadOnlySet<string> SupportedFileTypes = new HashSet<string>
     {
         "pdf", "txt", "html", "htm",
-        "png", "jpg", "jpeg", "webp"
+        "png", "jpg", "jpeg", "webp",
+        "docx"
     };
 
     private readonly DeeplynxContext _context;
@@ -24,6 +26,7 @@ public class InsightBusiness : IInsightBusiness
     private readonly IAiModelConfigBusiness _aiModelConfigBusiness;
     private readonly IProvenanceBusiness _provenanceBusiness;
     private readonly ILogger<InsightBusiness> _logger;
+    private readonly IMessagePublisher _messageBus;
 
     private readonly ISensitivityLabelService _sensitivityLabelService;
 
@@ -33,7 +36,8 @@ public class InsightBusiness : IInsightBusiness
         IAiModelConfigBusiness aiModelConfigBusiness,
         IProvenanceBusiness provenanceBusiness,
         ILogger<InsightBusiness> logger,
-        ISensitivityLabelService sensitivityLabelService)
+        ISensitivityLabelService sensitivityLabelService,
+        IMessagePublisher messageBus)
     {
         _context = context;
         _insightServiceClient = insightServiceClient;
@@ -41,6 +45,7 @@ public class InsightBusiness : IInsightBusiness
         _provenanceBusiness = provenanceBusiness;
         _logger = logger;
         _sensitivityLabelService = sensitivityLabelService;
+        _messageBus = messageBus;
     }
 
     /// <summary>
@@ -108,6 +113,8 @@ public class InsightBusiness : IInsightBusiness
         };
 
         await _insightServiceClient.Upload(request);
+
+        await PublishInsightUploadRequest(request);
     }
 
     /// <summary>
@@ -156,6 +163,8 @@ public class InsightBusiness : IInsightBusiness
                         recordId, projectId);
             }, TaskContinuationOptions.None);
 
+        _ = PublishInsightUploadRequest(request);
+
         _ = _provenanceBusiness.CreateProvenanceRecord(recordId, "request-embedding", currentUserId, embeddingConfig.Id)
             .ContinueWith(t =>
             {
@@ -166,6 +175,24 @@ public class InsightBusiness : IInsightBusiness
                     _logger.LogWarning(
                         "Failed to create provenance record for embedding trigger on record {RecordId}", recordId);
             }, TaskContinuationOptions.None);
+    }
+
+    /// <summary>
+    ///     Publishes the <see cref="InsightUploadRequestDto"/> sent to Insight onto the message bus.
+    ///     Failures are logged rather than propagated so they never block embedding.
+    /// </summary>
+    /// <param name="request">The upload request that was sent to Insight.</param>
+    private async Task PublishInsightUploadRequest(InsightUploadRequestDto request)
+    {
+        try
+        {
+            await _messageBus.PublishAsync(request);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to publish insight upload request for {FileCount} file(s)",
+                request.FileInfo.Count);
+        }
     }
 
     /// <summary>
@@ -214,6 +241,15 @@ public class InsightBusiness : IInsightBusiness
     }
 
     /// <summary>
+    ///     Emits a message using the message bus that the file was deleted
+    /// </summary>
+    /// <param name="message">The delete message dto</param>
+    public async Task EmitFileDeletedMessage(FileDeletedMessage message)
+    {
+        await _messageBus.PublishAsync(message);
+    }
+
+    /// <summary>
     ///     Fetches the ingestion status of a previously queued document from Insight.
     ///     Maps to GET /ingestion_status/{recordId}.
     /// </summary>
@@ -223,6 +259,51 @@ public class InsightBusiness : IInsightBusiness
     public Task<InsightIngestionStatusResponseDto> FetchInsightIngestionStatus(long recordId)
     {
         return _insightServiceClient.GetIngestionStatus(recordId);
+    }
+
+    /// <summary>
+    ///     Applies an embedding-completed event published by Insight by marking the record as embedded.
+    ///     Safe to redeliver. Events missing an org/project, unknown records and org/project mismatches are
+    ///     logged and dropped rather than thrown, since throwing would make the bus retry a message that can
+    ///     never succeed.
+    /// </summary>
+    /// <param name="embeddingCompleted">The completed event. OrganizationId and ProjectId are required and must match the record.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task HandleEmbeddingCompleted(EmbeddingCompletedEvent embeddingCompleted, CancellationToken cancellationToken = default)
+    {
+        // TODO: push the completed status to everyone viewing this project over SignalR (see the hubs in
+        // deeplynx.helpers/Hubs) so open pages showing the record update without a refresh.
+
+        if (embeddingCompleted.OrganizationId is not { } organizationId || embeddingCompleted.ProjectId is not { } projectId)
+        {
+            _logger.LogWarning(
+                "Embedding completed event for job {JobId} record {RecordId} is missing OrganizationId/ProjectId; ignoring",
+                embeddingCompleted.JobId, embeddingCompleted.RecordId);
+            return;
+        }
+
+        var record = await _context.Records
+            .Where(r => r.Id == embeddingCompleted.RecordId
+                        && r.OrganizationId == organizationId
+                        && r.ProjectId == projectId)
+            .Select(r => new { r.Embedded })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (record is null)
+        {
+            _logger.LogWarning(
+                "Embedding completed event for job {JobId} has no record {RecordId} in org {OrganizationId} / project {ProjectId}; ignoring",
+                embeddingCompleted.JobId, embeddingCompleted.RecordId, organizationId, projectId);
+            return;
+        }
+
+        if (record.Embedded) return;
+
+        await _context.Records
+            .Where(r => r.Id == embeddingCompleted.RecordId
+                        && r.OrganizationId == organizationId
+                        && r.ProjectId == projectId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Embedded, true), cancellationToken);
     }
 
     /// <summary>

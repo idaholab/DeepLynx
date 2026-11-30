@@ -16,15 +16,16 @@ RUN npm ci
 # Copy the rest of the frontend source code
 COPY deeplynx.docs ./
 
-# Patch 2026-33671
+# Patch bundled picomatch (CVE-2026-112366)
+ARG PICOMATCH_VERSION=4.0.7
 RUN set -eux; \
     target="/usr/src/app/node_modules/next/dist/compiled/picomatch"; \
     test -d "$target"; \
     tmp="$(mktemp -d)" && cd "$tmp"; \
-    npm pack picomatch@4.0.4; \
+    npm pack picomatch@${PICOMATCH_VERSION}; \
     rm -rf "$target"/*; \
-    tar -xzf picomatch-4.0.4.tgz --strip-components=1 -C "$target"; \
-    test -f "$target/package.json" && grep -q '"version": "4.0.4"' "$target/package.json"; \
+    tar -xzf picomatch-${PICOMATCH_VERSION}.tgz --strip-components=1 -C "$target"; \
+    test -f "$target/package.json" && grep -q "\"version\": \"${PICOMATCH_VERSION}\"" "$target/package.json"; \
     cd / && rm -rf "$tmp"
 
 # Set build vars
@@ -59,7 +60,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm && rm -rf /usr/local/lib/node_modules
 # Update openssl
 RUN set -eux; \
     apk update; \
-    apk upgrade --no-cache openssl libcrypto3 libssl3; \
+    apk upgrade --no-cache openssl libcrypto3 libssl3 zlib; \
     rm -rf /var/cache/apk/*
 
 # User account

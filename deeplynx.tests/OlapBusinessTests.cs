@@ -7,6 +7,7 @@ using deeplynx.helpers;
 using deeplynx.helpers.BigData;
 using deeplynx.helpers.Hubs;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
@@ -91,7 +92,8 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
     private TagBusiness _tagBusiness = null!;
     private long _userId;
     private const string CsvHeaders = "timestamp,sensor_id,value,temperature,pressure";
-
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
+    
     // Static constructor runs before anything else, ensuring env var is set
     // before TimeseriesBusiness static field is initialized
     static OlapBusinessTests()
@@ -139,19 +141,20 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
 
         // Set up business layer dependencies
         _mockFileAzureBusiness = new Mock<IFileBusiness>();
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _mockFileAzureBusiness.Object, mockServiceProvider.Object);
         _notificationBusiness =
             new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _dataSourceBusiness = new DataSourceBusiness(Context, _edgeBusiness.Object, _recordBusiness,
             _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
         _eventBusiness = new EventBusiness(Context, _notificationBusiness, _mockBulkCopyUpsertExecutor);
 
-        _classBusiness = new ClassBusiness(Context, _recordBusiness, _mockRelationshipBusiness.Object, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
+        _classBusiness = new ClassBusiness(Context, _recordBusiness, _mockRelationshipBusiness.Object, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
 
         _userBusiness = new UserBusiness(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _recordBusiness = new RecordBusiness(
             Context,
             _eventBusiness,
@@ -183,6 +186,11 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
             _mockTimeseriesLogger.Object);
         _connectionString = _azuriteFixture.AzuriteConnectionString;
 
+        // DisposeAsync wipes every container after each test,
+        // and UploadFile no longer auto-creates a missing container, so the shared
+        // container tests rely on must be recreated here before each test.
+        await new BlobContainerClient(_connectionString, _containerName).CreateIfNotExistsAsync();
+        
         _fileBusiness = new FileBusiness(
             Context,
             _fileBusinessFactory.Object,
@@ -194,8 +202,7 @@ public class OlapBusinessTests : IntegrationTestBase, IClassFixture<OlapAzuriteF
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
-        );
+            protectProvider        );
     }
 
     public override async Task DisposeAsync()

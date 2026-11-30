@@ -46,6 +46,7 @@ public class ClassOrganizationController : ControllerBase
     /// <param name="projects">(Optional)An array of project IDs within the organization to filter by</param>
     /// <param name="hideArchived">Flag indicating whether to hide archived classes from the result (Default true)</param>
     /// <param name="paginatedRequestDto"> Pagination parameters</param>
+    /// <param name="includeProperties">Set false to omit each class's properties JSON (faster when only names are needed; default true)</param>
     /// <returns>Paginated list of class response DTOs</returns>
     [HttpGet(Name = "api_get_all_classes_organization")]
     [Badge("V2", BadgePosition.Before, "#72e6a1")]
@@ -54,18 +55,41 @@ public class ClassOrganizationController : ControllerBase
         long organizationId,
         [FromQuery] long[]? projects,
         [FromQuery] bool hideArchived = true,
-        [FromQuery] PaginatedRequestDto? paginatedRequestDto = null)
+        [FromQuery] PaginatedRequestDto? paginatedRequestDto = null,
+        [FromQuery] bool includeProperties = true)
     {
         paginatedRequestDto ??= new PaginatedRequestDto();
         var currentUserId = UserContextStorage.UserId;
         var isSysAdmin = UserContextStorage.IsSysAdmin;
         var isOrgAdmin = UserContextStorage.IsOrgAdmin;
         var classes = await _classBusiness.GetAllClassesPaginated(
-            currentUserId, organizationId, projects, paginatedRequestDto, hideArchived, isSysAdmin, isOrgAdmin);
+            currentUserId, organizationId, projects, paginatedRequestDto, hideArchived, isSysAdmin, isOrgAdmin,
+            includeProperties);
         return Ok(classes);
     }
 
 
+
+    /// <summary>
+    ///     Get Class Names
+    /// </summary>
+    /// <param name="organizationId">The ID of the organization to which the classes belong</param>
+    /// <param name="projects">(Optional)An array of project IDs within the organization to filter by</param>
+    /// <param name="hideArchived">Flag indicating whether to hide archived classes from the result (Default true)</param>
+    /// <returns>The distinct class names, alphabetically. Much smaller than the full class list.</returns>
+    [HttpGet("names", Name = "api_get_class_names_organization")]
+    [Badge("V2", BadgePosition.Before, "#72e6a1")]
+    [Auth("read", "class")]
+    public async Task<ActionResult<List<string>>> GetClassNames(
+        long organizationId,
+        [FromQuery] long[]? projects,
+        [FromQuery] bool hideArchived = true)
+    {
+        var names = await _classBusiness.GetClassNames(
+            UserContextStorage.UserId, organizationId, projects, hideArchived,
+            UserContextStorage.IsSysAdmin, UserContextStorage.IsOrgAdmin);
+        return Ok(names);
+    }
 
     /// <summary>
     ///     Get a Class

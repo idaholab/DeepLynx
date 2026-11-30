@@ -153,6 +153,59 @@ public class TokenControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task DeleteServiceAccountApiKey_ReturnsBooleanAndForwardsContext()
+    {
+        _mockTokenBusiness
+            .Setup(business => business.DeleteServiceAccountApiKey(
+                UserId,
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey))
+            .ReturnsAsync(true);
+
+        var result = await _controller.DeleteServiceAccountApiKey(
+            OrganizationId,
+            ProjectId,
+            ServiceAccountId,
+            ApiKey);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(true, ok.Value);
+        _mockTokenBusiness.Verify(
+            business => business.DeleteServiceAccountApiKey(
+                UserId,
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteServiceAccountApiKey_DoesNotConvertBusinessExceptionToLegacyResponse()
+    {
+        var expected = new KeyNotFoundException("missing key");
+        _mockTokenBusiness
+            .Setup(business => business.DeleteServiceAccountApiKey(
+                UserId,
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey))
+            .ThrowsAsync(expected);
+
+        var actual = await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _controller.DeleteServiceAccountApiKey(
+                OrganizationId,
+                ProjectId,
+                ServiceAccountId,
+                ApiKey));
+
+        Assert.Same(expected, actual);
+    }
+
+    [Fact]
     public async Task GetAllUserKeys_ReturnsKeysAndUsesCurrentUser()
     {
         var expected = new PaginatedResponse<string>
@@ -248,6 +301,129 @@ public class TokenControllerTests : IDisposable
         _mockTokenBusiness.Verify(
             business => business.GetAllUserKeysPaginated(
                 UserId, It.Is<PaginatedRequestDto>(p => p.PageNumber == 4 && p.PageSize == 50)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllServiceAccountKeys_ReturnsKeysAndForwardsContext()
+    {
+        var expected = new PaginatedResponse<string>
+        {
+            Items = new List<string> { "key-one", "key-two" },
+            PageNumber = 1,
+            PageSize = 25,
+            TotalCount = 2
+        };
+
+        _mockTokenBusiness
+            .Setup(business => business.GetAllServiceAccountKeysPaginated(
+                OrganizationId, ProjectId, ServiceAccountId, It.IsAny<PaginatedRequestDto>()))
+            .ReturnsAsync(expected);
+
+        var result = (await _controller.GetAllServiceAccountKeys(OrganizationId, ProjectId, ServiceAccountId)).Result;
+
+        AssertOkObject(result, expected);
+        _mockTokenBusiness.Verify(
+            business => business.GetAllServiceAccountKeysPaginated(
+                OrganizationId, ProjectId, ServiceAccountId, It.IsAny<PaginatedRequestDto>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllServiceAccountKeys_Returns200_WithEmptyList()
+    {
+        _mockTokenBusiness
+            .Setup(business => business.GetAllServiceAccountKeysPaginated(
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<PaginatedRequestDto>()))
+            .ReturnsAsync(new PaginatedResponse<string>
+            {
+                Items = [],
+                PageNumber = 1,
+                PageSize = 25,
+                TotalCount = 0
+            });
+
+        var result = (await _controller.GetAllServiceAccountKeys(OrganizationId, ProjectId, ServiceAccountId)).Result as OkObjectResult;
+
+        Assert.NotNull(result);
+        Assert.Equal(200, result.StatusCode);
+        Assert.IsAssignableFrom<PaginatedResponse<string>>(result.Value);
+    }
+
+    [Fact]
+    public async Task GetAllServiceAccountKeys_ThrowsException_WhenBusinessThrows()
+    {
+        _mockTokenBusiness
+            .Setup(business => business.GetAllServiceAccountKeysPaginated(
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<PaginatedRequestDto>()))
+            .ThrowsAsync(new Exception("db error"));
+
+        await Assert.ThrowsAsync<Exception>(
+            () => _controller.GetAllServiceAccountKeys(OrganizationId, ProjectId, ServiceAccountId));
+    }
+
+    [Fact]
+    public async Task GetAllServiceAccountKeys_DoesNotConvertBusinessExceptionToLegacyResponse()
+    {
+        var expected = new KeyNotFoundException("Service account not found.");
+        _mockTokenBusiness
+            .Setup(business => business.GetAllServiceAccountKeysPaginated(
+                OrganizationId, ProjectId, ServiceAccountId, It.IsAny<PaginatedRequestDto>()))
+            .ThrowsAsync(expected);
+
+        var actual = await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _controller.GetAllServiceAccountKeys(OrganizationId, ProjectId, ServiceAccountId));
+
+        Assert.Same(expected, actual);
+    }
+
+    [Fact]
+    public async Task GetAllServiceAccountKeys_DefaultsPaginatedRequestDto_WhenNotProvided()
+    {
+        _mockTokenBusiness
+            .Setup(business => business.GetAllServiceAccountKeysPaginated(
+                OrganizationId, ProjectId, ServiceAccountId,
+                It.Is<PaginatedRequestDto>(p => p.PageNumber == 1 && p.PageSize == 25)))
+            .ReturnsAsync(new PaginatedResponse<string>
+            {
+                Items = [],
+                PageNumber = 1,
+                PageSize = 25,
+                TotalCount = 0
+            });
+
+        await _controller.GetAllServiceAccountKeys(OrganizationId, ProjectId, ServiceAccountId);
+
+        _mockTokenBusiness.Verify(
+            business => business.GetAllServiceAccountKeysPaginated(
+                OrganizationId, ProjectId, ServiceAccountId,
+                It.Is<PaginatedRequestDto>(p => p.PageNumber == 1 && p.PageSize == 25)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllServiceAccountKeys_PassesProvidedPaginatedRequestDto_WhenGiven()
+    {
+        var pagination = new PaginatedRequestDto { PageNumber = 4, PageSize = 50 };
+
+        _mockTokenBusiness
+            .Setup(business => business.GetAllServiceAccountKeysPaginated(
+                OrganizationId, ProjectId, ServiceAccountId,
+                It.Is<PaginatedRequestDto>(p => p.PageNumber == 4 && p.PageSize == 50)))
+            .ReturnsAsync(new PaginatedResponse<string>
+            {
+                Items = [],
+                PageNumber = 4,
+                PageSize = 50,
+                TotalCount = 0
+            });
+
+        await _controller.GetAllServiceAccountKeys(OrganizationId, ProjectId, ServiceAccountId, pagination);
+
+        _mockTokenBusiness.Verify(
+            business => business.GetAllServiceAccountKeysPaginated(
+                OrganizationId, ProjectId, ServiceAccountId,
+                It.Is<PaginatedRequestDto>(p => p.PageNumber == 4 && p.PageSize == 50)),
             Times.Once);
     }
 
@@ -352,6 +528,7 @@ public class TokenControllerTests : IDisposable
         { nameof(TokenController.GenerateServiceAccountApiKey) },
         { nameof(TokenController.GenerateTestAccountApiKey) },
         { nameof(TokenController.DeleteApiKey) },
+        { nameof(TokenController.DeleteServiceAccountApiKey) },
         { nameof(TokenController.GetAllUserKeys) },
         { nameof(TokenController.RevokeAllUserTokens) }
     };

@@ -1,0 +1,152 @@
+"use client";
+
+import { useLanguage } from "@/core/providers/Language";
+import { useMemo } from "react";
+import RecordHistoryDifferenceTable from "./RecordHistoryDifferenceTable";
+import { CompareMode, FlatDifferenceRow, compareFieldKeys, prettifySegment } from "./RecordHistoryDifferenceUtils";
+
+interface ClassInfo {
+  name: string;
+  isArchived: boolean;
+}
+
+const COMPARE_MODE: CompareMode = "manual" as CompareMode;
+
+function EntityFieldsCard({
+  title,
+  fields,
+  placeholder,
+  selectionPrompt,
+}: {
+  title: string;
+  fields: Record<string, string> | null;
+  placeholder: string;
+  selectionPrompt: string;
+}) {
+  const entries = useMemo(
+    () => (fields ? Object.entries(fields).sort((a, b) => compareFieldKeys(a[0], b[0])) : []),
+    [fields],
+  );
+
+  const emptyMessage = fields === null ? selectionPrompt : placeholder;
+
+  return (
+    <div className="card border border-base-300/50 bg-base-100 shadow-sm">
+      <div className="card-body p-3">
+        <h4 className="card-title text-sm">{title}</h4>
+        {entries.length === 0 ? (
+          <p className="text-sm opacity-70">{emptyMessage}</p>
+        ) : (
+          <dl className="text-sm space-y-1">
+            {entries.map(([key, value]) => (
+              <div key={key} className="flex justify-between gap-3">
+                <dt className="opacity-70 shrink-0">{prettifySegment(key)}</dt>
+                <dd className="text-right break-all">{value || placeholder}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface Props {
+  primaryIndex: number | null;
+  comparisonIndex: number | null;
+  selectedMap: Record<string, string>;
+  comparisonMap: Record<string, string>;
+  showOnlyChanges: boolean;
+  setShowOnlyChanges: (checked: boolean) => void;
+  isUiPending: boolean;
+  visibleRows: FlatDifferenceRow[];
+  expandedRows: Set<string>;
+  toggleExpand: (id: string) => void;
+  hasMoreRows: boolean;
+  onLoadMore: () => void;
+  totalRowCount: number;
+  classInfoMap: Record<number, ClassInfo>;
+  isLoadingClasses: boolean;
+  isLoadingSnapshot: boolean;
+  isLoadingComparisonSnapshot: boolean;
+  placeholderValue: string;
+}
+
+export default function RecordHistorySnapshotComparison({
+  primaryIndex,
+  comparisonIndex,
+  selectedMap,
+  comparisonMap,
+  showOnlyChanges,
+  setShowOnlyChanges,
+  isUiPending,
+  visibleRows,
+  expandedRows,
+  toggleExpand,
+  hasMoreRows,
+  onLoadMore,
+  totalRowCount,
+  classInfoMap,
+  isLoadingClasses,
+  isLoadingSnapshot,
+  isLoadingComparisonSnapshot,
+  placeholderValue,
+}: Props) {
+  const { t } = useLanguage();
+
+  const isComparisonSelected = comparisonIndex !== null;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <EntityFieldsCard
+          title={t.translations.RECORD_HISTORY_SELECTED_SNAPSHOT}
+          fields={primaryIndex !== null ? selectedMap : null}
+          placeholder={placeholderValue}
+          selectionPrompt={t.translations.RECORD_HISTORY_SELECT_RECORD_PROMPT}
+        />
+        <EntityFieldsCard
+          title={t.translations.RECORD_HISTORY_COMPARISON_SNAPSHOT}
+          fields={isComparisonSelected ? comparisonMap : null}
+          placeholder={placeholderValue}
+          selectionPrompt={t.translations.RECORD_HISTORY_SELECT_COMPARISON_PROMPT}
+        />
+      </div>
+
+      {!isComparisonSelected ? (
+        <div className="card border border-base-300/50 bg-base-100 shadow-sm">
+          <div className="card-body">
+            <p className="text-sm opacity-70">{t.translations.RECORD_HISTORY_SELECT_COMPARISON_FOR_DIFF_PROMPT}</p>
+          </div>
+        </div>
+      ) : isLoadingClasses ? (
+        <div className="card border border-base-300/50 bg-base-100 shadow-sm">
+          <div className="card-body">
+            <div className="flex items-center gap-3">
+              <span className="loading loading-spinner loading-sm" />
+              <p className="text-sm opacity-70">{t.translations.LOADING}</p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <RecordHistoryDifferenceTable
+          compareMode={COMPARE_MODE}
+          showOnlyChanges={showOnlyChanges}
+          isUiPending={isUiPending}
+          isLoadingSnapshot={isLoadingSnapshot}
+          isLoadingComparisonSnapshot={isLoadingComparisonSnapshot}
+          visibleRows={visibleRows}
+          expandedRows={expandedRows}
+          placeholderValue={placeholderValue}
+          hasMoreRows={hasMoreRows}
+          visibleRowCount={visibleRows.length}
+          totalRowCount={totalRowCount}
+          onShowOnlyChangesChange={setShowOnlyChanges}
+          onToggleExpand={toggleExpand}
+          onLoadMore={onLoadMore}
+          classInfoMap={classInfoMap}
+        />
+      )}
+    </div>
+  );
+}

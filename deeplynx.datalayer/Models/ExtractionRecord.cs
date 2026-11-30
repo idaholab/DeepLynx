@@ -19,6 +19,9 @@ public class ExtractionRecord
     [Column("name")]
     public string Name { get; set; } = null!;
 
+    [Column("description")]
+    public string? Description { get; set; }
+
     [Column("attributes", TypeName = "jsonb")]
     public string? Attributes { get; set; }
 
@@ -67,6 +70,9 @@ public class ExtractionRecord
 
     [Column("source_record_id")]
     public long? SourceRecordId { get; set; }
+    
+    [Column("label_ids", TypeName = "jsonb")]
+    public string? LabelIds { get; set; }
 
     public virtual ExtractionClass? ExtractionClass { get; set; }
     public virtual ICollection<ExtractionEdge> OriginEdges { get; set; } = [];

@@ -2,6 +2,7 @@ using deeplynx.api.Controllers.V2;
 using deeplynx.helpers.Context;
 using deeplynx.interfaces;
 using deeplynx.models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -81,7 +82,7 @@ public class RecordControllerTests : IDisposable
             TotalCount = 2
         };
         _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
-                         UserId, OrgId, ProjectId, null, true, null, It.IsAny<PaginatedRequestDto>(), false, false, false, false))
+                         UserId, OrgId, ProjectId, null, true, null, It.IsAny<PaginatedRequestDto>(), false, false, false, false, 64L * 1024 * 1024))
                      .ReturnsAsync(expected);
 
         var result = (await _controller.GetAllRecords(OrgId, ProjectId, null, null, true)).Result as OkObjectResult;
@@ -102,7 +103,7 @@ public class RecordControllerTests : IDisposable
         _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
                          It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(),
                          It.IsAny<long?>(), It.IsAny<bool>(), It.IsAny<string?>(), It.IsAny<PaginatedRequestDto>(),
-                         It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                         It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<long?>()))
                      .ReturnsAsync(new PaginatedResponse<RecordResponseDto>
                      {
                          Items = [],
@@ -124,7 +125,7 @@ public class RecordControllerTests : IDisposable
         _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
                          It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(),
                          It.IsAny<long?>(), It.IsAny<bool>(), It.IsAny<string?>(), It.IsAny<PaginatedRequestDto>(),
-                         It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                         It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<long?>()))
                      .ThrowsAsync(new Exception("db error"));
 
         await Assert.ThrowsAsync<Exception>(() => _controller.GetAllRecords(OrgId, ProjectId, null, null, true));
@@ -135,7 +136,7 @@ public class RecordControllerTests : IDisposable
     {
         UserContextStorage.IsSysAdmin = true;
         _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
-                         UserId, OrgId, ProjectId, DataSourceId, false, "pdf", It.IsAny<PaginatedRequestDto>(), true, false, false, false))
+                         UserId, OrgId, ProjectId, DataSourceId, false, "pdf", It.IsAny<PaginatedRequestDto>(), true, false, false, false, 64L * 1024 * 1024))
                      .ReturnsAsync(new PaginatedResponse<RecordResponseDto>
                      {
                          Items = [],
@@ -147,7 +148,7 @@ public class RecordControllerTests : IDisposable
         await _controller.GetAllRecords(OrgId, ProjectId, DataSourceId, "pdf", hideArchived: false);
 
         _mockBusiness.Verify(b => b.GetAllRecordsPaginated(
-            UserId, OrgId, ProjectId, DataSourceId, false, "pdf", It.IsAny<PaginatedRequestDto>(), true, false, false, false), Times.Once);
+            UserId, OrgId, ProjectId, DataSourceId, false, "pdf", It.IsAny<PaginatedRequestDto>(), true, false, false, false, 64L * 1024 * 1024), Times.Once);
     }
 
     [Fact]
@@ -156,7 +157,7 @@ public class RecordControllerTests : IDisposable
         _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
                          UserId, OrgId, ProjectId, null, true, null,
                          It.Is<PaginatedRequestDto>(p => p.PageNumber == 1 && p.PageSize == 25),
-                         false, false, false, false))
+                         false, false, false, false, 64L * 1024 * 1024))
                      .ReturnsAsync(new PaginatedResponse<RecordResponseDto>
                      {
                          Items = [],
@@ -170,7 +171,58 @@ public class RecordControllerTests : IDisposable
         _mockBusiness.Verify(b => b.GetAllRecordsPaginated(
             UserId, OrgId, ProjectId, null, true, null,
             It.Is<PaginatedRequestDto>(p => p.PageNumber == 1 && p.PageSize == 25),
-            false, false, false, false), Times.Once);
+            false, false, false, false, 64L * 1024 * 1024), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllRecords_WhenPropertiesTruncated_SetsHeaderAndCarriesMessageAndFlag()
+    {
+        _controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+        _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
+                         It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<bool>(),
+                         It.IsAny<string?>(), It.IsAny<PaginatedRequestDto>(), It.IsAny<bool>(), It.IsAny<bool>(),
+                         It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<long?>()))
+                     .ReturnsAsync(new PaginatedResponse<RecordResponseDto>
+                     {
+                         Items = [new RecordResponseDto { Id = 1, PropertiesTruncated = true, Properties = "{}" }],
+                         PageNumber = 1,
+                         PageSize = 25,
+                         TotalCount = 1,
+                         Message = "1 of 1 records had their properties truncated"
+                     });
+
+        var result = await _controller.GetAllRecords(OrgId, ProjectId);
+
+        var page = Assert.IsType<PaginatedResponse<RecordResponseDtoV2>>(
+            Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.Equal("true", _controller.Response.Headers["X-Properties-Truncated"].ToString());
+        Assert.Equal("1 of 1 records had their properties truncated", page.Message);
+        Assert.True(page.Items.Single().PropertiesTruncated);
+    }
+
+    [Fact]
+    public async Task GetAllRecords_WhenNothingTruncated_OmitsHeaderAndMessage()
+    {
+        _controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+        _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
+                         It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<bool>(),
+                         It.IsAny<string?>(), It.IsAny<PaginatedRequestDto>(), It.IsAny<bool>(), It.IsAny<bool>(),
+                         It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<long?>()))
+                     .ReturnsAsync(new PaginatedResponse<RecordResponseDto>
+                     {
+                         Items = [new RecordResponseDto { Id = 1, Properties = "{}" }],
+                         PageNumber = 1,
+                         PageSize = 25,
+                         TotalCount = 1
+                     });
+
+        var result = await _controller.GetAllRecords(OrgId, ProjectId);
+
+        var page = Assert.IsType<PaginatedResponse<RecordResponseDtoV2>>(
+            Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.False(_controller.Response.Headers.ContainsKey("X-Properties-Truncated"));
+        Assert.Null(page.Message);
+        Assert.False(page.Items.Single().PropertiesTruncated);
     }
 
     [Fact]
@@ -181,7 +233,7 @@ public class RecordControllerTests : IDisposable
         _mockBusiness.Setup(b => b.GetAllRecordsPaginated(
                          UserId, OrgId, ProjectId, null, true, null,
                          It.Is<PaginatedRequestDto>(p => p.PageNumber == 3 && p.PageSize == 10),
-                         false, false, false, false))
+                         false, false, false, false, 64L * 1024 * 1024))
                      .ReturnsAsync(new PaginatedResponse<RecordResponseDto>
                      {
                          Items = [],
@@ -195,7 +247,7 @@ public class RecordControllerTests : IDisposable
         _mockBusiness.Verify(b => b.GetAllRecordsPaginated(
             UserId, OrgId, ProjectId, null, true, null,
             It.Is<PaginatedRequestDto>(p => p.PageNumber == 3 && p.PageSize == 10),
-            false, false, false, false), Times.Once);
+            false, false, false, false, 64L * 1024 * 1024), Times.Once);
     }
 
     [Fact]

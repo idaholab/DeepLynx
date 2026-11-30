@@ -12,7 +12,7 @@ public static class InsightRecordHelper
     /// File types supported by Insight.
     /// </summary>
     private static readonly string[] SupportedFileTypes =
-        ["pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp"];
+        ["pdf", "txt", "html", "htm", "png", "jpg", "jpeg", "webp", "docx"];
 
     /// <summary>
     /// Filters records supported for use with Insight.

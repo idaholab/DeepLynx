@@ -18,13 +18,16 @@ public partial class LatticeExtractionBusiness : ILatticeExtractionBusiness
             .Select(g =>
             {
                 var first = g.First();
+                var description = g.Select(c => c.Description)
+                    .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)) ?? first.Description;
                 return new DedupedRecord(
                     first.Class.Trim(),
                     first.ClassType.Trim(),
                     g.Average(c => c.Confidence == 0 ? DefaultConfidence : c.Confidence),
                     MergeAttributes(g.Select(c => c.Attributes)),
                     g.Count(),
-                    first.RecordId);
+                    first.RecordId,
+                    description?.Trim());
             })
             .ToList();
 
