@@ -2247,4 +2247,148 @@ public class EdgeBusinessTests : IntegrationTestBase
         await Context.SaveChangesAsync();
     }
     #endregion
+    #region GetAllEdgesPaginated Sensitivity Label Tests
+
+    private async Task<(long viewerId, SensitivityLabel label)> SeedLabeledScenarioAsync()
+    {
+        var viewer = new User
+        {
+            Name = "Viewer",
+            Email = "viewer@example.com",
+            Password = "test_password",
+            IsArchived = false
+        };
+        Context.Users.Add(viewer);
+
+        var label = new SensitivityLabel
+        {
+            Name = "Restricted",
+            OrganizationId = oid,
+            ProjectId = pid,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+        Context.SensitivityLabels.Add(label);
+        await Context.SaveChangesAsync();
+
+        _mockPermissionService
+            .Setup(p => p.PermissionInProject(viewer.Id, pid, "read", "edge"))
+            .ReturnsAsync(true);
+
+        return (viewer.Id, label);
+    }
+
+    private Edge NewEdge(long originId, long destinationId)
+    {
+        return new Edge
+        {
+            OriginId = originId,
+            DestinationId = destinationId,
+            RelationshipId = relationshipId,
+            ProjectId = pid,
+            DataSourceId = dsid,
+            OrganizationId = oid,
+            IsArchived = false,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            LastUpdatedBy = uid1
+        };
+    }
+
+    private async Task LabelRecordAsync(long recordId, SensitivityLabel label)
+    {
+        var record = await Context.Records.Include(r => r.Labels).FirstAsync(r => r.Id == recordId);
+        record.Labels.Add(label);
+        await Context.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GetAllEdgesPaginated_DestinationLabeledAndUnauthorized_ExcludesEdge()
+    {
+        var (viewerId, label) = await SeedLabeledScenarioAsync();
+        var visible = NewEdge(originRecordId, destinationRecordId);
+        var hidden = NewEdge(originRecordId, destinationRecordId2);
+        Context.Edges.AddRange(visible, hidden);
+        await Context.SaveChangesAsync();
+        await LabelRecordAsync(destinationRecordId2, label);
+
+        var result = await _edgeBusiness.GetAllEdgesPaginated(viewerId, oid, pid, DefaultPagination());
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Single(result.Items);
+        Assert.Equal(visible.Id, result.Items[0].Id);
+    }
+
+    [Fact]
+    public async Task GetAllEdgesPaginated_OriginLabeledAndUnauthorized_ExcludesEdge()
+    {
+        var (viewerId, label) = await SeedLabeledScenarioAsync();
+        var visible = NewEdge(originRecordId, destinationRecordId);
+        var hidden = NewEdge(originRecordId2, destinationRecordId3);
+        Context.Edges.AddRange(visible, hidden);
+        await Context.SaveChangesAsync();
+        await LabelRecordAsync(originRecordId2, label);
+
+        var result = await _edgeBusiness.GetAllEdgesPaginated(viewerId, oid, pid, DefaultPagination());
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.DoesNotContain(result.Items, e => e.Id == hidden.Id);
+    }
+
+    [Fact]
+    public async Task GetAllEdgesPaginated_LabelGranted_IncludesEdge()
+    {
+        var (viewerId, label) = await SeedLabeledScenarioAsync();
+        var edge = NewEdge(originRecordId, destinationRecordId2);
+        Context.Edges.Add(edge);
+        await Context.SaveChangesAsync();
+        await LabelRecordAsync(destinationRecordId2, label);
+
+        var readAction = await Context.SensitivityLabelPermissionActions.FirstAsync(a => a.Name == "read record");
+        Context.SensitivityLabelGrants.Add(new SensitivityLabelGrant
+        {
+            UserId = viewerId,
+            LabelId = label.Id,
+            LabelPermissionId = readAction.Id,
+            GrantedBy = uid1,
+            GrantedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        });
+        await Context.SaveChangesAsync();
+
+        var result = await _edgeBusiness.GetAllEdgesPaginated(viewerId, oid, pid, DefaultPagination());
+
+        Assert.Contains(result.Items, e => e.Id == edge.Id);
+    }
+
+    [Fact]
+    public async Task GetAllEdgesPaginated_AdminSeesEdgesToLabeledRecords()
+    {
+        var (_, label) = await SeedLabeledScenarioAsync();
+        var edge = NewEdge(originRecordId, destinationRecordId2);
+        Context.Edges.Add(edge);
+        await Context.SaveChangesAsync();
+        await LabelRecordAsync(destinationRecordId2, label);
+
+        var result = await _edgeBusiness.GetAllEdgesPaginated(uid1, oid, pid, DefaultPagination(), null, true, true, false);
+
+        Assert.Contains(result.Items, e => e.Id == edge.Id);
+    }
+
+    [Fact]
+    public async Task GetAllEdgesPaginated_HiddenEdgesDoNotAffectPaginationOrTotalCount()
+    {
+        var (viewerId, label) = await SeedLabeledScenarioAsync();
+        var visible1 = NewEdge(originRecordId, destinationRecordId);
+        var hidden = NewEdge(originRecordId, destinationRecordId2);
+        var visible2 = NewEdge(originRecordId, destinationRecordId3);
+        Context.Edges.AddRange(visible1, hidden, visible2);
+        await Context.SaveChangesAsync();
+        await LabelRecordAsync(destinationRecordId2, label);
+
+        var page = await _edgeBusiness.GetAllEdgesPaginated(viewerId, oid, pid, DefaultPagination(1, 2));
+
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(2, page.Items.Count);
+        Assert.DoesNotContain(page.Items, e => e.Id == hidden.Id);
+    }
+
+    #endregion
 }
