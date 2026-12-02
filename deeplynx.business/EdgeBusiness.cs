@@ -78,14 +78,14 @@ public class EdgeBusiness : IEdgeBusiness
                     pm.Group!.Users.Any(u => u.Id == currentUserId)
                 ));
 
-        bool isAuthorized = isSysAdmin || isOrgAdmin || isUserProjectAdmin;
+        bool isAdmin = isSysAdmin || isOrgAdmin || isUserProjectAdmin;
 
-        if (!isAuthorized)
+        if (!isAdmin)
         {
-            isAuthorized = await _projectRolePermissionService.PermissionInProject(
+            var hasReadEdge = await _projectRolePermissionService.PermissionInProject(
                 currentUserId, projectId, "read", "edge");
 
-            if (!isAuthorized)
+            if (!hasReadEdge)
             {
                 return new PaginatedResponse<EdgeResponseDto>
                 {
@@ -102,6 +102,14 @@ public class EdgeBusiness : IEdgeBusiness
             .Include(e => e.Destination)
             .Where(e => e.OrganizationId == organizationId && e.ProjectId == projectId)
             .AsQueryable();
+
+        if (!isAdmin)
+        {
+            var userAuthorizedLabels = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
+                currentUserId, organizationId, projectId, "read record");
+
+            query = WhereEndpointsAuthorized(query, userAuthorizedLabels);
+        }
 
         if (dataSourceId.HasValue)
             query = query.Where(e => e.DataSourceId == dataSourceId.Value);
@@ -147,12 +155,7 @@ public class EdgeBusiness : IEdgeBusiness
             var userAuthorizedLabels = await _sensitivityLabelService.GetAuthorizedSensitivityLabels(
                 currentUserId, organizationId, projectId, "read record");
 
-            edgeQuery = edgeQuery
-                .Include(e => e.Origin).ThenInclude(r => r.Labels)
-                .Include(e => e.Destination).ThenInclude(r => r.Labels)
-                .Where(e =>
-                    (!e.Origin.Labels.Any() || e.Origin.Labels.All(l => userAuthorizedLabels.Contains(l.Id))) &&
-                    (!e.Destination.Labels.Any() || e.Destination.Labels.All(l => userAuthorizedLabels.Contains(l.Id))));
+            edgeQuery = WhereEndpointsAuthorized(edgeQuery, userAuthorizedLabels);
         }
 
         if (dataSourceId.HasValue)
@@ -681,6 +684,16 @@ public class EdgeBusiness : IEdgeBusiness
             ).ToListAsync();
 
         return classes;
+    }
+
+    /// <summary>
+    ///     Keeps only edges whose origin and destination records are unlabeled or carry only authorized labels.
+    /// </summary>
+    private static IQueryable<Edge> WhereEndpointsAuthorized(IQueryable<Edge> query, List<long> authorizedLabelIds)
+    {
+        return query.Where(e =>
+            (!e.Origin.Labels.Any() || e.Origin.Labels.All(l => authorizedLabelIds.Contains(l.Id))) &&
+            (!e.Destination.Labels.Any() || e.Destination.Labels.All(l => authorizedLabelIds.Contains(l.Id))));
     }
 
     private static EdgeResponseDto EdgeToResponse(Edge edge)
