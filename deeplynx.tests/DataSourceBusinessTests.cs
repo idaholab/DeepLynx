@@ -32,6 +32,7 @@ public class DataSourceBusinessTests : IntegrationTestBase
     public long did;
     public long did2;
     public long did3;
+    public long did4;
     private long oid;
     public long pid;
     public long pid2;
@@ -142,13 +143,27 @@ public class DataSourceBusinessTests : IntegrationTestBase
             LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified).AddMonths(-12),
             IsArchived = true
         };
-        Context.DataSources.Add(dataSource);
-        Context.DataSources.Add(dataSource2);
-        Context.DataSources.Add(dataSource3);
+        var dataSource4 = new DataSource
+        {
+            Name = "Customer CRM Database 4",
+            Description = "Primary customer relationship management database 43453434",
+            Abbreviation = "CRM_DB 434534534",
+            Type = "SQL Server",
+            BaseUri = "Server=crm-prod.company.com;Database=CustomerData;",
+            Config =
+                @"{""driver"":""sqlserver"",""host"":""crm-prod.company.com"",""port"":1433,""database"":""CustomerData"",""ssl_enabled"":true}",
+            OrganizationId = oid,
+            ProjectId = null,
+            LastUpdatedBy = testUser.Id,
+            LastUpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified).AddMonths(-12),
+            IsArchived = false
+        };
+        Context.DataSources.AddRange(dataSource, dataSource2, dataSource3, dataSource4);
         await Context.SaveChangesAsync();
         did = dataSource.Id;
         did2 = dataSource2.Id;
         did3 = dataSource3.Id;
+        did4 = dataSource4.Id;
 
         var projectMember = new ProjectMember
         {
@@ -532,7 +547,7 @@ public class DataSourceBusinessTests : IntegrationTestBase
         var dataSources = result.ToList();
 
         // Assert
-        Assert.Equal(2, dataSources.Count);
+        Assert.Equal(3, dataSources.Count);
         Assert.All(dataSources, ds => Assert.Equal(oid, ds.OrganizationId));
         Assert.All(dataSources, ds => Assert.False(ds.IsArchived));
         Assert.Contains(dataSources, ds => ds.Id == did);
@@ -553,7 +568,7 @@ public class DataSourceBusinessTests : IntegrationTestBase
         var dataSources = result.ToList();
 
         // Assert
-        Assert.Equal(2, dataSources.Count);
+        Assert.Equal(3, dataSources.Count);
         Assert.DoesNotContain(dataSources, ds => ds.Name == "Project 2 Data Source");
         Assert.All(dataSources, ds => Assert.Equal(oid, ds.OrganizationId));
     }
@@ -602,15 +617,14 @@ public class DataSourceBusinessTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task GetAllDataSources_NoProjectIds_ReturnsOnlyOrgLevel()
+    public async Task GetAllDataSources_NoProjectIds_ReturnsOrgLevelPlusProjectsUserIsMemberOf()
     {
         // Act - Request org-level data sources only (no projectIds)
         var result = await _dataSourceBusiness.GetAllDataSources(uid, oid, null);
 
-        // Assert - Should only return org-level data source (did2)
-        Assert.Single(result);
-        Assert.Equal(did2, result[0].Id);
-        Assert.Null(result[0].ProjectId);
+        // Assert - Should return org-level data source and data sources for projects users is a member of 
+        Assert.NotNull(result);
+        Assert.Equal(3, result.Count);
     }
 
     [Fact]
@@ -620,7 +634,7 @@ public class DataSourceBusinessTests : IntegrationTestBase
         var result = await _dataSourceBusiness.GetAllDataSources(uid, oid, [pid]);
 
         // Assert - Should return project-level (did) and org-level (did2)
-        Assert.Equal(2, result.Count);
+        Assert.Equal(3, result.Count);
         var ids = result.Select(d => d.Id).ToList();
         Assert.Contains(did, ids);
         Assert.Contains(did2, ids);

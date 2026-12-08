@@ -657,6 +657,12 @@ public class RecordCollectionBusiness : IRecordCollectionBusiness
     {
         ValidationHelper.ValidateModel(dto);
 
+        if (dto.Name != null && string.IsNullOrWhiteSpace(dto.Name))
+            throw new ArgumentException("Name cannot be empty.");
+
+        if (dto.Description != null && string.IsNullOrWhiteSpace(dto.Description))
+            throw new ArgumentException("Description cannot be empty.");
+
         var query = _context.RecordCollections
             .Where(c => c.Id == recordCollectionId && c.OrganizationId == organizationId && c.ProjectId == projectId && !c.IsArchived);
 

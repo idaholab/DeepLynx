@@ -63,6 +63,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                         .HasColumnType("bigint")
                         .HasColumnName("promoted_id");
 
+                    b.Property<string>("Properties")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("properties");
+
                     b.Property<bool>("Rejected")
                         .HasColumnType("boolean")
                         .HasColumnName("rejected");
@@ -139,6 +143,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                         .HasColumnType("bigint")
                         .HasColumnName("promoted_id");
 
+                    b.Property<string>("Properties")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("properties");
+
                     b.Property<bool>("Rejected")
                         .HasColumnType("boolean")
                         .HasColumnName("rejected");
@@ -197,6 +205,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                         .HasColumnType("bigint")
                         .HasColumnName("deeplynx_record_id");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
                     b.Property<double>("EmbeddingPlausibility")
                         .HasColumnType("double precision")
                         .HasColumnName("embedding_plausibility");
@@ -216,6 +228,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                     b.Property<int>("Frequency")
                         .HasColumnType("integer")
                         .HasColumnName("frequency");
+
+                    b.Property<string>("LabelIds")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("label_ids");
 
                     b.Property<double>("LlmScore")
                         .HasColumnType("double precision")
@@ -312,6 +328,10 @@ namespace deeplynx.datalayer.Migrations.Lattice
                     b.Property<long?>("PromotedId")
                         .HasColumnType("bigint")
                         .HasColumnName("promoted_id");
+
+                    b.Property<string>("Properties")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("properties");
 
                     b.Property<bool>("Rejected")
                         .HasColumnType("boolean")

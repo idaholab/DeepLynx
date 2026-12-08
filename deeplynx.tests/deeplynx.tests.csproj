@@ -18,7 +18,7 @@
         <PackageReference Include="FluentAssertions" Version="8.8.0" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication" Version="2.3.9" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.Cookies" Version="2.3.9" />
-        <PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.4" />
+        <PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.5" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.2" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.2" />
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.2" />
@@ -29,8 +29,12 @@
         <PackageReference Include="Pgvector" Version="0.3.2" />
         <PackageReference Include="Testcontainers" Version="4.14.0" />
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.14.0" />
+        <PackageReference Include="Testcontainers.RabbitMq" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Redis" Version="4.14.0" />
         <PackageReference Include="Testcontainers.Azurite" Version="4.14.0" />
+        <PackageReference Include="Testcontainers.OpenSearch" Version="4.14.0" />
+        <PackageReference Include="AWSSDK.EventBridge" Version="3.7.401.42" />
+        <PackageReference Include="AWSSDK.SQS" Version="3.7.400.58" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
         <PackageReference Include="xunit" Version="2.9.3" />
         <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
@@ -58,6 +62,7 @@
 
     <ItemGroup>
       <None Update="ExceptionHandlers\Snapshots\*.json" CopyToOutputDirectory="PreserveNewest" />
+      <None Update="Search\Relevance\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

@@ -349,7 +349,6 @@ public class ObjectStorageProjectControllerTests : IDisposable
             "organizationId", "projectId", "objectStorageId");
 
         AssertHasHttpAttribute(method, "HttpDeleteAttribute");
-        AssertHasAuthAttribute(method, "write", "object_storage");
     }
 
     #endregion

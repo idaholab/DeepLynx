@@ -15,4 +15,5 @@ public class OrganizationResponseDto
     public bool? CreateContainerPerProject { get; set; } = false;
     public bool? DisableFileTransfer { get; set; } = false;
     public long DefaultObjectStorageId { get; set; }
+    public bool? IsOrgAdmin { get; set; }
 }

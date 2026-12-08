@@ -1,10 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
 using deeplynx.models;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -15,6 +13,7 @@ public class SensitivityLabelBusiness : ISensitivityLabelBusiness
     private readonly DeeplynxContext _context;
     private readonly IEventBusiness _eventBusiness;
     private readonly IUserBusiness _userBusiness;
+    private readonly ISensitivityLabelGrantBusiness _labelGrantBusiness;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SensitivityLabelBusiness" /> class.
@@ -22,11 +21,12 @@ public class SensitivityLabelBusiness : ISensitivityLabelBusiness
     /// <param name="context">The database context to be used for sensitivity label operations</param>
     /// <param name="eventBusiness">Used for logging events during CRUD operations</param>
     /// <param name="userBusiness">Used to get the user's current Admin info</param>
-    public SensitivityLabelBusiness(DeeplynxContext context, IEventBusiness eventBusiness,IUserBusiness userBusiness)
+    public SensitivityLabelBusiness(DeeplynxContext context, IEventBusiness eventBusiness,IUserBusiness userBusiness, ISensitivityLabelGrantBusiness labelGrantBusiness)
     {
         _context = context;
         _eventBusiness = eventBusiness;
         _userBusiness = userBusiness;
+        _labelGrantBusiness = labelGrantBusiness;
     }
 
      /// <summary>
@@ -184,6 +184,23 @@ public class SensitivityLabelBusiness : ISensitivityLabelBusiness
             };
 
             await _eventBusiness.CreateEvent(currentUserId, organizationId, label.ProjectId, eventLog);
+            
+            // Sys and org admins can access every label by role, and may not be project members,
+            // so granting them access would fail. Skip the grant for them.
+            var creator = await _userBusiness.GetUserAdminInfo(currentUserId, organizationId);
+            if (creator.IsSysAdmin != true && creator.IsOrgAdmin != true)
+            {
+                //Grant user creating the label all available label actions
+                var permIds = new GrantLabelAccessDto
+                {
+                    UserIds = [currentUserId],
+                    LabelPermissionIds = await _context.SensitivityLabelPermissionActions
+                        .Select(x => x.Id)
+                        .ToArrayAsync()
+                };
+
+                await _labelGrantBusiness.SetAccessForLabel(currentUserId, label.Id, organizationId, projectId, permIds);
+            }
 
             return new SensitivityLabelResponseDto
             {

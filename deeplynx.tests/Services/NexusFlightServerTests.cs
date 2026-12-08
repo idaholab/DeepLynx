@@ -29,6 +29,7 @@ public class NexusFlightServerTests : IntegrationTestBase
     private SensitivityLabelService _sensitivityLabelService = null!;
     private UserBusiness _userBusiness = null!;
     private TagBusiness _tagBusiness = null!;
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!;
 
     public NexusFlightServerTests(TestSuiteFixture fixture) : base(fixture)
     {
@@ -37,7 +38,7 @@ public class NexusFlightServerTests : IntegrationTestBase
         _tagBusiness = new TagBusiness(Context, _eventBusiness, Mock.Of<IProjectRolePermissionService>(),
             Mock.Of<IAdminService>());
         _sensitivityLabelService = new SensitivityLabelService(Context);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
         _recordBusiness = new RecordBusiness(Context, _eventBusiness, _mockBulkCopyUpsertExecutor, _tagBusiness,
             _sensitivityLabelBusiness, _sensitivityLabelService, Mock.Of<IProvenanceBusiness>(),
             Mock.Of<ILogger<RecordBusiness>>(), Mock.Of<IObjectStorageBusiness>(), Mock.Of<IFileBusinessFactory>());

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace deeplynx.models;
 
@@ -58,6 +59,9 @@ public class RecordResponseDto
 
     [Column("embedded")] public bool Embedded { get; set; }
 
+    /// <summary>True when <see cref="Properties"/> was replaced by a placeholder. Not serialized on V1.</summary>
+    [JsonIgnore] [NotMapped] public bool PropertiesTruncated { get; set; }
+
     // V1 is a frozen contract, so we bridge to V2 here (renaming Labels to SensitivityLabels) instead of renaming in place.
     public RecordResponseDtoV2 ToV2()
     {
@@ -83,7 +87,8 @@ public class RecordResponseDto
             FileContentHash = FileContentHash,
             Tags = Tags,
             SensitivityLabels = Labels,
-            Embedded = Embedded
+            Embedded = Embedded,
+            PropertiesTruncated = PropertiesTruncated
         };
     }
 }
@@ -131,4 +136,10 @@ public class RecordResponseDtoV2
     [NotMapped] public ICollection<RecordLabelDto> SensitivityLabels { get; set; } = new List<RecordLabelDto>();
 
     [Column("embedded")] public bool Embedded { get; set; }
+
+    /// <summary>
+    ///     True when <see cref="Properties"/> was replaced by {"_truncated":true,"_originalSizeBytes":N}
+    ///     because the page exceeded the size limit.
+    /// </summary>
+    public bool PropertiesTruncated { get; set; }
 }

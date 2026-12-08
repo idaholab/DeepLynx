@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Moq;
 
 namespace deeplynx.tests.Middleware
@@ -211,6 +213,71 @@ namespace deeplynx.tests.Middleware
 
             // Cleanup
             Environment.SetEnvironmentVariable("DISABLE_BACKEND_AUTHENTICATION", null);
+        }
+
+        #endregion
+
+        #region RS256 issuer routing
+
+        private const string TEST_OKTA_ISSUER = "https://okta.test/oauth2/default";
+
+        [Theory]
+        [InlineData("https://evil.example/login.microsoftonline.com/x")]
+        [InlineData("https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/v2.0")]
+        [InlineData("https://login.microsoftonline.us/72f988bf-86f1-41af-91ab-2d7cd011db47/v2.0")]
+        [InlineData("https://okta.test/oauth2/default.evil.example")]
+        [InlineData(null)]
+        public async Task RS256_RejectsUntrustedIssuer(string? issuer)
+        {
+            // Arrange
+            Environment.SetEnvironmentVariable("DISABLE_BACKEND_AUTHENTICATION", "false");
+            Environment.SetEnvironmentVariable("JWT_ISSUER", TEST_OKTA_ISSUER);
+            try
+            {
+                var context = CreateHttpContext(GenerateRs256Token(issuer));
+                var middleware = await CreateAndInitializeMiddleware(context);
+
+                // Act
+                var result = await middleware.AuthenticateAsync();
+
+                // Assert - this message is only returned before any metadata fetch
+                Assert.False(result.Succeeded);
+                Assert.Equal("Unsupported token issuer", result.Failure?.Message);
+            }
+            finally
+            {
+                // Cleanup
+                Environment.SetEnvironmentVariable("DISABLE_BACKEND_AUTHENTICATION", null);
+                Environment.SetEnvironmentVariable("JWT_ISSUER", null);
+            }
+        }
+
+        [Fact]
+        public async Task RS256_DoesNotProvisionUser_WhenRejected()
+        {
+            // Arrange
+            const string attackerEmail = "new-attacker@evil.example";
+            Environment.SetEnvironmentVariable("DISABLE_BACKEND_AUTHENTICATION", "false");
+            Environment.SetEnvironmentVariable("JWT_ISSUER", TEST_OKTA_ISSUER);
+            try
+            {
+                var token = GenerateRs256Token("https://evil.example/login.microsoftonline.com/x", attackerEmail);
+                var context = CreateHttpContext(token);
+                var middleware = await CreateAndInitializeMiddleware(context);
+
+                // Act
+                var result = await middleware.AuthenticateAsync();
+
+                // Assert
+                Assert.False(result.Succeeded);
+                Assert.False(await Context.Users.AnyAsync(u => u.Email == attackerEmail));
+            }
+            finally
+            {
+                // Cleanup
+                Environment.SetEnvironmentVariable("DISABLE_BACKEND_AUTHENTICATION", null);
+                Environment.SetEnvironmentVariable("JWT_ISSUER", null);
+            }
         }
 
         #endregion
@@ -1508,6 +1575,26 @@ namespace deeplynx.tests.Middleware
             }
 
             return context;
+        }
+
+        // Self-signed RS256 token, as an attacker could mint one; no IdP can validate it
+        private static string GenerateRs256Token(string? issuer, string email = "victim@inl.gov")
+        {
+            using var rsa = RSA.Create(2048);
+            var key = new RsaSecurityKey(rsa.ExportParameters(true)) { KeyId = "attacker-key" };
+            var descriptor = new SecurityTokenDescriptor
+            {
+                Issuer = issuer,
+                Audience = "any-audience",
+                Expires = DateTime.UtcNow.AddMinutes(10),
+                Subject = new ClaimsIdentity(new[]
+                {
+                    new Claim("email", email),
+                    new Claim("oid", Guid.NewGuid().ToString())
+                }),
+                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256)
+            };
+            return new JwtSecurityTokenHandler().CreateEncodedJwt(descriptor);
         }
 
         private async Task<string> GenerateHS256TokenAsync(

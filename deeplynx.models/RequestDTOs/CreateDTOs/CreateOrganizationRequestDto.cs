@@ -10,7 +10,7 @@ public class CreateOrganizationRequestDto
     [MaxLength(50)]
     public string Name { get; set; }
 
-    [MaxLength(250)]
+    [MaxLength(2000)]
     public string? Description { get; set; }
     public string? Banner { get; set; }
     public bool? RequireSensitivityLabel { get; set; }

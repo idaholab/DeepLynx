@@ -4,10 +4,12 @@ FROM node:22-alpine AS frontend-build
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_API_VERSION
 ARG BACKEND_BASE_URL
+ARG NEXT_PUBLIC_VISUALIZE_URL
 
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_PUBLIC_API_VERSION=${NEXT_PUBLIC_API_VERSION}
 ENV BACKEND_BASE_URL=${BACKEND_BASE_URL}
+ENV NEXT_PUBLIC_VISUALIZE_URL=${NEXT_PUBLIC_VISUALIZE_URL}
 
 # Set working directory
 WORKDIR /usr/src/app
@@ -21,19 +23,8 @@ RUN npm ci
 # Copy the rest of the frontend source code
 COPY deeplynx.UI ./
 
-# Patch 2026-33671
-RUN set -eux; \
-    target="/usr/src/app/node_modules/next/dist/compiled/picomatch"; \
-    test -d "$target"; \
-    tmp="$(mktemp -d)" && cd "$tmp"; \
-    npm pack picomatch@4.0.4; \
-    rm -rf "$target"/*; \
-    tar -xzf picomatch-4.0.4.tgz --strip-components=1 -C "$target"; \
-    test -f "$target/package.json" && grep -q '"version": "4.0.4"' "$target/package.json"; \
-    cd / && rm -rf "$tmp"
-
-# Build the frontend
-RUN npm run build
+# Build the frontend (Vite SPA + esbuild-bundled Express server)
+RUN npm run build:all
 
 # Stage 2: Create the final image
 FROM node:22-alpine AS final
@@ -43,25 +34,25 @@ WORKDIR /usr/src/app
 
 # Run time env vars
 ENV NODE_ENV=production
+ENV PORT=3000
 
-# Copy standalone runtime output and 
+# Copy the built SPA and the bundled Express server
 USER root
-COPY --from=frontend-build /usr/src/app/.next/standalone ./
-COPY --from=frontend-build /usr/src/app/.next/static ./.next/static
-COPY --from=frontend-build /usr/src/app/public ./public
+COPY --from=frontend-build /usr/src/app/dist ./dist
+COPY --from=frontend-build /usr/src/app/dist-server ./dist-server
 
-# Allow runtime cache in case of (future) dhi perm blocking
-RUN mkdir -p /usr/src/app/.next/cache \
+# Logo uploads write under public/images at runtime; ensure it's writable
+RUN mkdir -p /usr/src/app/public/images \
     && chown -R node:node /usr/src/app
 
-# RM bundled npm as we use standalone out. Delete if application runtime npm required 
+# RM bundled npm — the runtime doesn't need it, only the bundled server
 RUN rm -rf /usr/local/lib/node_modules/npm && rm -rf /usr/local/lib/node_modules/corepack \
     && rm -f /usr/local/bin/npm && rm -f /usr/local/bin/corepack
 
 # Update openssl
 RUN set -eux; \
     apk update; \
-    apk upgrade --no-cache openssl libcrypto3 libssl3; \
+    apk upgrade --no-cache openssl libcrypto3 libssl3 zlib; \
     rm -rf /var/cache/apk/*
 
 # User account
@@ -71,4 +62,4 @@ USER node
 EXPOSE 3000
 
 # Set the command to run the application
-CMD ["node", "server.js"]
+CMD ["node", "dist-server/index.js"]

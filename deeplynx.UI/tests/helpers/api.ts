@@ -24,14 +24,13 @@ export async function getOrgIdByName(request: APIRequestContext, orgName: string
   return String(match.id);
 }
 
-// Record page URLs look like: http://localhost:3000/record?recordId=955&projectId=213
+// Record page URLs look like: http://localhost:3000/organizations/1/projects/213/records/955
 export function parseRecordFromUrl(url: string): { recordId: string; projectId: string } | null {
   try {
     const parsed = new URL(url);
-    const recordId = parsed.searchParams.get('recordId');
-    const projectId = parsed.searchParams.get('projectId');
-    if (!recordId || !projectId) return null;
-    return { recordId, projectId };
+    const match = parsed.pathname.match(/\/projects\/(\d+)\/records\/(\d+)/);
+    if (!match) return null;
+    return { projectId: match[1], recordId: match[2] };
   } catch {
     return null;
   }

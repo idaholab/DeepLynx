@@ -3,8 +3,9 @@ import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import * as zlib from "zlib";
-import { Project } from "@/app/(home)/types/types";
+import { Project } from "@/shared/types/types";
 import { testApiUrl } from "../api-url";
+import { paths } from "@/core/router/paths";
 
 type DataSourceOrStorage = {
   id: string;
@@ -229,16 +230,15 @@ export async function getNonDefaultProject(
   return nonDefault.name;
 }
 
-// Record page URLs look like: http://localhost:3000/record?recordId=955&projectId=213
+// Record page URLs look like: http://localhost:3000/organizations/1/projects/213/records/955
 export function parseRecordFromUrl(
   url: string,
 ): { recordId: string; projectId: string } | null {
   try {
     const parsed = new URL(url);
-    const recordId = parsed.searchParams.get("recordId");
-    const projectId = parsed.searchParams.get("projectId");
-    if (!recordId || !projectId) return null;
-    return { recordId, projectId };
+    const match = parsed.pathname.match(/\/projects\/(\d+)\/records\/(\d+)/);
+    if (!match) return null;
+    return { projectId: match[1], recordId: match[2] };
   } catch {
     return null;
   }
@@ -349,7 +349,7 @@ export async function selectProjectWithRetry(
     try {
       await Promise.all([
         projectButton.click(),
-        page.waitForURL(/\/project\/\d+/, { timeout: 15_000 }),
+        page.waitForURL(/\/projects\/\d+/, { timeout: 15_000 }),
       ]);
       return;
     } catch (e) {
@@ -360,7 +360,7 @@ export async function selectProjectWithRetry(
       if (attempt === maxAttempts) throw e;
 
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.getByTestId("project-select").click();
+      await page.getByTestId("project-select-header").click();
     }
   }
 }
@@ -396,6 +396,15 @@ export async function verifyInProject(page: Page, fileName: string) {
     }
   }
   console.warn(`Could not find "${fileName}" in the project overview.`);
+}
+
+export async function navigateToDataCatalog(page: Page) {
+  const dataCatalogLink = page.getByRole("link", {
+    name: "Search",
+    exact: true,
+  });
+  await expect(dataCatalogLink).toBeVisible({ timeout: 15_000 });
+  await dataCatalogLink.click();
 }
 
 export async function dragAndDrop(
@@ -435,29 +444,32 @@ export async function dragAndDrop(
   await expect(page.getByText("File uploaded successfully!")).toBeVisible();
 
   if (projectNav) {
-    await page.getByTestId("project-select").click();
-    await page.getByRole("button", { name: projectNav }).first().click();
+    await page.getByTestId("project-select-header").click();
+    await page
+      .getByTestId("project-switcher-option")
+      .filter({ hasText: projectNav })
+      .first()
+      .click();
   }
 
   // Verify in Project Dashboard
-  await page.getByRole("link", { name: "Project Dashboard" }).click();
+  await page.getByTestId("nav-project-dashboard").click();
   await page.waitForURL(/\/project/);
   await expect(
     page.getByRole("heading", { name: "Project Overview" }),
   ).toBeVisible();
   await verifyInProject(page, fileName);
 
-  const sideBar = page.getByRole("list").filter({ hasText: /^$/ });
-  const dataCatalogButton = sideBar.getByRole("link").nth(1);
-  await dataCatalogButton.click();
+  await navigateToDataCatalog(page);
 
   const recordLink = page
     .getByRole("link", { name: baseFileName, exact: true })
     .first();
   for (let attempt = 1; attempt <= 2; attempt++) {
-    await page.getByRole("textbox", { name: "Search" }).click();
-    await page.getByRole("textbox", { name: "Search" }).fill(baseFileName);
-    await page.getByRole("textbox", { name: "Search" }).press("Enter");
+    const searchBox = page.getByRole("textbox", { name: "Search", exact: true });
+    await searchBox.click();
+    await searchBox.fill(baseFileName);
+    await searchBox.press("Enter");
     try {
       await expect(
         page.locator("span").filter({ hasText: baseFileName }),
@@ -474,7 +486,7 @@ export async function dragAndDrop(
   // Navigate into the record (data-catalog -> record page) so we can
   // read the recordId/projectId out of the URL for cleanup.
   await recordLink.click();
-  await page.waitForURL(/\/record\?/);
+  await page.waitForURL(/\/records\/\d+/);
 
   return parseRecordFromUrl(page.url());
 }
@@ -511,12 +523,16 @@ export async function clickToBrowse(
   );
 
   if (projectNav) {
-    await page.getByTestId("project-select").click();
-    await page.getByRole("button", { name: projectNav }).first().click();
+    await page.getByTestId("project-select-header").click();
+    await page
+      .getByTestId("project-switcher-option")
+      .filter({ hasText: projectNav })
+      .first()
+      .click();
   }
 
   // Verify in Project Dashboard
-  await page.getByRole("link", { name: "Project Dashboard" }).click();
+  await page.getByTestId("nav-project-dashboard").click();
   const resolvedName = options ? String(options.Name) : baseFileName;
   await page.waitForURL(/\/project/);
   await expect(
@@ -542,7 +558,7 @@ export async function clickToBrowse(
     await expect(row.locator(".col-span-7")).toHaveText(
       String(options?.OriginalId),
     );
-    await page.getByRole("link", { name: "Project Dashboard" }).click();
+    await page.getByTestId("nav-project-dashboard").click();
   } else if (
     error &&
     error.type === "none" &&
@@ -556,7 +572,7 @@ export async function clickToBrowse(
 
     await expect(page.getByText(propertyKey)).toBeVisible();
     await expect(page.getByText(propertyValue)).toBeVisible();
-    await page.getByRole("link", { name: "Project Dashboard" }).click();
+    await page.getByTestId("nav-project-dashboard").click();
   } else if (error && error.type === "none" && error.message === "includes tags") {
     await page.getByText(resolvedName).first().click();
     await expect(page.getByRole('heading', { name: resolvedName, exact: true })).toBeVisible();
@@ -568,17 +584,16 @@ export async function clickToBrowse(
     })
   }
 
-  const sideBar = page.getByRole("list").filter({ hasText: /^$/ });
-  const dataCatalogButton = sideBar.getByRole("link").nth(1);
-  await dataCatalogButton.click();
+  await navigateToDataCatalog(page);
 
   const recordLink = page
     .getByRole("link", { name: resolvedName, exact: true })
     .first();
   for (let attempt = 1; attempt <= 2; attempt++) {
-    await page.getByRole("textbox", { name: "Search" }).click();
-    await page.getByRole("textbox", { name: "Search" }).fill(resolvedName);
-    await page.getByRole("textbox", { name: "Search" }).press("Enter");
+    const searchBox = page.getByRole("textbox", { name: "Search", exact: true });
+    await searchBox.click();
+    await searchBox.fill(resolvedName);
+    await searchBox.press("Enter");
     try {
       await expect(
         page.locator("span").filter({ hasText: resolvedName }),
@@ -595,7 +610,7 @@ export async function clickToBrowse(
   // Navigate into the record (data-catalog -> record page) so we can
   // read the recordId/projectId out of the URL for cleanup.
   await recordLink.click();
-  await page.waitForURL(/\/record\?/);
+  await page.waitForURL(/\/records\/\d+/);
 
   return parseRecordFromUrl(page.url());
 }
@@ -830,7 +845,7 @@ export function createFakeTdms(): Buffer {
 }
 
 export async function navigateToProjectDashboard(page: Page) {
-  await page.getByTestId("project-select").click();
+  await page.getByTestId("project-select-header").click();
 
   await selectProjectWithRetry(page, "PW Project X");
 
@@ -840,23 +855,27 @@ export async function navigateToProjectDashboard(page: Page) {
 }
 
 export async function extractProjectIdFromURL(page: Page) {
-  // Extract project ID from the URL (e.g. /project/42)
+  // Extract project ID from the URL (e.g. /organizations/1/projects/42)
   const url = page.url();
-  const match = url.match(/\/project\/(\d+)/);
+  const match = url.match(/\/projects\/(\d+)/);
   expect(match).not.toBeNull();
   return match![1];
 }
 
 export async function navigateToUploadCenter(page: Page) {
   // Navigate to Upload Center via sidebar
-  await page.getByRole("link", { name: "Upload Center", exact: true }).click();
+  await page.getByRole("link", { name: "Upload", exact: true }).click();
   // Wait for the Upload Center heading to confirm client-side render is done
   try {
     await expect(
       page.getByRole("heading", { name: "Upload Center" }),
     ).toBeVisible({ timeout: 10_000 });
   } catch {
-    await page.goto("localhost:3000/upload_center", {
+    const match = page.url().match(/\/organizations\/(\d+)\/projects\/(\d+)/);
+    if (!match) {
+      throw new Error("navigateToUploadCenter: could not resolve org/project from URL");
+    }
+    await page.goto(paths.uploadCenter({ orgId: match[1], projectId: match[2] }), {
       waitUntil: "domcontentloaded",
       timeout: 10_000,
     });

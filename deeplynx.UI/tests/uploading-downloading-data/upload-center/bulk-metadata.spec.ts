@@ -6,7 +6,8 @@ import * as os from 'os';
 import {
     parseRecordFromUrl, navigateToUploadCenter,
     deleteRecordIfExists, checkDataSourcesAndStorageDestinations, verifyInProject,
-    getOrgIdByName, getProjectIdByName, createClass, deleteClassIfExists
+    getOrgIdByName, getProjectIdByName, createClass, deleteClassIfExists,
+    navigateToDataCatalog
 } from "../../helpers/upload-helpers";
 
 let orgId: string;
@@ -95,7 +96,7 @@ test.describe("Bulk Metadata", () => {
             });
 
             // Verify in Project Dashboard
-            await page.getByRole("link", { name: "Project Dashboard" }).click();
+            await page.getByTestId("nav-project-dashboard").click();
             await page.waitForURL(/\/project/);
             await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
             for (const fileName of bulkFileNames) {
@@ -107,9 +108,7 @@ test.describe("Bulk Metadata", () => {
 
             // Visit the data catalog and resolve each created record's
             // recordId/projectId so we can clean them up afterward.
-            const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-            const dataCatalogButton = sideBar.getByRole('link').nth(1);
-            await dataCatalogButton.click();
+            await navigateToDataCatalog(page);
 
             for (const name of bulkFileNames) {
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
@@ -119,14 +118,15 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
                 await recordLink.click();
-                await page.waitForURL(/\/record\?/);
+                await page.waitForURL(/\/records\/\d+/);
                 createdRecords.push(parseRecordFromUrl(page.url()));
 
                 // Go back to the catalog to search for the next record
@@ -424,7 +424,7 @@ test.describe("Bulk Metadata", () => {
                 await page.getByRole('button', { name: 'Confirm Upload' }).click();
 
                 // Verify in Project Dashboard
-                await page.getByRole("link", { name: "Project Dashboard" }).click();
+                await page.getByTestId("nav-project-dashboard").click();
                 await page.waitForURL(/\/project/);
                 await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
 
@@ -436,9 +436,7 @@ test.describe("Bulk Metadata", () => {
 
                 // Visit the data catalog and resolve each created record's
                 // recordId/projectId so we can clean them up afterward.
-                const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-                const dataCatalogButton = sideBar.getByRole('link').nth(1);
-                await dataCatalogButton.click();
+                await navigateToDataCatalog(page);
 
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
 
@@ -447,14 +445,15 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
                 await recordLink.click();
-                await page.waitForURL(/\/record\?/);
+                await page.waitForURL(/\/records\/\d+/);
                 createdRecord = parseRecordFromUrl(page.url());
             });
         });
@@ -729,7 +728,7 @@ test.describe("Bulk Metadata", () => {
                         await page.getByRole('button', { name: 'Confirm Upload' }).click();
 
                         // Verify in Project Dashboard
-                        await page.getByRole("link", { name: "Project Dashboard" }).click();
+                        await page.getByTestId("nav-project-dashboard").click();
                         await page.waitForURL(/\/project/);
                         await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
 
@@ -738,9 +737,7 @@ test.describe("Bulk Metadata", () => {
                         const elapsedMs = Date.now() - start;
                         expect(elapsedMs).toBeLessThan(120_000);
 
-                        const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-                        const dataCatalogButton = sideBar.getByRole('link').nth(1);
-                        await dataCatalogButton.click();
+                        await navigateToDataCatalog(page);
 
                         const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
 
@@ -749,14 +746,15 @@ test.describe("Bulk Metadata", () => {
                             if (await clearTermsButton.isVisible()) {
                                 await clearTermsButton.click();
                             }
-                            await page.getByRole('textbox', { name: 'Search' }).click();
-                            await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                            await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                            const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                            await searchBox.click();
+                            await searchBox.fill(name);
+                            await searchBox.press('Enter');
                             await expect(recordLink).toBeVisible({ timeout: 3_000 });
                         }).toPass({ timeout: 30_000 });
 
                         await recordLink.click();
-                        await page.waitForURL(/\/record\?/);
+                        await page.waitForURL(/\/records\/\d+/);
                         createdRecord = parseRecordFromUrl(page.url());
                     });
                 });
@@ -837,7 +835,7 @@ test.describe("Bulk Metadata", () => {
                 await page.getByRole('button', { name: 'Confirm Upload' }).click();
 
                 // Verify in Project Dashboard
-                await page.getByRole("link", { name: "Project Dashboard" }).click();
+                await page.getByTestId("nav-project-dashboard").click();
                 await page.waitForURL(/\/project/);
                 await expect(page.getByRole('heading', { name: 'Project Overview' })).toBeVisible();
 
@@ -846,9 +844,7 @@ test.describe("Bulk Metadata", () => {
                 const elapsedMs = Date.now() - start;
                 expect(elapsedMs).toBeLessThan(120_000);
 
-                const sideBar = page.getByRole('list').filter({ hasText: /^$/ });
-                const dataCatalogButton = sideBar.getByRole('link').nth(1);
-                await dataCatalogButton.click();
+                await navigateToDataCatalog(page);
 
                 const clearTermsButton = page.getByRole('button', { name: 'Clear search' });
 
@@ -857,14 +853,15 @@ test.describe("Bulk Metadata", () => {
                     if (await clearTermsButton.isVisible()) {
                         await clearTermsButton.click();
                     }
-                    await page.getByRole('textbox', { name: 'Search' }).click();
-                    await page.getByRole('textbox', { name: 'Search' }).fill(name);
-                    await page.getByRole('textbox', { name: 'Search' }).press('Enter');
+                    const searchBox = page.getByRole('textbox', { name: 'Search', exact: true });
+                    await searchBox.click();
+                    await searchBox.fill(name);
+                    await searchBox.press('Enter');
                     await expect(recordLink).toBeVisible({ timeout: 3_000 });
                 }).toPass({ timeout: 30_000 });
 
                 await recordLink.click();
-                await page.waitForURL(/\/record\?/);
+                await page.waitForURL(/\/records\/\d+/);
                 createdRecord = parseRecordFromUrl(page.url());
             });
         });

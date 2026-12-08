@@ -9,11 +9,11 @@ test.describe("Project Dashboard", () => {
   });
 
   test.beforeEach(async ({ page }) => {
-    await expect(page).toHaveURL(/\/project\/\d+/);
+    await expect(page).toHaveURL(/\/projects\/\d+/);
   });
 
-  test("dashboard URL matches /project/{id} pattern", async ({ page }) => {
-    await expect(page).toHaveURL(/\/project\/\d+/);
+  test("dashboard URL matches /organizations/{orgId}/projects/{projectId} pattern", async ({ page }) => {
+    await expect(page).toHaveURL(/\/organizations\/\d+\/projects\/\d+/);
   });
 
   test("dashboard displays the project header", async ({ page }) => {

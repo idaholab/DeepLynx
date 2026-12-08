@@ -124,7 +124,21 @@ public class UserBusiness : IUserBusiness
             users = users.Where(u => u.LastLogin.HasValue && u.LastLogin.Value >= last30Days);
         }
 
-        var usersQuery = users.Select(u => UserToResponse(u, organizationId));
+        var usersQuery = users.Select(u => new UserResponseDto
+        {
+            Id = u.Id,
+            Name = u.Name,
+            Username = u.Username,
+            Email = u.Email,
+            IsSysAdmin = u.IsSysAdmin,
+            IsOrgAdmin = organizationId != null
+                ? u.OrganizationUsers.Any(ou => ou.OrganizationId == organizationId && ou.IsOrgAdmin)
+                : null,
+            AccountType = u.AccountType,
+            IsArchived = u.IsArchived,
+            IsActive = u.IsActive,
+            LastLogin = u.LastLogin
+        });
 
         return await usersQuery.ToPaginatedAsync(dto);
     }
@@ -624,25 +638,6 @@ public class UserBusiness : IUserBusiness
     private static DateTime UtcNowWithoutTimezone()
     {
         return DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-    }
-
-    private static UserResponseDto UserToResponse(User u, long? organizationId)
-    {
-        return new UserResponseDto
-        {
-            Id = u.Id,
-            Name = u.Name,
-            Username = u.Username,
-            Email = u.Email,
-            IsSysAdmin = u.IsSysAdmin,
-            IsOrgAdmin = organizationId != null
-                ? u.OrganizationUsers.Any(ou => ou.OrganizationId == organizationId && ou.IsOrgAdmin)
-                : null,
-            AccountType = u.AccountType,
-            IsArchived = u.IsArchived,
-            IsActive = u.IsActive,
-            LastLogin = u.LastLogin
-        };
     }
 
     /// <summary>

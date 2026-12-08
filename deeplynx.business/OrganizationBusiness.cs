@@ -21,6 +21,7 @@ public class OrganizationBusiness : IOrganizationBusiness
     private readonly ILogger<OrganizationBusiness> _logger;
     private readonly IRoleBusiness _roleBusiness;
     private readonly IObjectStorageBusiness _objectStorageBusiness;
+    private readonly IProjectBusiness _projectBusiness;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="OrganizationBusiness" /> class.
@@ -29,18 +30,22 @@ public class OrganizationBusiness : IOrganizationBusiness
     /// <param name="eventBusiness">Used for logging events during CRUD operations.</param>
     /// <param name="roleBusiness">Used to create default roles automatically on project creation.</param>
     /// <param name="logger"></param>
+    /// <param name="objectStorageBusiness">Used to create a default object storage upon organization creation.</param>
+    /// <param name="projectBusiness">Used to remove a user from every project in the organization when removed from the organization.</param>
     public OrganizationBusiness(
         DeeplynxContext context,
         IEventBusiness eventBusiness,
         IRoleBusiness roleBusiness,
         ILogger<OrganizationBusiness> logger,
-        IObjectStorageBusiness objectStorageBusiness
+        IObjectStorageBusiness objectStorageBusiness,
+        IProjectBusiness projectBusiness
     )
     {
         _context = context;
         _eventBusiness = eventBusiness;
         _roleBusiness = roleBusiness;
         _objectStorageBusiness = objectStorageBusiness;
+        _projectBusiness = projectBusiness;
         _logger = logger;
     }
 
@@ -85,7 +90,25 @@ public class OrganizationBusiness : IOrganizationBusiness
 
         var orderedQuery = query.OrderBy(o => o.Id);
 
-        return await orderedQuery.Select(o => OrganizationToResponse(o)).ToPaginatedAsync(paginatedRequestDto);
+        return await orderedQuery
+            .Select(o => new OrganizationResponseDto
+            {
+                Id = o.Id,
+                Name = o.Name,
+                Description = o.Description,
+                LastUpdatedAt = o.LastUpdatedAt,
+                LastUpdatedBy = o.LastUpdatedBy,
+                IsArchived = o.IsArchived,
+                DefaultOrg = o.DefaultOrg,
+                Banner = o.Banner,
+                RequireSensitivityLabel = o.RequireSensitivityLabel,
+                Theme = o.Theme,
+                CreateContainerPerProject = o.CreateContainerPerProject,
+                DisableFileTransfer = o.DisableFileTransfer,
+                DefaultObjectStorageId = o.DefaultObjectStorageId,
+                IsOrgAdmin = o.OrganizationUsers.Any(ou => ou.UserId == userId && ou.IsOrgAdmin)
+            })
+            .ToPaginatedAsync(paginatedRequestDto);
     }
 
     /// <summary>
@@ -942,6 +965,18 @@ public class OrganizationBusiness : IOrganizationBusiness
         if (existingOrgUser == null)
             throw new KeyNotFoundException($"User with id {userId} not found in Org with id {organizationId}");
 
+        // remove the user from every project they belong to within this organization
+        var projectIds = await _context.ProjectMembers
+            .Where(pm => pm.UserId == userId && pm.Project.OrganizationId == organizationId)
+            .Select(pm => pm.ProjectId)
+            .ToListAsync();
+
+        foreach (var projectId in projectIds)
+        {
+            await _projectBusiness.RemoveMemberFromProject(
+                projectId, userId, groupId: null, currentUserId: null);
+        }
+
         _context.OrganizationUsers.Remove(existingOrgUser);
         await _context.SaveChangesAsync();
 
@@ -1059,25 +1094,5 @@ public class OrganizationBusiness : IOrganizationBusiness
         // set role permissions for user
         await _roleBusiness.SetPermissionsByPattern(userRoleId, DefaultRolePermissions.User.AllowedPermissions,
             organizationId, null);
-    }
-
-    private static OrganizationResponseDto OrganizationToResponse(Organization organization)
-    {
-        return new OrganizationResponseDto
-        {
-            Id = organization.Id,
-            Name = organization.Name,
-            Description = organization.Description,
-            LastUpdatedAt = organization.LastUpdatedAt,
-            LastUpdatedBy = organization.LastUpdatedBy,
-            IsArchived = organization.IsArchived,
-            DefaultOrg = organization.DefaultOrg,
-            Banner = organization.Banner,
-            RequireSensitivityLabel = organization.RequireSensitivityLabel,
-            Theme = organization.Theme,
-            CreateContainerPerProject = organization.CreateContainerPerProject,
-            DisableFileTransfer = organization.DisableFileTransfer,
-            DefaultObjectStorageId = organization.DefaultObjectStorageId
-        };
     }
 }

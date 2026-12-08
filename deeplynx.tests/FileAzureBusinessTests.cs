@@ -8,6 +8,7 @@ using deeplynx.helpers.Hubs;
 using deeplynx.helpers;
 using Microsoft.AspNetCore.Http;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.SignalR;
 using Testcontainers.Azurite;
@@ -116,8 +117,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
     private Mock<IInsightBusiness> _insightBusiness = null!;
     private Mock<IProvenanceBusiness> _provenanceBusiness = null!;
     private BulkCopyUpsertExecutor _mockBulkCopyUpsertExecutor = null!;
-
-
+    private SensitivityLabelGrantBusiness _sensitivityLabelGrantBusiness = null!; 
     // Test data IDs
     private long _oid;
     private long _pid;
@@ -145,6 +145,11 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
         await base.InitializeAsync();
 
         _connectionString = _azuriteFixture.AzuriteConnectionString;
+
+        // DisposeAsync wipes every container after each test,
+        // and UploadFile no longer auto-creates a missing container, so the shared
+        // container tests rely on must be recreated here before each test.
+        await new BlobContainerClient(_connectionString, _containerName).CreateIfNotExistsAsync();
 
         // Set up object storage config
         _objectStorageConfig = new ObjectStorageConfigDto
@@ -181,6 +186,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
 
         _edgeBusiness = new Mock<IEdgeBusiness>();
         _sensitivityLabelService = new SensitivityLabelService(Context);
+        
 
         _recordBusiness = null!; // Will be initialized later after dependencies are ready
         _eventBusiness = null!;
@@ -190,9 +196,10 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
         _sensitivityLabelBusiness = null!;
         _objectStorageBusiness = null!;
         _notificationBusiness = null!;
+        _sensitivityLabelGrantBusiness = new SensitivityLabelGrantBusiness(Context, _sensitivityLabelService);
 
         // Initialize dependent services in order:
-        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness);
+        _objectStorageBusiness = new ObjectStorageBusiness(Context, _encryptionHelper, _fileAzureBusiness, new Mock<IServiceProvider>().Object);
         _notificationBusiness = new NotificationBusiness(Context, _mockNotificationLogger.Object, _mockHubContext.Object);
         _provenanceBusiness = new Mock<IProvenanceBusiness>();
 
@@ -226,7 +233,8 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
             _mockRelationshipBusiness.Object,
             _eventBusiness,
             _mockPermissionService.Object,
-            _mockAdminService.Object);
+            _mockAdminService.Object,
+            new Mock<IMessagePublisher>().Object);
 
         _tagBusiness = new TagBusiness(Context, _eventBusiness, _mockPermissionService.Object, _mockAdminService.Object);
 
@@ -237,12 +245,12 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
             _eventBusiness,
             _mockPermissionService.Object,
             _mockAdminService.Object);
-        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness);
+        _sensitivityLabelBusiness = new SensitivityLabelBusiness(Context, _eventBusiness, _userBusiness, _sensitivityLabelGrantBusiness);
 
         _fileAzureBusiness = new FileAzureBusiness(Context, _encryptionHelper, protectProvider);
 
         _olapBusiness = new OlapBusiness(Context, _recordBusiness, _objectStorageBusiness, _mockTimeseriesLogger.Object);
-
+        
         _fileBusiness = new FileBusiness(
             Context,
             _fileBusinessFactory.Object,
@@ -254,8 +262,7 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
             _objectStorageBusiness,
             NullLogger<FileBusiness>.Instance,
             _eventBusiness,
-            protectProvider
-        );
+            protectProvider        );
     }
 
     public override async Task DisposeAsync()
@@ -580,27 +587,28 @@ public class FileAzureBusinessTests : IntegrationTestBase, IClassFixture<FileAzu
     }
 
     [Fact]
-    public async Task UploadFile_Success_CreatesContainerIfNotExists()
+    public async Task UploadFile_Fails_WhenContainerDoesNotExist()
     {
         // Arrange
+        // Container creation is now ObjectStorageBusiness.CreateObjectStorage's responsibility
         var guid = Guid.NewGuid();
-        var fileName = "test-file.txt";
-        var fileContent = "This is test content";
-        var mockFile = CreateMockFile(fileName, fileContent);
+        var mockFile = CreateMockFile("test-file.txt", "This is test content");
+        var missingContainerName = $"missing-container-{Guid.NewGuid():N}";
+        var configWithMissingContainer = new ObjectStorageConfigDto
+        {
+            AzureObjectConfig = new AzureObjectConfigDto
+            {
+                AzureConnectionString = _connectionString,
+                AzureContainerName = missingContainerName
+            }
+        };
 
-        // Ensure container doesn't exist
-        var container = new BlobContainerClient(_connectionString, _containerName);
-        await container.DeleteIfExistsAsync();
+        var container = new BlobContainerClient(_connectionString, missingContainerName);
         Assert.False(await container.ExistsAsync());
 
-        // Act
-        var result = await _fileAzureBusiness.UploadFile(
-            _oid, _pid, _dsid, _objectStorageConfig, mockFile, guid);
-
-        // Assert
-        Assert.NotNull(result);
-        var containerExists = await container.ExistsAsync();
-        Assert.True(containerExists);
+        // Act & Assert
+        await Assert.ThrowsAsync<Azure.RequestFailedException>(() =>
+            _fileAzureBusiness.UploadFile(_oid, _pid, _dsid, configWithMissingContainer, mockFile, guid));
     }
 
     [Fact]

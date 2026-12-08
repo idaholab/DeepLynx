@@ -2,7 +2,9 @@ using System.Net;
 using deeplynx.business;
 using deeplynx.datalayer.Models;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Moq.Protected;
@@ -19,6 +21,7 @@ public class InsightBusinessTests : IntegrationTestBase
     private Mock<IProvenanceBusiness> _mockProvenanceBusiness = null!;
     private Mock<ISensitivityLabelService> _mockSensitivityLabelService = null!;
     private Mock<ILogger<InsightBusiness>> _mockLogger = null!;
+    private Mock<IMessagePublisher> _mockMessageBus = null!;
 
     public long uid, oid, pid, dsid;
     public long recordId1, recordId2;
@@ -40,6 +43,7 @@ public class InsightBusinessTests : IntegrationTestBase
         _mockProvenanceBusiness = new Mock<IProvenanceBusiness>();
         _mockSensitivityLabelService = new Mock<ISensitivityLabelService>();
         _mockLogger = new Mock<ILogger<InsightBusiness>>();
+        _mockMessageBus = new Mock<IMessagePublisher>();
 
         _insightBusiness = new InsightBusiness(
             Context,
@@ -47,7 +51,8 @@ public class InsightBusinessTests : IntegrationTestBase
             _mockAiModelConfigBusiness.Object,
             _mockProvenanceBusiness.Object,
             _mockLogger.Object,
-            _mockSensitivityLabelService.Object);
+            _mockSensitivityLabelService.Object,
+            _mockMessageBus.Object);
     }
 
     protected override async Task SeedTestDataAsync()
@@ -86,7 +91,9 @@ public class InsightBusinessTests : IntegrationTestBase
             IsArchived = false,
             LastUpdatedAt = UnspecifiedNow(),
             LastUpdatedBy = uid,
-            Uri = "/usr/src/app/org_1/rec1.pdf"
+            Uri = "/usr/src/app/org_1/rec1.pdf",
+            FileType = "pdf",
+            FileSize = 1234
         };
         var rec2 = new datalayer.Models.Record
         {
@@ -175,13 +182,13 @@ public class InsightBusinessTests : IntegrationTestBase
     [InlineData("jpg")]
     [InlineData("jpeg")]
     [InlineData("webp")]
+    [InlineData("docx")]
     public void IsSupportedFile_ReturnsTrue_ForSupportedTypes(string fileType)
     {
         Assert.True(_insightBusiness.IsSupportedFile(fileType));
     }
 
     [Theory]
-    [InlineData("docx")]
     [InlineData("csv")]
     [InlineData("")]
     [InlineData("exe")]
@@ -408,6 +415,66 @@ public class InsightBusinessTests : IntegrationTestBase
         Assert.Contains("\"overwrite\":false", body.ToLowerInvariant());
     }
 
+    [Fact]
+    public async Task QueueInsightUpload_PublishesInsightUploadRequest_OnlyForAuthorizedRecords()
+    {
+        SetupDefaultConfigsForUpload(out _, out _);
+        SetupHttpSuccess();
+        _mockSensitivityLabelService
+            .Setup(s => s.FilterAuthorizedRecordIds(uid, oid, pid, It.IsAny<List<long>>(), Context))
+            .ReturnsAsync(new HashSet<long> { recordId1 });
+
+        var payload = new InsightUploadApiRequestDto
+        {
+            FileInfo =
+            [
+                new() { FileId = recordId1, FileUri = "org_1/rec1.pdf" },
+                new() { FileId = recordId2, FileUri = "org_1/rec2.pdf" }
+            ]
+        };
+
+        await _insightBusiness.QueueInsightUpload(uid, oid, pid, vlmConfigId, embeddingConfigId, payload);
+
+        _mockMessageBus.Verify(
+            m => m.PublishAsync(
+                It.Is<InsightUploadRequestDto>(r =>
+                    r.FileInfo.Count == 1 &&
+                    r.FileInfo[0].FileId == recordId1 &&
+                    r.FileInfo[0].FileUri == "/data/org_1/rec1.pdf" &&
+                    !r.Overwrite),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task QueueInsightUpload_DoesNotThrow_AndLogsError_WhenPublishFails()
+    {
+        SetupDefaultConfigsForUpload(out _, out _);
+        SetupHttpSuccess();
+        _mockSensitivityLabelService
+            .Setup(s => s.FilterAuthorizedRecordIds(uid, oid, pid, It.IsAny<List<long>>(), Context))
+            .ReturnsAsync(new HashSet<long> { recordId1 });
+        _mockMessageBus
+            .Setup(m => m.PublishAsync(It.IsAny<InsightUploadRequestDto>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("bus down"));
+
+        var payload = new InsightUploadApiRequestDto
+        {
+            FileInfo = [new() { FileId = recordId1, FileUri = "org_1/rec1.pdf" }]
+        };
+
+        await _insightBusiness.QueueInsightUpload(uid, oid, pid, vlmConfigId, embeddingConfigId, payload);
+
+        _mockLogger.Verify(
+            l => l.Log(
+                LogLevel.Error,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Failed to publish insight upload request")),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
+
     #endregion
 
     // =========================================================================
@@ -415,6 +482,28 @@ public class InsightBusinessTests : IntegrationTestBase
     // =========================================================================
 
     #region TriggerEmbedding Tests
+
+    [Fact]
+    public async Task EmitFileDeletedMessage_PublishesExpectedMessage()
+    {
+        var message = new FileDeletedMessage
+        {
+            RecordId = recordId1,
+            OrganizationId = oid,
+            ProjectId = pid
+        };
+
+        await _insightBusiness.EmitFileDeletedMessage(message);
+
+        _mockMessageBus.Verify(
+            m => m.PublishAsync(
+                It.Is<FileDeletedMessage>(publishedMessage =>
+                    publishedMessage.RecordId == recordId1 &&
+                    publishedMessage.OrganizationId == oid &&
+                    publishedMessage.ProjectId == pid),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 
     [Fact]
     public async Task TriggerEmbedding_CallsCreateProvenanceRecord_WithExpectedArguments()
@@ -510,6 +599,28 @@ public class InsightBusinessTests : IntegrationTestBase
         sw.Stop();
 
         Assert.True(sw.ElapsedMilliseconds < 1000, "TriggerEmbedding should return immediately without awaiting background work.");
+    }
+
+    [Fact]
+    public async Task TriggerEmbedding_PublishesInsightUploadRequest()
+    {
+        SetupHttpSuccess();
+        _mockProvenanceBusiness
+            .Setup(p => p.CreateProvenanceRecord(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long?>()))
+            .ReturnsAsync(true);
+
+        var vlmCfg = MakeConfig(vlmConfigId, "vlm");
+        var embCfg = MakeConfig(embeddingConfigId, "embedding");
+
+        _insightBusiness.TriggerEmbedding(pid, recordId1, "org_1/rec1.pdf", uid, vlmCfg, embCfg);
+
+        await Task.Delay(200);
+
+        _mockMessageBus.Verify(
+            m => m.PublishAsync(
+                It.Is<InsightUploadRequestDto>(r => r.FileInfo.Count == 1 && r.FileInfo[0].FileId == recordId1),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     #endregion
@@ -816,6 +927,118 @@ public class InsightBusinessTests : IntegrationTestBase
 
         var body = await capturedRequest!.Content!.ReadAsStringAsync();
         Assert.Contains(expectedUri, body);
+    }
+
+    #endregion
+
+    #region HandleEmbeddingCompleted
+
+    private EmbeddingCompletedEvent MakeEmbeddingCompleted(
+        long recordId,
+        long? organizationId,
+        long? projectId) =>
+        new()
+        {
+            OrganizationId = organizationId,
+            ProjectId = projectId,
+            RecordId = recordId,
+            JobId = $"job-{Guid.NewGuid()}"
+        };
+
+    // ExecuteUpdateAsync bypasses the change tracker, so read straight from the database.
+    private Task<bool> IsEmbeddedAsync(long recordId) =>
+        Context.Records.AsNoTracking()
+            .Where(r => r.Id == recordId)
+            .Select(r => r.Embedded)
+            .SingleAsync();
+
+    private void VerifyWarningLogged(Times times) =>
+        _mockLogger.Verify(
+            l => l.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            times);
+
+    [Fact]
+    public async Task HandleEmbeddingCompleted_MarksRecordEmbedded()
+    {
+        await _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(recordId1, oid, pid));
+
+        Assert.True(await IsEmbeddedAsync(recordId1));
+        // Only the targeted record changes.
+        Assert.False(await IsEmbeddedAsync(recordId2));
+        VerifyWarningLogged(Times.Never());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingCompleted_UnknownRecord_IsDroppedWithoutThrowing()
+    {
+        var unknownRecordId = recordId2 + 1000;
+
+        var ex = await Xunit.Record.ExceptionAsync(() =>
+            _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(unknownRecordId, oid, pid)));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        Assert.False(await IsEmbeddedAsync(recordId2));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingCompleted_OrganizationMismatch_IsDroppedAndRecordUnchanged()
+    {
+        var ex = await Xunit.Record.ExceptionAsync(() =>
+            _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(recordId1, oid + 1000, pid)));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingCompleted_ProjectMismatch_IsDroppedAndRecordUnchanged()
+    {
+        var ex = await Xunit.Record.ExceptionAsync(() =>
+            _insightBusiness.HandleEmbeddingCompleted(MakeEmbeddingCompleted(recordId1, oid, pid + 1000)));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task HandleEmbeddingCompleted_MissingOrganizationOrProject_IsDroppedAndRecordUnchanged(
+        bool omitOrganization, bool omitProject)
+    {
+        var update = MakeEmbeddingCompleted(
+            recordId1,
+            omitOrganization ? null : oid,
+            omitProject ? null : pid);
+
+        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingCompleted(update));
+
+        Assert.Null(ex);
+        Assert.False(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Once());
+    }
+
+    [Fact]
+    public async Task HandleEmbeddingCompleted_AlreadyEmbedded_IsNoOpAndSafeToRedeliver()
+    {
+        var update = MakeEmbeddingCompleted(recordId1, oid, pid);
+
+        await _insightBusiness.HandleEmbeddingCompleted(update);
+        var ex = await Xunit.Record.ExceptionAsync(() => _insightBusiness.HandleEmbeddingCompleted(update));
+
+        Assert.Null(ex);
+        Assert.True(await IsEmbeddedAsync(recordId1));
+        VerifyWarningLogged(Times.Never());
     }
 
     #endregion

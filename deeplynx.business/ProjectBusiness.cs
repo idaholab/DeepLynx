@@ -36,8 +36,8 @@ public class ProjectBusiness : IProjectBusiness
     private readonly IFileBusinessFactory _fileBusinessFactory;
     private readonly IObjectStorageBusiness _objectStorageBusiness;
     private readonly INotificationBusiness _notificationBusiness;
-    private readonly IOrganizationBusiness _organizationBusiness;
     private readonly IRoleBusiness _roleBusiness;
+    private readonly IUserBusiness _userBusiness;
     private readonly TimeSpan _projectStatsCacheTtl = TimeSpan.FromHours(1);
 
     /// <summary>
@@ -48,7 +48,6 @@ public class ProjectBusiness : IProjectBusiness
     /// <param name="roleBusiness">Used to create default roles automatically on project creation.</param>
     /// <param name="dataSourceBusiness">Used to create a default datasource on project creation.</param>
     /// <param name="notificationBusiness">The business logic interface for handling notification operations.</param>
-    /// <param name="organizationBusiness">The business logic interface for handling organization operations.</param>
     /// <param name="eventBusiness">Used for logging events during create and update Operations.</param>
     /// <param name="logger">Used for uniformity in logging</param>
     /// <param name="objectStorageBusiness">Used to create a default object storage upon project creation.</param>
@@ -57,9 +56,10 @@ public class ProjectBusiness : IProjectBusiness
         DeeplynxContext context, ILogger<ProjectBusiness> logger,
         IClassBusiness classBusiness, IRoleBusiness roleBusiness, IDataSourceBusiness dataSourceBusiness,
         IObjectStorageBusiness objectStorageBusiness, IEventBusiness eventBusiness,
-        IOrganizationBusiness organizationBusiness, INotificationBusiness notificationBusiness,
+        INotificationBusiness notificationBusiness,
         IFileBusiness fileAzureBusiness,
-        IFileBusinessFactory fileBusinessFactory)
+        IFileBusinessFactory fileBusinessFactory,
+        IUserBusiness userBusiness)
     {
         _context = context;
         _logger = logger;
@@ -69,9 +69,9 @@ public class ProjectBusiness : IProjectBusiness
         _notificationBusiness = notificationBusiness;
         _objectStorageBusiness = objectStorageBusiness;
         _eventBusiness = eventBusiness;
-        _organizationBusiness = organizationBusiness;
         _fileAzureBusiness = fileAzureBusiness;
         _fileBusinessFactory = fileBusinessFactory;
+        _userBusiness = userBusiness;
     }
 
     /// <summary>
@@ -1296,6 +1296,103 @@ public class ProjectBusiness : IProjectBusiness
         await PermissionCachingHelper.InvalidateProjectPermissionsCache(_context, projectId, userId, groupId, _logger);
 
         return true;
+    }
+
+    /// <summary>
+    ///     Admin only: Permanently delete a service account.
+    ///     Accessible by Project, Org, or SysAdmin.
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service account belongs to.</param>
+    /// <param name="projectId">ID of the project the service account belongs to.</param>
+    /// <param name="serviceAccountId">ID of the service account to delete.</param>
+    /// <returns>Boolean true on successful deletion.</returns>
+    /// <exception cref="KeyNotFoundException">Thrown if the service account is not found in the given org/project.</exception>
+    public async Task<bool> DeleteServiceAccount(long organizationId, long projectId, long serviceAccountId)
+    {
+        // Middleware ensures the requesting user is an admin and a member of the provided org and project.
+        // Now ensure the service account in question belongs to that same org and project.
+        var isValidServiceAccount = await _context.Users
+            .AnyAsync(u => u.Id == serviceAccountId
+                && u.AccountType == AccountType.Service
+                && u.ProjectMembers.Any(pm => pm.ProjectId == projectId)
+                && u.OrganizationUsers.Any(ou => ou.OrganizationId == organizationId));
+
+        if (!isValidServiceAccount)
+            throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
+
+        return await _userBusiness.DeleteUser(serviceAccountId);
+    }
+
+    /// <summary>
+    ///     Update an existing service account's name and/or its role/admin status on the given project.
+    /// </summary>
+    /// <param name="organizationId">ID of the organization the service account belongs to.</param>
+    /// <param name="projectId">ID of the project the service account belongs to.</param>
+    /// <param name="serviceAccountId">ID of the service account to update.</param>
+    /// <param name="dto">Fields to update. Null fields are left unchanged.</param>
+    /// <returns>The updated service account.</returns>
+    /// <exception cref="KeyNotFoundException">
+    ///     Thrown if the service account is not found in the given org/project, or if it has no membership row on the project.
+    /// </exception>
+    public async Task<UserResponseDto> UpdateServiceAccount(
+        long organizationId, long projectId, long serviceAccountId, UpdateServiceAccountRequestDto dto)
+    {
+        var serviceAccount = await _context.Users
+            .Where(u => u.Id == serviceAccountId
+                && u.AccountType == AccountType.Service
+                && u.ProjectMembers.Any(pm => pm.ProjectId == projectId)
+                && u.OrganizationUsers.Any(ou => ou.OrganizationId == organizationId))
+            .FirstOrDefaultAsync();
+
+        if (serviceAccount == null)
+            throw new KeyNotFoundException($"Service account {serviceAccountId} not found.");
+
+        string? trimmedName = null;
+        if (dto.Name != null)
+        {
+            trimmedName = dto.Name.Trim();
+            if (trimmedName.Length < 1 || trimmedName.Length > 255)
+                throw new Exception("Name must be between 1 and 255 characters");
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            serviceAccount.Name = trimmedName ?? serviceAccount.Name;
+            _context.Users.Update(serviceAccount);
+            await _context.SaveChangesAsync();
+
+            if (dto.RoleId.HasValue)
+            {
+                await UpdateProjectMemberRole(
+                    projectId, dto.RoleId.Value, serviceAccount.Id, groupId: null, isProjectAdmin: dto.IsProjectAdmin);
+            }
+            else if (dto.IsProjectAdmin.HasValue)
+            {
+                await SetProjectAdminStatus(
+                    projectId, serviceAccount.Id, groupId: null, isAdmin: dto.IsProjectAdmin.Value);
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        return new UserResponseDto
+        {
+            Id = serviceAccount.Id,
+            Name = serviceAccount.Name,
+            Email = serviceAccount.Email,
+            Username = serviceAccount.Username,
+            AccountType = serviceAccount.AccountType,
+            IsSysAdmin = serviceAccount.IsSysAdmin,
+            IsArchived = serviceAccount.IsArchived,
+            IsActive = serviceAccount.IsActive,
+            LastLogin = serviceAccount.LastLogin
+        };
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using deeplynx.datalayer.Models;
 using deeplynx.helpers;
 using deeplynx.interfaces;
+using deeplynx.interfaces.messaging;
 using deeplynx.models;
 using deeplynx.models.ResponseDTOs;
 using Microsoft.AspNetCore.Http;
@@ -13,7 +14,6 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 using deeplynx.helpers.Cache;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.DataProtection;
-
 namespace deeplynx.business;
 
 public class FileBusiness : IFileControllerBusiness
@@ -264,7 +264,7 @@ public class FileBusiness : IFileControllerBusiness
             ? JsonNode.Parse(properties)!.AsObject()
             : new JsonObject();
         updatedProperties["fileType"] = Path.GetExtension(file.FileName).TrimStart('.').ToLower();
-        
+
         var metadataProperties = metadata?.Properties ?? new JsonObject();
         foreach (var kvp in metadataProperties.ToList())
         {
@@ -305,6 +305,7 @@ public class FileBusiness : IFileControllerBusiness
         var updatedRecord = await _recordBusiness.UpdateRecord(currentUserId, organizationId, projectId, recordId,
             updateRecordRequest);
 
+        // embedding happens automatically on updated to prevent stale embeddings
         if (record.Embedded)
         {
             var vlmConfig =
@@ -388,7 +389,8 @@ public class FileBusiness : IFileControllerBusiness
         var objectStorage = await _objectStorageBusiness.GetDecryptedObjectStorage(record.ObjectStorageId.Value);
         var fileBusiness = _factory.CreateFileBusiness(objectStorage.Type);
 
-        var dto = new RecordResponseDto{
+        var dto = new RecordResponseDto
+        {
             Uri = record.Uri,
             Name = record.Name,
         };
@@ -438,6 +440,23 @@ public class FileBusiness : IFileControllerBusiness
 
         await fileBusiness.DeleteFile(record, objectStorage.Config);
 
+        // mark this record as "embedded = false" now that the file is deleted
+        if (record.Embedded)
+        {
+            var dbRecord = await _context.Records
+                .Where(r =>
+                    r.Id == recordId &&
+                    r.OrganizationId == organizationId &&
+                    r.ProjectId == projectId)
+                .FirstOrDefaultAsync();
+
+            if (dbRecord == null)
+                throw new InvalidOperationException($"Record {recordId} was not found.");
+
+            dbRecord.Embedded = false;
+            await _context.SaveChangesAsync();
+        }
+
         var deleted = await DeleteFileRecordOnly(
             currentUserId,
             organizationId,
@@ -448,8 +467,6 @@ public class FileBusiness : IFileControllerBusiness
         await InvalidateFileCountCaches(organizationId, projectId);
 
         return deleted;
-
-        // Embeddings made by Insight that reference this record will be auto deleted
     }
 
     /// <summary>
@@ -609,7 +626,7 @@ public class FileBusiness : IFileControllerBusiness
 
         var uri = await fileBusiness.CompleteUpload(organizationId, projectId, realDataSourceId,
             objectStorage.Config, request, guid);
-        
+
         //TODO: (https://nstinl.atlassian-us-gov-mod.net/browse/DL-3230) Add the file content hash calculation back
         // when we have a background job runner that will reliably do this for large files (50gb+)
 
@@ -705,7 +722,7 @@ public class FileBusiness : IFileControllerBusiness
 
         var uri = await fileBusiness.CompleteUpload(organizationId, projectId, record.DataSourceId,
             objectStorage.Config, request, guid);
-        
+
         //TODO: (https://nstinl.atlassian-us-gov-mod.net/browse/DL-3230) Add the file content hash calculation back
         // when we have a background job runner that will reliably do this for large files (50gb+)
 
@@ -760,6 +777,7 @@ public class FileBusiness : IFileControllerBusiness
         var updatedRecord = await _recordBusiness.UpdateRecord(currentUserId, organizationId, projectId, recordId,
             updateRecordRequest);
 
+        // embedding happens automatically on updated to prevent stale embeddings
         if (record.Embedded)
         {
             var vlmConfig =
@@ -1401,6 +1419,15 @@ public class FileBusiness : IFileControllerBusiness
             DataSourceId = recordDataSourceId,
             Properties = JsonSerializer.Serialize(new { recordName })
         });
+
+        // Emit an event so Insight will delete associated embeddings
+        var deleteMessage = new FileDeletedMessage
+        {
+            RecordId = recordId,
+            OrganizationId = organizationId,
+            ProjectId = projectId
+        };
+        await _insightBusiness.EmitFileDeletedMessage(deleteMessage);
 
         return true;
     }
